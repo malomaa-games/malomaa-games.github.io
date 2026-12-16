@@ -511,8 +511,9 @@
     var edge = '#0b0f14', steel = '#39424d', steelDark = '#20262d', wood = '#5b3f2a', skin = '#cf9468', skinDark = '#8d5f3c';
     var id = GUN.weapon;
     ctx.save();
-    ctx.translate(W * 0.47 + bobX, H * 0.90 + bobY + rec * 22);
-    ctx.rotate(0.09);
+    ctx.translate(W * 0.50 + bobX, H * 0.93 + bobY + rec * 22);
+    ctx.rotate(0.15);
+    ctx.scale(0.86, 0.75);
     var sw = W * 0.185, sh = H * 0.35;
     function box(x, y, w, h, r, fill, lw) {
       ctx.beginPath();
@@ -699,7 +700,7 @@
     g2.addColorStop(0, '#241a33'); g2.addColorStop(1, '#0f0a19');
     ctx.fillStyle = g2; ctx.fillRect(0, horizon, W, H - horizon);
     /* perspective ceiling grid */
-    ctx.strokeStyle = 'rgba(120,100,170,0.20)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(146,124,196,0.42)'; ctx.lineWidth = 1.4;
     for (var ci = -9; ci <= 9; ci++) {
       ctx.beginPath(); ctx.moveTo(W / 2 + ci * 26, horizon); ctx.lineTo(W / 2 + ci * 150, 0); ctx.stroke();
     }
@@ -707,7 +708,7 @@
     for (var b2 = 0; b2 < 9; b2++) {
       cy2 -= cstep; cstep *= 1.45;
       if (cy2 < 0) break;
-      ctx.globalAlpha = 0.16; ctx.beginPath(); ctx.moveTo(0, cy2); ctx.lineTo(W, cy2); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.globalAlpha = 0.34; ctx.beginPath(); ctx.moveTo(0, cy2); ctx.lineTo(W, cy2); ctx.stroke(); ctx.globalAlpha = 1;
     }
     /* perspective floor grid */
     ctx.strokeStyle = 'rgba(90,80,130,0.22)';
@@ -742,7 +743,35 @@
       var shade = Math.max(0.25, 1 - perp / 12) * (side === 0 ? 1 : 0.78);
       var c = Math.round(120 * shade), c2 = Math.round(150 * shade), c3 = Math.round(90 * shade);
       ctx.fillStyle = 'rgb(' + c + ',' + c2 + ',' + c3 + ')';
-      ctx.fillRect(x + shakeX, horizon - lineH / 2, step + 1, lineH);
+      var wtop = horizon - lineH / 2;
+      ctx.fillRect(x + shakeX, wtop, step + 1, lineH);
+      /* ---- wall detail: tiles, mortar, baseboard, cracks ---- */
+      var wX = side === 0 ? (P.y + perp * dy) : (P.x + perp * dx);
+      var frac = wX - Math.floor(wX);
+      if (lineH > 14) {
+        if (frac * 4 - Math.floor(frac * 4) < 0.055) {
+          ctx.fillStyle = 'rgba(0,0,0,0.20)';
+          ctx.fillRect(x + shakeX, wtop, step + 1, lineH);
+        }
+        if (lineH > 46) {
+          ctx.fillStyle = 'rgba(0,0,0,0.16)';
+          ctx.fillRect(x + shakeX, wtop + lineH * 0.33, step + 1, Math.max(1, lineH * 0.012));
+          ctx.fillRect(x + shakeX, wtop + lineH * 0.66, step + 1, Math.max(1, lineH * 0.012));
+          ctx.fillStyle = 'rgba(255,255,255,0.06)';
+          ctx.fillRect(x + shakeX, wtop + lineH * 0.02, step + 1, Math.max(1, lineH * 0.02));
+        }
+        ctx.fillStyle = 'rgba(0,0,0,0.34)';
+        ctx.fillRect(x + shakeX, wtop + lineH * 0.93, step + 1, lineH * 0.07);
+        var hh = Math.abs(Math.sin(mapX * 12.9898 + mapY * 78.233 + frac * 4.1) * 43758.5453) % 1;
+        if (hh < 0.08 && lineH > 60) {
+          ctx.fillStyle = 'rgba(0,0,0,0.28)';
+          ctx.fillRect(x + shakeX, wtop + lineH * (0.2 + hh * 3), Math.max(1, step * 0.9), lineH * 0.3);
+        }
+        if (Math.abs(frac - 0.5) < 0.012) {
+          ctx.fillStyle = 'rgba(255,255,255,0.05)';
+          ctx.fillRect(x + shakeX, wtop, 1, lineH);
+        }
+      }
       for (var zx = 0; zx < step; zx++) if (x + zx < W) zbuf[x + zx] = perp;
     }
 
