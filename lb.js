@@ -23,33 +23,33 @@ const EARN = {
   tower:  { perWave: 50, perLife: 10, winBonus: 100 }
 };
 const THEMES = [
-  { id: 'theme_night', price: 300, ar: 'ثيم الليل', en: 'Night theme',
+  { id: 'theme_night', price: 600, ar: 'ثيم الليل', en: 'Night theme',
     vars: { '--purple': '#312e81', '--purple-deep': '#0b0720', '--purple-soft': '#e7e4ff', '--purple-line': '#d8d2f7' } },
-  { id: 'theme_palm', price: 250, ar: 'ثيم النخيل', en: 'Palm theme',
+  { id: 'theme_palm', price: 500, ar: 'ثيم النخيل', en: 'Palm theme',
     vars: { '--purple': '#166534', '--purple-deep': '#052e16', '--purple-soft': '#e6f6ec', '--purple-line': '#cfe9d8' } },
-  { id: 'theme_sunset', price: 250, ar: 'ثيم الغروب', en: 'Sunset theme',
+  { id: 'theme_sunset', price: 500, ar: 'ثيم الغروب', en: 'Sunset theme',
     vars: { '--purple': '#9a3412', '--purple-deep': '#431407', '--purple-soft': '#ffeede', '--purple-line': '#f6d9c2' } }
 ];
 const FRAMES = [
-  { id: 'frame_gold', price: 400, ar: 'إطار دهبي', en: 'Gold frame', value: '#c8901a' },
-  { id: 'frame_neon', price: 320, ar: 'إطار نيون', en: 'Neon frame', value: '#7c3aed' }
+  { id: 'frame_gold', price: 800, ar: 'إطار دهبي', en: 'Gold frame', value: '#c8901a' },
+  { id: 'frame_neon', price: 640, ar: 'إطار نيون', en: 'Neon frame', value: '#7c3aed' }
 ];
 const SHOP = [
-  { id: 'title_champion', kind: 'title', price: 500, ar: 'بطل الأسبوع', en: 'Weekly champion' },
-  { id: 'title_temple',   kind: 'title', price: 400, ar: 'حامي المعبد', en: 'Temple guard' },
-  { id: 'title_brain',    kind: 'title', price: 350, ar: 'دماغ الماشي', en: 'Quiz brain' },
-  { id: 'title_rookie',   kind: 'title', price: 150, ar: 'لاعب جديد', en: 'Rookie' },
-  { id: 'color_gold',  kind: 'color', price: 250, ar: 'اسم دهبي', en: 'Gold name',  value: '#c8901a' },
-  { id: 'color_green', kind: 'color', price: 180, ar: 'اسم أخضر', en: 'Green name', value: '#1f7a5c' },
-  { id: 'color_red',   kind: 'color', price: 180, ar: 'اسم أحمر', en: 'Red name',   value: '#b3263c' },
-  { id: 'color_blue',  kind: 'color', price: 180, ar: 'اسم أزرق', en: 'Blue name',  value: '#2f5ea8' },
-  { id: 'theme_night',  kind: 'theme', price: 300, ar: 'ثيم الليل', en: 'Night theme' },
-  { id: 'theme_palm',   kind: 'theme', price: 250, ar: 'ثيم النخيل', en: 'Palm theme' },
-  { id: 'theme_sunset', kind: 'theme', price: 250, ar: 'ثيم الغروب', en: 'Sunset theme' },
-  { id: 'frame_gold',   kind: 'frame', price: 400, ar: 'إطار دهبي', en: 'Gold frame', value: '#c8901a' },
-  { id: 'frame_neon',   kind: 'frame', price: 320, ar: 'إطار نيون', en: 'Neon frame', value: '#7c3aed' },
-  { id: 'power_fifty', kind: 'power', price: 40, ar: 'شيل اختيارين غلط', en: 'Remove 2 wrong answers', game: 'trivia', icon: '✂️' },
-  { id: 'power_time',  kind: 'power', price: 30, ar: 'وقت زيادة ١٠ ثواني', en: '+10 seconds', game: 'trivia', icon: '⏱️' }
+  { id: 'title_champion', kind: 'title', price: 1000, ar: 'بطل الأسبوع', en: 'Weekly champion' },
+  { id: 'title_temple',   kind: 'title', price: 800, ar: 'حامي المعبد', en: 'Temple guard' },
+  { id: 'title_brain',    kind: 'title', price: 700, ar: 'دماغ الماشي', en: 'Quiz brain' },
+  { id: 'title_rookie',   kind: 'title', price: 300, ar: 'لاعب جديد', en: 'Rookie' },
+  { id: 'color_gold',  kind: 'color', price: 500, ar: 'اسم دهبي', en: 'Gold name',  value: '#c8901a' },
+  { id: 'color_green', kind: 'color', price: 360, ar: 'اسم أخضر', en: 'Green name', value: '#1f7a5c' },
+  { id: 'color_red',   kind: 'color', price: 360, ar: 'اسم أحمر', en: 'Red name',   value: '#b3263c' },
+  { id: 'color_blue',  kind: 'color', price: 360, ar: 'اسم أزرق', en: 'Blue name',  value: '#2f5ea8' },
+  { id: 'theme_night',  kind: 'theme', price: 600, ar: 'ثيم الليل', en: 'Night theme' },
+  { id: 'theme_palm',   kind: 'theme', price: 500, ar: 'ثيم النخيل', en: 'Palm theme' },
+  { id: 'theme_sunset', kind: 'theme', price: 500, ar: 'ثيم الغروب', en: 'Sunset theme' },
+  { id: 'frame_gold',   kind: 'frame', price: 800, ar: 'إطار دهبي', en: 'Gold frame', value: '#c8901a' },
+  { id: 'frame_neon',   kind: 'frame', price: 640, ar: 'إطار نيون', en: 'Neon frame', value: '#7c3aed' },
+  { id: 'power_fifty', kind: 'power', price: 80, ar: 'شيل اختيارين غلط', en: 'Remove 2 wrong answers', game: 'trivia', icon: '✂️' },
+  { id: 'power_time',  kind: 'power', price: 60, ar: 'وقت زيادة ١٠ ثواني', en: '+10 seconds', game: 'trivia', icon: '⏱️' }
 ];
 
 const T = {
@@ -533,8 +533,15 @@ async function doSignIn() {
   if (!auth) { toast(t('offline')); return; }
   const prov = new GoogleAuthProvider();
   prov.setCustomParameters({ prompt: 'select_account' });
-  try { await signInWithRedirect(auth, prov); }
-  catch (e) { toast(String(e.code || e.message)); }
+  try {
+    await signInWithPopup(auth, prov);
+  } catch (e) {
+    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment' || e.code === 'auth/cancelled-popup-request') {
+      try { await signInWithRedirect(auth, prov); } catch (e2) { toast(String(e2.code || e2.message)); }
+    } else if (e.code !== 'auth/popup-closed-by-user') {
+      toast(String(e.code || e.message));
+    }
+  }
 }
 async function doSignOut() {
   try { await signOut(auth); } catch (e) { /* ignore */ }
@@ -705,6 +712,7 @@ window.Malomaa = {
   inv: id => (profile && profile.inv && profile.inv[id]) || 0,
   coins: () => (profile && profile.coins) || 0,
   open: openPanel,
+  debug: () => ({ uid: auth && auth.currentUser ? auth.currentUser.uid : null, email: auth && auth.currentUser ? auth.currentUser.email : null, profile: profile ? profile.nick : null }),
   season: () => seasonOf()
 };
 
