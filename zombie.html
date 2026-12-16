@@ -53,7 +53,7 @@
       <span id="scoreTxt">0</span>
     </div>
     <div id="cross"></div>
-    <div id="arsenal" style="position:absolute;inset:0;display:none;overflow:auto;background:#0d0618f7;border-radius:16px;padding:14px;text-align:right">
+    <div id="arsenal" style="position:absolute;inset:0;display:none;overflow:auto;background:#0d0618;border-radius:16px;padding:14px;text-align:right;z-index:40">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
         <b style="flex:1;font-size:16px">الترسانة</b>
         <span id="arsCoins" style="font-size:12px;background:#ffffff1a;padding:4px 9px;border-radius:999px">…</span>
@@ -496,10 +496,24 @@
     ctx.rotate(-0.06 + rec * 0.05);
     var steel = '#2f3640', steel2 = '#4b5563', wood = '#6d4c33';
     if (GUN.weapon === 'pistol') {
-      ctx.fillStyle = steel; ctx.fillRect(-14, -86, 22, 58);
-      ctx.fillStyle = steel2; ctx.fillRect(-12, -92, 18, 10);
-      ctx.fillStyle = steel; ctx.fillRect(-16, -40, 26, 16);
-      ctx.fillStyle = wood; ctx.fillRect(-6, -34, 18, 34);
+      ctx.fillStyle = '#22282f';
+      ctx.beginPath();
+      ctx.moveTo(-14, -44); ctx.lineTo(2, -44); ctx.lineTo(8, -6); ctx.lineTo(-10, -6);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#0b0f14'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#3a434e';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-18, -96, 34, 40, 5); else ctx.rect(-18, -96, 34, 40);
+      ctx.fill(); ctx.strokeStyle = '#0b0f14'; ctx.stroke();
+      ctx.fillStyle = '#2b323a';
+      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(-14, -106, 12, 12, 3); ctx.fill(); }
+      else ctx.fillRect(-14, -106, 12, 12);
+      ctx.fillStyle = '#1a2027'; ctx.fillRect(4, -104, 6, 6);
+      ctx.strokeStyle = '#0b0f14'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(-2, -44, 11, 0.15, Math.PI - 0.15); ctx.stroke();
+      ctx.fillStyle = '#c98f63';
+      ctx.beginPath(); ctx.ellipse(-4, -22, 13, 17, -0.25, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(-15, -34, 10, 12, 0.35, 0, 7); ctx.fill();
     } else if (GUN.weapon === 'shotgun') {
       ctx.fillStyle = steel; ctx.fillRect(-18, -122, 20, 96);
       ctx.fillStyle = steel2; ctx.fillRect(-14, -128, 12, 8);
@@ -781,12 +795,20 @@
     arsList.innerHTML = Object.keys(WEAPONS).map(function (id) {
       var w = WEAPONS[id], owned = !!GUN.owned[id], st = gunStat(id), u = GUN.up[id] || { dmg: 0, mag: 0, reload: 0 };
       var on = GUN.weapon === id;
-      var head = '<div style="display:flex;align-items:center;gap:10px">' + gunIcon(id, 52) +
-        '<div style="flex:1"><div style="font-weight:800">' + w.ar + (on ? ' · مستخدم' : '') + '</div>' +
-        '<div style="font-size:11px;color:#b8a9d9">ضرر ' + st.dmg + ' · مخزن ' + st.mag + ' · ضرب ' + st.rate + 'ث · تحميل ' + st.reload + 'ث</div></div>' +
-        (owned ? (on ? '' : '<button type="button" data-pick="' + id + '" style="background:#4c1d95;color:#fff;border:0;padding:8px 12px;border-radius:10px;font-weight:700">استخدم</button>')
-               : '<button type="button" data-buy="' + id + '" style="background:#ffd23f;color:#2b1055;border:0;padding:8px 12px;border-radius:10px;font-weight:800">' + w.cost.toLocaleString('ar-EG') + '</button>') + '</div>';
-      var ups = owned ? '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">' + tracks.map(function (t) {
+      var action = owned
+        ? (on ? '<span style="font-size:12px;color:#ffd23f;font-weight:800">مستخدم</span>'
+              : '<button type="button" data-pick="' + id + '" style="background:#4c1d95;color:#fff;border:0;padding:9px 14px;border-radius:10px;font-weight:700">استخدم</button>')
+        : '<button type="button" data-buy="' + id + '" style="background:#ffd23f;color:#2b1055;border:0;padding:9px 14px;border-radius:10px;font-weight:800">' + w.cost.toLocaleString('ar-EG') + ' نقطة</button>';
+      var head = '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">' +
+        gunIcon(id, 54) +
+        '<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:15px">' + w.ar + '</div></div>' +
+        '<div>' + action + '</div></div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12px;color:#cfc4ea">' +
+        '<span>ضرر: <b style="color:#fff">' + st.dmg + '</b></span>' +
+        '<span>مخزن: <b style="color:#fff">' + st.mag + '</b></span>' +
+        '<span>معدل الضرب: <b style="color:#fff">' + st.rate + 'ث</b></span>' +
+        '<span>إعادة التحميل: <b style="color:#fff">' + st.reload + 'ث</b></span></div>';
+      var ups = owned ? '<div style="display:grid;gap:6px;margin-top:10px">' + tracks.map(function (t) {
         var lvl = u[t[0]] || 0, maxLvl = t[0] === 'reload' ? 2 : 3, done = lvl >= maxLvl;
         var cost = done ? 0 : UP_COST[lvl];
         return '<button type="button" data-up="' + id + ':' + t[0] + '" ' + (done ? 'disabled' : '') +
@@ -804,6 +826,10 @@
   function openArsenal(v) {
     if (!arsEl) return;
     arsEl.style.display = v ? 'block' : 'none';
+    ['joy', 'fire', 'swap'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.style.visibility = v ? 'hidden' : '';
+    });
     if (v) renderArsenal();
   }
   document.getElementById('arsBtn').onclick = function () { openArsenal(arsEl.style.display !== 'block'); };
