@@ -203,17 +203,44 @@ function toast(msg) {
   clearTimeout(toast._t); toast._t = setTimeout(() => x.classList.remove('on'), 2800);
 }
 
+
+/* ---------- drawn icons (no emoji) ---------- */
+const SVG = (inner, size) => `<svg width="${size || 20}" height="${size || 20}" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+const ART = {
+  coin: SVG('<circle cx="12" cy="12" r="9" fill="#ffd23f" stroke="#8a6b00" stroke-width="2"/><path d="M9 12h6M12 9v6" stroke="#8a6b00" stroke-width="1.8" stroke-linecap="round"/>', 16),
+  cup: SVG('<path d="M7 3h10v6a5 5 0 0 1-10 0z" fill="#ffd23f" stroke="#4a3527" stroke-width="1.8" stroke-linejoin="round"/><path d="M17 4h3v2.5A3.5 3.5 0 0 1 17 10" fill="none" stroke="#4a3527" stroke-width="1.6"/><path d="M10 14h4l1 6H9z" fill="#ffd23f" stroke="#4a3527" stroke-width="1.6" stroke-linejoin="round"/>', 18),
+  user: SVG('<circle cx="12" cy="8" r="4" fill="#fff" stroke="#4a3527" stroke-width="1.8"/><path d="M4 21a8 8 0 0 1 16 0" fill="#fff" stroke="#4a3527" stroke-width="1.8"/>', 16),
+  tag: SVG('<path d="M3 12l9-9 9 3-3 9-9 6z" fill="#ffd23f" stroke="#4a3527" stroke-width="1.8" stroke-linejoin="round"/><circle cx="15" cy="9" r="1.8" fill="#4a3527"/>', 24),
+  palette: SVG('<path d="M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.4-2-.7-1.2 0-2.4 1.6-2.4H18a3 3 0 0 0 3-3A9 9 0 0 0 12 3z" fill="#fff" stroke="#4a3527" stroke-width="1.8"/><circle cx="9" cy="9" r="1.6" fill="#b3263c"/><circle cx="14" cy="7.5" r="1.6" fill="#2f5ea8"/><circle cx="7.5" cy="14" r="1.6" fill="#1f7a5c"/>', 24),
+  frame: SVG('<rect x="3" y="3" width="18" height="18" rx="4" fill="#fff" stroke="#c8901a" stroke-width="3"/><path d="M8 15l3-4 2 2.5 2-3 1 4.5z" fill="#a5d6a7" stroke="#4a3527" stroke-width="1.2"/>', 24),
+  mask: SVG('<path d="M4 6h16v6a8 8 0 0 1-16 0z" fill="#e6dcf7" stroke="#4a3527" stroke-width="1.8"/><circle cx="9" cy="11" r="1.6" fill="#4a3527"/><circle cx="15" cy="11" r="1.6" fill="#4a3527"/>', 24),
+  bolt: SVG('<path d="M13 2L5 14h5l-1 8 9-13h-5z" fill="#ffd23f" stroke="#4a3527" stroke-width="1.8" stroke-linejoin="round"/>', 24),
+  scissors: SVG('<circle cx="7" cy="18" r="2.6" fill="none" stroke="#4a3527" stroke-width="1.8"/><circle cx="7" cy="6" r="2.6" fill="none" stroke="#4a3527" stroke-width="1.8"/><path d="M9 7.6L20 18M9 16.4L20 6" stroke="#4a3527" stroke-width="1.8" stroke-linecap="round"/>', 24),
+  timer: SVG('<circle cx="12" cy="13" r="8" fill="#fff" stroke="#4a3527" stroke-width="1.8"/><path d="M12 9v4l3 2" stroke="#4a3527" stroke-width="1.8" stroke-linecap="round"/><path d="M9 2h6" stroke="#4a3527" stroke-width="1.8" stroke-linecap="round"/>', 24),
+  tick: SVG('<path d="M5 13l4 4 10-10" fill="none" stroke="#1f7a5c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>', 14)
+};
+const THEME_SWATCH = { theme_night: ['#1a1033', '#4c1d95'], theme_palm: ['#0f5132', '#8fd3c7'], theme_sunset: ['#7c2d12', '#ffd23f'] };
+function itemArt(i) {
+  if (i.kind === 'color') return SVG(`<circle cx="12" cy="12" r="9" fill="${i.value}" stroke="#4a3527" stroke-width="2"/>`, 26);
+  if (i.kind === 'frame') return SVG(`<rect x="3" y="3" width="18" height="18" rx="4" fill="#fff" stroke="${i.value}" stroke-width="3.4"/>`, 26);
+  if (i.kind === 'theme') { const c = THEME_SWATCH[i.id] || ['#2b1055', '#ffd23f']; return SVG(`<rect x="2" y="4" width="20" height="16" rx="3" fill="${c[0]}" stroke="#4a3527" stroke-width="2"/><rect x="2" y="14" width="20" height="6" rx="3" fill="${c[1]}"/>`, 26); }
+  if (i.kind === 'title') return ART.tag;
+  if (i.kind === 'power') return i.id === 'power_fifty' ? ART.scissors : ART.timer;
+  return ART.tag;
+}
+
 /* ---------- shell painting ---------- */
 function paintBar() {
-  const coins = profile ? `<span class="coins">🪙 ${num(profile.coins)} ${esc(t('points'))}</span>` : '';
+  const coins = profile ? `<span class="coins">${ART.coin} ${num(profile.coins)} ${esc(t('points'))}</span>` : '';
   bar.innerHTML = user
-    ? `<span class="who">👤 ${esc(profile ? profile.nick : '…')}</span>${coins}<button class="open" type="button">🏆 ${esc(t('bar'))}</button>`
-    : `<button class="gsi" type="button">${esc(t('signin'))}</button><button class="open" type="button">🏆 ${esc(t('bar'))}</button>`;
+    ? `<span class="who">${ART.user} ${esc(profile ? profile.nick : '…')}</span>${coins}<button class="open" type="button">${ART.cup} ${esc(t('bar'))}</button>`
+    : `<button class="gsi" type="button">${esc(t('signin'))}</button><button class="open" type="button">${ART.cup} ${esc(t('bar'))}</button>`;
   const pill = root.querySelector('.pill');
   if (pill) {
     if (user && profile) {
-      const ch = (WORLD_CHARS.find(c => c.id === ((profile.world && profile.world.char) || 'farmer')) || WORLD_CHARS[0]).emoji;
-      pill.innerHTML = '<span class="av">' + ch + '</span><span>' + esc(profile.nick) + '</span><span>🪙 ' + num(profile.coins) + '</span>';
+      const cid = (profile.world && profile.world.char) || 'farmer';
+      const ch = (window.MMArt && window.MMArt.char) ? window.MMArt.char(cid) : ART.user;
+      pill.innerHTML = '<span class="av">' + ch + '</span><span>' + esc(profile.nick) + '</span><span>' + ART.coin + ' ' + num(profile.coins) + '</span>';
       pill.classList.add('on');
     } else pill.classList.remove('on');
   }
@@ -313,8 +340,8 @@ function paintBoard() {
 function paintShop() {
   if (!user) { (paintTarget || bodyEl).innerHTML = `<button class="btn gsi2" type="button">${esc(t('signin'))}</button><p class="note">${esc(t('retryHint'))}</p><p class="note">${esc(t('earnHint'))}</p>`; (paintTarget || bodyEl).querySelector('.gsi2').onclick = doSignIn; return; }
   const owned = (profile && profile.owned) || {}, inv = (profile && profile.inv) || {};
-  const groups = [['title', '🏷️'], ['color', '🎨'], ['frame', '🖼️'], ['theme', '🎭'], ['power', '⚡']];
-  let h = `<p class="note">🪙 ${esc(t('coins'))}: <b>${num(profile ? profile.coins : 0)}</b></p>`;
+  const groups = [['title', ART.tag], ['color', ART.palette], ['frame', ART.frame], ['theme', ART.mask], ['power', ART.bolt]];
+  let h = `<p class="note">${ART.coin} ${esc(t('coins'))}: <b>${num(profile ? profile.coins : 0)}</b></p>`;
   groups.forEach(([kind, ic]) => {
     const items = SHOP.filter(i => i.kind === kind);
     if (!items.length) return;
@@ -327,7 +354,7 @@ function paintShop() {
       else if (has) btn = `<button type="button" class="alt" data-equip="${i.id}">${esc(t('equip'))}</button>`;
       else btn = `<button type="button" data-buy="${i.id}" ${(profile.coins || 0) < i.price ? 'disabled' : ''}>${esc(t('buy'))} · ${num(i.price)}</button>`;
       const count = kind === 'power' && inv[i.id] ? ` ×${num(inv[i.id])}` : '';
-      return `<div class="item"><div class="ic">${ic}</div><div><div class="nm">${esc(L(i))}${count}</div>
+      return `<div class="item"><div class="ic">${itemArt(i)}</div><div><div class="nm">${esc(L(i))}${count}</div>
         <div class="pr">${esc(t('price'))}: ${num(i.price)} ${esc(t('points'))}</div></div>${btn}</div>`;
     }).join('');
   });
