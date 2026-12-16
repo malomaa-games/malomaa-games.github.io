@@ -13,7 +13,7 @@
   header .coins{font-size:13px;background:#ffffff1a;padding:4px 10px;border-radius:999px}
   header a{color:var(--ink);text-decoration:none;font-size:13px;background:#ffffff1a;padding:5px 12px;border-radius:999px}
   #wrap{display:flex;flex-direction:column;align-items:center;padding:8px}
-  #stage{position:relative;width:100%;max-width:430px}
+  #stage{position:relative;width:100%;max-width:900px}
   canvas{width:100%;display:block;border-radius:16px;background:#120a22;touch-action:none}
   #wrap{flex:1;min-height:0;justify-content:center}
   .hud{position:absolute;inset:8px 8px auto 8px;display:flex;gap:6px;justify-content:space-between;font-size:12px;pointer-events:none}
@@ -34,6 +34,7 @@
   #fire{position:absolute;right:14px;bottom:24px;width:88px;height:88px;border-radius:50%;background:#ff5252cc;border:3px solid #ffffff55;color:#fff;font-weight:800;font-size:15px;touch-action:none;display:none}
   body.touch #joy,body.touch #fire{display:block}
   body.touch #swap{display:block}
+  body.touch #torch{display:block}
   body.touch .hint{display:none}
 </style>
 </head>
@@ -63,7 +64,7 @@
       <div id="arsList"></div>
     </div>
     <div id="toast" style="position:absolute;left:50%;bottom:120px;transform:translateX(-50%);background:#000000aa;padding:7px 14px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none"></div>
-    <button id="swap" type="button" style="position:absolute;right:14px;bottom:124px;width:64px;height:44px;border-radius:12px;background:#ffffff26;border:2px solid #ffffff44;color:#fff;font-size:12px;font-weight:700;display:none">سلاح</button>
+    <button id="swap" type="button" style="position:absolute;right:14px;bottom:124px;width:64px;height:44px;border-radius:12px;background:#ffffff26;border:2px solid #ffffff44;color:#fff;font-size:12px;font-weight:700;display:none">١ / ٢</button>
     <div id="start" style="position:absolute;inset:0;display:grid;place-items:center;background:#0d0618f2;border-radius:16px;text-align:center;padding:22px">
       <div>
         <h2 style="margin:0 0 8px;font-size:22px">زومبي</h2>
@@ -83,6 +84,7 @@
     </div>
     <div id="joy"><i></i></div>
     <button id="fire" type="button">ضرب</button>
+    <button id="torch" type="button" style="position:absolute;right:14px;bottom:178px;width:64px;height:44px;border-radius:12px;background:#ffd23f26;border:2px solid #ffd23f66;color:#ffd23f;font-size:12px;font-weight:800;display:none">كشاف</button>
   </div>
   <p class="hint">ديسكتوب: WASD/الأسهم للحركة · حرّك الماوس للبص · كليك للضرب · R لإعادة التحميل<br>موبايل: الجويستيك للحركة · اسحب على الشاشة للبص · زرار الضرب</p>
 </div>
@@ -102,9 +104,9 @@
   function fitCanvas() {
     var cv0 = document.getElementById('cv'), st = document.getElementById('stage');
     if (!cv0 || !st) return;
-    var wpx = Math.min(st.clientWidth || 390, 520);
+    var wpx = Math.min(st.clientWidth || 390, 900);
     var avail = window.innerHeight - (document.querySelector('header').offsetHeight || 56) - 34;
-    var hpx = Math.max(360, avail);
+    var hpx = Math.max(300, avail);
     cv0.style.height = hpx + 'px';
     cv0.width = Math.round(wpx); cv0.height = Math.round(hpx);
     W = cv0.width; H = cv0.height;
@@ -167,7 +169,7 @@
   }
   var START = { x: 4.5, y: 15.5, a: -Math.PI / 2 };
   var P = { x: 4.5, y: 15.5, a: -Math.PI / 2, hp: 100, maxHp: 100, mag: 8, magSize: 8, reserve: 64, reload: 0, fireCd: 0 };
-  var S = { run: false, over: false, score: 0, kills: 0, wave: 1, spawnLeft: 0, spawnCd: 0, between: 0, hitFlash: 0, shake: 0, bob: 0 };
+  var S = { run: false, over: false, score: 0, kills: 0, wave: 1, spawnLeft: 0, spawnCd: 0, between: 0, hitFlash: 0, shake: 0, bob: 0, torch: true };
   var zombies = [];
   var keys = {}, firing = false, lookDrag = null, joy = { on: false, dx: 0, dy: 0, id: null };
   var best = Number(localStorage.getItem('mm_zombie_best') || 0);
@@ -359,8 +361,9 @@
   window.addEventListener('keydown', function (e) {
     var k = e.key.toLowerCase(); keys[k] = true;
     if (k === 'r') startReload();
-    var order = ['pistol', 'shotgun', 'rifle', 'sniper'];
-    if (['1', '2', '3', '4'].indexOf(k) >= 0) switchWeapon(order[Number(k) - 1]);
+    if (k === '1') pickSlot(0);
+    if (k === '2') pickSlot(1);
+    if (k === 'f') toggleTorch();
     if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(k) >= 0) e.preventDefault();
   });
   window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
@@ -422,15 +425,23 @@
     var fn = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
     if (!fn) return;
     try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+    try {
+      if (screen.orientation && screen.orientation.lock) {
+        var lp = screen.orientation.lock('landscape');
+        if (lp && lp.catch) lp.catch(function () { rotateHint(); });
+      } else rotateHint();
+    } catch (e) { rotateHint(); }
   }
   document.addEventListener('fullscreenchange', function () {
     fsExit.style.display = document.fullscreenElement ? 'block' : 'none';
   });
   fsExit.onclick = function () {
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
     if (document.exitFullscreen) { try { document.exitFullscreen(); } catch (e) {} }
     fsExit.style.display = 'none';
   };
   document.getElementById('startBtn').onclick = function () {
+    try { goFullscreen(); } catch (e) {}
     audioInit(); goFullscreen();
     startEl.style.display = 'none';
     loadGuns();
@@ -448,6 +459,23 @@
   var UP_COST = [1500, 3000, 5000];
   var GUN = { owned: { pistol: true }, up: { pistol: { dmg: 0, mag: 0, reload: 0 } }, weapon: 'pistol', loaded: false };
   var PV = (location.search.match(/[?&]pv=(pistol|shotgun|rifle|sniper)/) || [])[1];
+  if (!GUN.slots) GUN.slots = ['pistol', 'pistol'];
+  if (typeof GUN.slot !== 'number') GUN.slot = 0;
+  function toggleTorch() {
+    S.torch = !S.torch;
+    var b = document.getElementById('torch');
+    if (b) b.style.background = S.torch ? '#ffd23f26' : '#ffffff12';
+    toastMsg(S.torch ? 'الكشاف شغال' : 'الكشاف مقفول');
+  }
+  function rotateHint() {
+    if (window.innerHeight > window.innerWidth) toastMsg('لف الموبايل بالعرض');
+  }
+  function pickSlot(n) {
+    var id = GUN.slots[n];
+    if (!GUN.owned[id]) { toastMsg('الخانة ' + (n + 1) + ' فيها ' + WEAPONS[id].ar + ' — مش مملوك'); return; }
+    GUN.slot = n; GUN.weapon = id; applyWeapon(); P.mag = P.magSize; P.reload = 0;
+    saveGuns(); hud(); toastMsg('سلاح ' + (n + 1) + ': ' + WEAPONS[id].ar);
+  }
   function pvApply() { if (PV && WEAPONS[PV]) { GUN.owned[PV] = true; GUN.weapon = PV; } }
   function gunStat(id) {
     var w = WEAPONS[id], u = (GUN.up[id] || { dmg: 0, mag: 0, reload: 0 });
@@ -468,6 +496,8 @@
           if (v.owned) GUN.owned = Object.assign({ pistol: true }, v.owned);
           if (v.up) GUN.up = Object.assign({ pistol: { dmg: 0, mag: 0, reload: 0 } }, v.up);
           if (v.weapon && GUN.owned[v.weapon]) GUN.weapon = v.weapon;
+          if (v.slots && v.slots.length === 2) GUN.slots = [GUN.owned[v.slots[0]] ? v.slots[0] : 'pistol', GUN.owned[v.slots[1]] ? v.slots[1] : 'pistol'];
+          if (typeof v.slot === 'number') GUN.slot = v.slot;
         }
         GUN.loaded = true;
         applyWeapon();
@@ -476,7 +506,7 @@
   }
   function saveGuns() {
     if (!window.Malomaa || !window.Malomaa.fs || !window.Malomaa.uid || !window.Malomaa.uid()) return;
-    try { window.Malomaa.fs.set('players/' + window.Malomaa.uid() + '/zombie/weapons', { owned: GUN.owned, up: GUN.up, weapon: GUN.weapon }); } catch (e) {}
+    try { window.Malomaa.fs.set('players/' + window.Malomaa.uid() + '/zombie/weapons', { owned: GUN.owned, up: GUN.up, weapon: GUN.weapon, slots: GUN.slots, slot: GUN.slot }); } catch (e) {}
   }
   function applyWeapon() {
     pvApply();
@@ -486,8 +516,9 @@
   }
   function switchWeapon(id) {
     if (!GUN.owned[id]) return;
+    GUN.slots[GUN.slot] = id;
     GUN.weapon = id; applyWeapon(); P.mag = P.magSize; P.reload = 0;
-    saveGuns(); hud(); toastMsg('السلاح: ' + WEAPONS[id].ar);
+    saveGuns(); hud(); toastMsg('سلاح ' + (GUN.slot + 1) + ': ' + WEAPONS[id].ar);
   }
   function toastMsg(t) {
     var el = document.getElementById('toast');
@@ -890,11 +921,20 @@
       ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = 'rgba(30,0,40,0.16)'; ctx.fillRect(0, 0, W, H);
     }
-    var beam = ctx.createRadialGradient(cx, cy, 0, cx, cy, H * 0.42);
-    beam.addColorStop(0, 'rgba(255,232,160,' + (0.14 * flick).toFixed(3) + ')');
-    beam.addColorStop(0.55, 'rgba(255,232,160,' + (0.05 * flick).toFixed(3) + ')');
-    beam.addColorStop(1, 'rgba(255,232,160,0)');
-    ctx.fillStyle = beam; ctx.fillRect(0, 0, W, H);
+    if (S.torch) {
+      var beam = ctx.createRadialGradient(cx, cy, 0, cx, cy, H * 0.42);
+      beam.addColorStop(0, 'rgba(255,232,160,' + (0.14 * flick).toFixed(3) + ')');
+      beam.addColorStop(0.55, 'rgba(255,232,160,' + (0.05 * flick).toFixed(3) + ')');
+      beam.addColorStop(1, 'rgba(255,232,160,0)');
+      ctx.fillStyle = beam; ctx.fillRect(0, 0, W, H);
+      var cone = ctx.createRadialGradient(cx, H * 1.02, 0, cx, H * 1.02, H * 0.86);
+      cone.addColorStop(0, 'rgba(255,238,190,' + (0.20 * flick).toFixed(3) + ')');
+      cone.addColorStop(0.55, 'rgba(255,232,170,' + (0.07 * flick).toFixed(3) + ')');
+      cone.addColorStop(1, 'rgba(255,232,170,0)');
+      ctx.fillStyle = cone; ctx.fillRect(0, 0, W, H);
+    } else {
+      ctx.fillStyle = 'rgba(0,0,0,0.52)'; ctx.fillRect(0, 0, W, H);
+    }
     for (var bd = bloodDrops.length - 1; bd >= 0; bd--) {
       var b = bloodDrops[bd];
       b.a -= 0.006;
@@ -983,12 +1023,9 @@
   document.getElementById('arsBtn').onclick = function () { openArsenal(arsEl.style.display !== 'block'); };
   document.getElementById('arsClose').onclick = function () { openArsenal(false); };
   var swapBtn = document.getElementById('swap');
-  if (swapBtn) swapBtn.onclick = function () {
-    var ids = Object.keys(WEAPONS).filter(function (k) { return GUN.owned[k]; });
-    if (!ids.length) return;
-    var i = ids.indexOf(GUN.weapon);
-    switchWeapon(ids[(i + 1) % ids.length]);
-  };
+  if (swapBtn) swapBtn.onclick = function () { pickSlot(GUN.slot ? 0 : 1); };
+  var torchBtn = document.getElementById('torch');
+  if (torchBtn) torchBtn.onclick = function () { toggleTorch(); };
 
   window.__mmZombie = {
     P: P, S: S, zombies: function () { return zombies; },
