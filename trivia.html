@@ -453,6 +453,37 @@
 
     function contentDir() { return state.lang === 'ar' ? 'rtl' : 'ltr'; }
 
+    function powersRow() {
+        if (!window.Malomaa) return '';
+        var f = window.Malomaa.inv('power_fifty'), tm = window.Malomaa.inv('power_time');
+        if (!f && !tm) return '';
+        var ar = state.lang === 'ar';
+        var st = 'display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:800;padding:8px 12px;border-radius:999px;border:1.5px dashed #b9a6e6;background:#f7f3ff;color:#4c1d95;cursor:pointer';
+        return '<div style="display:flex;gap:8px;justify-content:center;margin:10px 0 2px">'
+            + (f ? '<button type="button" id="pwFifty" style="' + st + '">✂️ ' + (ar ? 'شيل اختيارين' : '50/50') + ' ×' + num(f) + '</button>' : '')
+            + (tm ? '<button type="button" id="pwTime" style="' + st + '">⏱️ ' + (ar ? 'وقت زيادة ١٠' : '+10s') + ' ×' + num(tm) + '</button>' : '')
+            + '</div>';
+    }
+
+    function usePower(kind) {
+        if (state.chosen !== null || state.timedOut || !window.Malomaa) return;
+        var id = kind === 'fifty' ? 'power_fifty' : 'power_time';
+        if (!window.Malomaa.inv(id)) return;
+        window.Malomaa.usePower(id).then(function (ok) {
+            if (!ok) return;
+            if (kind === 'fifty') {
+                var cur = state.round[state.index];
+                var hidden = state.hidden || [];
+                var wrongs = [];
+                cur.options.forEach(function (o, i) { if (i !== cur.answer && hidden.indexOf(i) < 0) wrongs.push(i); });
+                state.hidden = hidden.concat(wrongs.slice(0, 2));
+            } else {
+                state.timeLeft += 10;
+            }
+            render();
+        });
+    }
+
     function playScreen() {
         var current = state.round[state.index];
         var dir = contentDir();
@@ -461,13 +492,16 @@
         var letters = LETTERS[state.lang];
         var low = state.timeLeft <= TICK_FROM && !revealed;
 
+        var hiddenOpts = state.hidden || [];
         var options = current.options.map(function (option, position) {
             var classes = ['opt'];
             if (revealed && position === current.answer) classes.push('correct');
             if (revealed && state.chosen === position && position !== current.answer) classes.push('wrong');
             if (revealed && position !== current.answer && state.chosen !== position) classes.push('dim');
+            var off = hiddenOpts.indexOf(position) >= 0;
+            if (off) classes.push('dim');
             return '<button type="button" class="' + classes.join(' ') + '" data-option="' + position + '"'
-                + (revealed ? ' disabled' : '') + '>'
+                + (revealed || off ? ' disabled' : '') + '>'
                 + '<span class="letter">' + letters[position] + '</span>'
                 + '<span class="opt-text" dir="rtl" lang="ar">' + escapeHtml(option) + '</span>'
                 + '</button>';
@@ -494,6 +528,7 @@
             + '</div>'
             + '<div class="timer" aria-hidden="true"><span class="timer-fill' + (low ? ' low' : '') + '" id="timerFill" style="width:' + Math.max(0, Math.round((state.timeLeft / SECONDS) * 100)) + '%"></span></div>'
             + (revealed ? '' : '<p class="seconds' + (low ? ' low' : '') + '" id="seconds">' + escapeHtml(t().secondsLeft(num(state.timeLeft))) + '</p>')
+            + (revealed ? '' : powersRow())
             + '<p class="question" dir="rtl" lang="ar">' + escapeHtml(current.q) + '</p>'
             + '<div class="options">' + options + '</div>'
             + reveal
@@ -555,6 +590,10 @@
         if (againBtn) againBtn.addEventListener('click', startRound);
         var homeBtn = document.getElementById('homeBtn');
         if (homeBtn) homeBtn.addEventListener('click', goHome);
+        var pf = document.getElementById('pwFifty');
+        if (pf) pf.addEventListener('click', function () { usePower('fifty'); });
+        var pt = document.getElementById('pwTime');
+        if (pt) pt.addEventListener('click', function () { usePower('time'); });
 
         Array.prototype.forEach.call(app.querySelectorAll('[data-option]'), function (button) {
             button.addEventListener('click', function () {
@@ -608,6 +647,7 @@
         state.index = 0;
         state.chosen = null;
         state.timedOut = false;
+        state.hidden = [];
         state.score = 0;
         state.misses = [];
         state.timeLeft = SECONDS;
@@ -636,12 +676,14 @@
             playSound(state.score >= 7 ? 'win' : 'lose');
             state.screen = 'result';
             stopTimer();
+            if (window.Malomaa) window.Malomaa.submit('trivia', { score: state.score, max: state.round.length });
             render();
             return;
         }
         state.index += 1;
         state.chosen = null;
         state.timedOut = false;
+        state.hidden = [];
         state.timeLeft = SECONDS;
         render();
         runTimer();
@@ -695,5 +737,6 @@
   });
 })();
 </script>
+<script type="module" src="lb.js"></script>
 </body>
 </html>
