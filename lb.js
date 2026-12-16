@@ -47,7 +47,7 @@ const T = {
     shop: 'المتجر', me: 'حسابي', loading: 'لحظة…', offline: 'الليدربورد مش متاح دلوقتي',
     saved: 'نتيجتك اتسجلت', rankNow: 'أنت رقم', inWeek: 'في الأسبوع ده',
     inv: 'حاجتك', use: 'استخدم', coins: 'نقطك', earnHint: 'اكسب نقط باللعب في أي لعبة',
-    powerNone: 'مش معاك من الحاجة دي', archive: 'أرشيف الأسابيع', terms: 'الشروط'
+    powerNone: 'مش معاك من الحاجة دي', archive: 'أرشيف الأسابيع', terms: 'الشروط', renameTitle: 'تغيير الاسم'
   },
   en: {
     bar: 'Leaderboard', signin: 'Sign in with Google', thisWeek: 'This week', lastWeek: 'Last week',
@@ -60,7 +60,7 @@ const T = {
     shop: 'Shop', me: 'Account', loading: 'one sec…', offline: 'Leaderboard is unavailable right now',
     saved: 'Score saved', rankNow: 'You are #', inWeek: 'this week',
     inv: 'Your items', use: 'Use', coins: 'Your coins', earnHint: 'Earn coins by playing either game',
-    powerNone: 'You do not have that item', archive: 'Past weeks', terms: 'Terms'
+    powerNone: 'You do not have that item', archive: 'Past weeks', terms: 'Terms', renameTitle: 'Change name'
   }
 };
 
@@ -308,7 +308,8 @@ function paintShop() {
 
 
 /* ---------- terms ---------- */
-const TERMS_AR = [
+function termsAr() {
+  return [
   'اللعب مجاني بالكامل، ومفيش أي دفع من اللاعب في أي مرحلة.',
   'اللعبة لعبة مهارة: النتيجة بتحددها إجاباتك وقراراتك، ومفيش قرعة ولا سحب عشوائي في تحديد الفائزين.',
   'جوائز الأسبوع: ' + PRIZE.first + ' / ' + PRIZE.second + ' / ' + PRIZE.third + ' ' + PRIZE.unit + ' لأول تلاتة في كل أسبوع، بتتخصم منها دمغة 20% (الجايزة المعلنة صافي بعد الدمغة).',
@@ -318,8 +319,10 @@ const TERMS_AR = [
   'نقط اللاعبين بتتحول لفلوس بطلب من المتجر: ' + (REDEEM.pointsPerUnit * 10) + ' نقطة = 10 ' + REDEEM.unit + '، أقل طلب ' + REDEEM.minPoints + ' نقطة، وبحد أقصى ' + REDEEM.maxPerWeek + ' نقطة في الأسبوع. الطلب بيتسجل بحالة انتظار، وبيتراجع ويتنفّذ يدوي.',
   'رقم الموبايل بيتاخد من الفايز بموافقته وقت الصرف بس، وبيتحذف بعد إتمام التحويل.',
   'أي محاولة غش أو تلاعب في النتايج بتلغي أهلية اللاعب للجايزة.'
-];
-const TERMS_EN = [
+  ];
+}
+function termsEn() {
+  return [
   'Playing is completely free. There is no payment from players at any point.',
   'This is a game of skill: your score comes from your own answers and decisions. Winners are not drawn at random.',
   'Weekly prizes: ' + PRIZE.first + ' / ' + PRIZE.second + ' / ' + PRIZE.third + ' ' + PRIZE.unit + ' for the top three each week. A 20% stamp duty is deducted; the published prize is net of it.',
@@ -329,9 +332,10 @@ const TERMS_EN = [
   'Points can be cashed out by request from the shop: ' + (REDEEM.pointsPerUnit * 10) + ' points = 10 ' + REDEEM.unit + ', minimum ' + REDEEM.minPoints + ' points, up to ' + REDEEM.maxPerWeek + ' points per week. Requests are saved as pending and paid manually after review.',
   'A mobile number is collected from a winner only with their consent at payout time, and is deleted once the transfer is complete.',
   'Cheating or tampering with scores cancels a player\'s eligibility for prizes.'
-];
+  ];
+}
 function paintTerms() {
-  const list = lang() === 'ar' ? TERMS_AR : TERMS_EN;
+  const list = lang() === 'ar' ? termsAr() : termsEn();
   bodyEl.innerHTML = '<h3 style="margin:2px 0 10px;font-size:16px">' + (lang() === 'ar' ? 'شروط اللعب والجوايز' : 'Game and prize terms') + '</h3>'
     + '<ol style="margin:0;padding-inline-start:20px;font-size:14px;line-height:1.9">'
     + list.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>';
@@ -365,8 +369,17 @@ function paintMe() {
     <p class="note">🪙 ${esc(t('coins'))}: <b>${num(profile.coins)}</b></p>
     <p class="note">${esc(t('best'))}: ${esc(L(GAME_NAME.trivia))} ${num(best.trivia || 0)} · ${esc(L(GAME_NAME.tower))} ${num(best.tower || 0)}</p>
     ${invList ? `<h3 style="margin:12px 0 8px;font-size:15px">${esc(t('inv'))}</h3>${invList}` : ''}
+    <h3 style="margin:14px 0 6px;font-size:15px">${esc(t('renameTitle'))}</h3>
+    <p class="note" style="text-align:start">${esc(t('pickNameHint'))}</p>
+    <input class="txt rename" maxlength="16" value="${esc(profile.nick)}" aria-label="nickname">
+    ${state.err ? `<p class="err">${esc(state.err)}</p>` : ''}
+    <button class="btn ghost ren" type="button">${esc(t('save'))}</button>
     <button class="btn ghost out" type="button">${esc(t('signout'))}</button>`;
   bodyEl.querySelector('.out').onclick = doSignOut;
+  const ri = bodyEl.querySelector('.rename');
+  if (ri) { ri.oninput = () => { state.nick = ri.value; }; }
+  const rb = bodyEl.querySelector('.ren');
+  if (rb) rb.onclick = () => changeNick(bodyEl.querySelector('.rename').value);
 }
 
 /* ---------- auth + profile ---------- */
@@ -412,6 +425,28 @@ async function saveNick(raw) {
     profile = data; state.err = ''; state.nick = nick;
     paintBar(); paintBody();
     if (pending) { const p = pending; pending = null; submit(p.game, p.data); }
+  } catch (e) { state.err = String(e.code || e.message); paintMe(); }
+}
+
+async function changeNick(raw) {
+  const nick = String(raw || '').trim().replace(/\s+/g, ' ');
+  if (!profile) return;
+  if (!NICK_RE.test(nick)) { state.err = t('badName'); paintMe(); return; }
+  const lower = nick.toLowerCase();
+  if (lower === (profile.nickLower || '')) { state.err = ''; paintMe(); return; }
+  try {
+    const snap = await get(ref(db, 'nicks/' + lower));
+    if (snap.exists() && snap.val() !== user.uid) { state.err = t('taken'); paintMe(); return; }
+    const old = profile.nickLower;
+    if (!snap.exists()) await set(ref(db, 'nicks/' + lower), user.uid);
+    if (old) { try { await set(ref(db, 'nicks/' + old), null); } catch (e) { /* keep */ } }
+    const season = seasonOf();
+    const ops = { ['players/' + user.uid + '/nick']: nick, ['players/' + user.uid + '/nickLower']: lower };
+    ops['scores/trivia/' + season + '/' + user.uid + '/nick'] = nick;
+    ops['scores/tower/' + season + '/' + user.uid + '/nick'] = nick;
+    await update(ref(db), ops);
+    profile.nick = nick; profile.nickLower = lower; state.err = '';
+    paintBar(); paintBody();
   } catch (e) { state.err = String(e.code || e.message); paintMe(); }
 }
 
