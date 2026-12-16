@@ -34,6 +34,47 @@
   .stage .bar .sw button.on{background:var(--gold);color:var(--deep)}
   .stage iframe{flex:1;width:100%;border:0;background:var(--paper)}
   .note{color:var(--ink2);font-size:12px;text-align:center;margin:8px 0}
+
+  /* ---- embedded shop + world ---- */
+  #shop-app .card,#world-app .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+  #shop-app .note,#world-app .note{font-size:12px;color:var(--ink2);text-align:center;margin:6px 0 10px}
+  #shop-app .item,#world-app .item{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;margin-bottom:7px;background:#fff}
+  #shop-app .item .ic,#world-app .item .ic{font-size:18px;width:22px;text-align:center}
+  #shop-app .item .nm,#world-app .item .nm{flex:1;font-weight:800;font-size:13px}
+  #shop-app .item .pr,#world-app .item .pr{font-size:11px;color:var(--ink2);font-weight:700}
+  #shop-app .item button,#world-app .item button{font:inherit;font-size:12px;font-weight:800;padding:7px 10px;border-radius:9px;border:0;background:var(--purple);color:#fff;cursor:pointer}
+  #shop-app .item button.alt{background:var(--gold);color:var(--deep)}
+  #shop-app .item button:disabled{background:#e9e2f5;color:#8b7aa8}
+  #shop-app .btn,#world-app .btn{display:block;width:100%;font:inherit;font-size:15px;font-weight:800;padding:12px;border-radius:12px;border:0;background:var(--gold);color:var(--deep);box-shadow:0 2px 0 var(--gold2);cursor:pointer;margin-bottom:8px}
+  #shop-app .btn.ghost{background:#fff;color:var(--purple);border:1.5px solid var(--line);box-shadow:none}
+  #shop-app .err,#world-app .err{color:#b3263c;font-size:12px;font-weight:700;margin:6px 0}
+  #shop-app input.txt,#world-app input.txt{width:100%;font:inherit;font-size:15px;padding:11px;border-radius:11px;border:1.5px solid var(--line);margin:6px 0}
+  #shop-app h3,#world-app h3{font-size:15px;margin:14px 0 6px}
+  #world-app .char{font-size:48px;text-align:center;line-height:1;margin:4px 0 6px}
+  #world-app .lvl{text-align:center;font-weight:800;font-size:14px}
+  #world-app .bar{height:9px;background:#f2ecfb;border-radius:999px;overflow:hidden;margin:8px 0 4px}
+  #world-app .bar span{display:block;height:100%;background:linear-gradient(90deg,#c8901a,#e8b100)}
+  #world-app .tiny{font-size:11px;color:var(--ink2);text-align:center}
+  #world-app .chips{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:10px}
+  #world-app .chips button{font-size:22px;padding:6px 0;border-radius:11px;border:1.5px solid var(--line);background:#fff;cursor:pointer}
+  #world-app .chips button.on{border-color:var(--gold);box-shadow:0 0 0 2px #c8901a33}
+  #world-app .house{font-size:40px;text-align:center}
+  #world-app .stage{text-align:center;font-weight:800;margin:4px 0 10px;font-size:14px}
+  #world-app button.act{font:inherit;font-size:14px;font-weight:800;padding:11px;border-radius:11px;border:0;background:#c8901a;color:#fff;cursor:pointer;width:100%}
+  #world-app button.act:disabled{background:#d8cbb3;color:#8b7a63}
+  #world-app .decor{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+  #world-app .decor .item{font-size:12px;margin:0}
+  #world-app .decor .item.owned{opacity:.7}
+  #world-app .decor .item button.ghost{background:#fff;color:#6b5c4d;border:1px solid var(--line)}
+  #world-app .plots{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+  #world-app .plot{background:#fff;border:1px solid var(--line);border-radius:13px;padding:9px;min-height:110px;display:flex;flex-direction:column;gap:5px;align-items:center;justify-content:center;text-align:center}
+  #world-app .plot .em{font-size:26px}
+  #world-app .plot .t{font-size:12px;font-weight:800}
+  #world-app .plot .s{font-size:11px;color:var(--ink2)}
+  #world-app .plot button{font:inherit;font-size:11px;font-weight:800;padding:6px 8px;border-radius:8px;border:0;background:#c8901a;color:#fff;cursor:pointer}
+  #world-app .plot button.ghost{background:#fff;color:#6b5c4d;border:1px solid var(--line)}
+  #world-app .plot button:disabled{opacity:.45}
+
 </style>
 </head>
 <body>
