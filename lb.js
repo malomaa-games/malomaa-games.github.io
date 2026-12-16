@@ -23,33 +23,33 @@ const EARN = {
   tower:  { perWave: 50, perLife: 10, winBonus: 100 }
 };
 const THEMES = [
-  { id: 'theme_night', price: 600, ar: 'ثيم الليل', en: 'Night theme',
+  { id: 'theme_night', price: 400, ar: 'ثيم الليل', en: 'Night theme',
     vars: { '--purple': '#312e81', '--purple-deep': '#0b0720', '--purple-soft': '#e7e4ff', '--purple-line': '#d8d2f7' } },
-  { id: 'theme_palm', price: 500, ar: 'ثيم النخيل', en: 'Palm theme',
+  { id: 'theme_palm', price: 300, ar: 'ثيم النخيل', en: 'Palm theme',
     vars: { '--purple': '#166534', '--purple-deep': '#052e16', '--purple-soft': '#e6f6ec', '--purple-line': '#cfe9d8' } },
-  { id: 'theme_sunset', price: 500, ar: 'ثيم الغروب', en: 'Sunset theme',
+  { id: 'theme_sunset', price: 350, ar: 'ثيم الغروب', en: 'Sunset theme',
     vars: { '--purple': '#9a3412', '--purple-deep': '#431407', '--purple-soft': '#ffeede', '--purple-line': '#f6d9c2' } }
 ];
 const FRAMES = [
-  { id: 'frame_gold', price: 800, ar: 'إطار دهبي', en: 'Gold frame', value: '#c8901a' },
-  { id: 'frame_neon', price: 640, ar: 'إطار نيون', en: 'Neon frame', value: '#7c3aed' }
+  { id: 'frame_gold', price: 600, ar: 'إطار دهبي', en: 'Gold frame', value: '#c8901a' },
+  { id: 'frame_neon', price: 400, ar: 'إطار نيون', en: 'Neon frame', value: '#7c3aed' }
 ];
 const SHOP = [
-  { id: 'title_champion', kind: 'title', price: 1000, ar: 'بطل الأسبوع', en: 'Weekly champion' },
-  { id: 'title_temple',   kind: 'title', price: 800, ar: 'حامي المعبد', en: 'Temple guard' },
-  { id: 'title_brain',    kind: 'title', price: 700, ar: 'دماغ الماشي', en: 'Quiz brain' },
+  { id: 'title_champion', kind: 'title', price: 800, ar: 'بطل الأسبوع', en: 'Weekly champion' },
+  { id: 'title_temple',   kind: 'title', price: 700, ar: 'حامي المعبد', en: 'Temple guard' },
+  { id: 'title_brain',    kind: 'title', price: 600, ar: 'دماغ الماشي', en: 'Quiz brain' },
   { id: 'title_rookie',   kind: 'title', price: 300, ar: 'لاعب جديد', en: 'Rookie' },
-  { id: 'color_gold',  kind: 'color', price: 500, ar: 'اسم دهبي', en: 'Gold name',  value: '#c8901a' },
-  { id: 'color_green', kind: 'color', price: 360, ar: 'اسم أخضر', en: 'Green name', value: '#1f7a5c' },
-  { id: 'color_red',   kind: 'color', price: 360, ar: 'اسم أحمر', en: 'Red name',   value: '#b3263c' },
-  { id: 'color_blue',  kind: 'color', price: 360, ar: 'اسم أزرق', en: 'Blue name',  value: '#2f5ea8' },
-  { id: 'theme_night',  kind: 'theme', price: 600, ar: 'ثيم الليل', en: 'Night theme' },
-  { id: 'theme_palm',   kind: 'theme', price: 500, ar: 'ثيم النخيل', en: 'Palm theme' },
-  { id: 'theme_sunset', kind: 'theme', price: 500, ar: 'ثيم الغروب', en: 'Sunset theme' },
-  { id: 'frame_gold',   kind: 'frame', price: 800, ar: 'إطار دهبي', en: 'Gold frame', value: '#c8901a' },
-  { id: 'frame_neon',   kind: 'frame', price: 640, ar: 'إطار نيون', en: 'Neon frame', value: '#7c3aed' },
+  { id: 'color_gold',  kind: 'color', price: 300, ar: 'اسم دهبي', en: 'Gold name',  value: '#c8901a' },
+  { id: 'color_green', kind: 'color', price: 200, ar: 'اسم أخضر', en: 'Green name', value: '#1f7a5c' },
+  { id: 'color_red',   kind: 'color', price: 200, ar: 'اسم أحمر', en: 'Red name',   value: '#b3263c' },
+  { id: 'color_blue',  kind: 'color', price: 250, ar: 'اسم أزرق', en: 'Blue name',  value: '#2f5ea8' },
+  { id: 'theme_night',  kind: 'theme', price: 400, ar: 'ثيم الليل', en: 'Night theme' },
+  { id: 'theme_palm',   kind: 'theme', price: 300, ar: 'ثيم النخيل', en: 'Palm theme' },
+  { id: 'theme_sunset', kind: 'theme', price: 350, ar: 'ثيم الغروب', en: 'Sunset theme' },
+  { id: 'frame_gold',   kind: 'frame', price: 600, ar: 'إطار دهبي', en: 'Gold frame', value: '#c8901a' },
+  { id: 'frame_neon',   kind: 'frame', price: 400, ar: 'إطار نيون', en: 'Neon frame', value: '#7c3aed' },
   { id: 'power_fifty', kind: 'power', price: 80, ar: 'شيل اختيارين غلط', en: 'Remove 2 wrong answers', game: 'trivia', icon: '✂️' },
-  { id: 'power_time',  kind: 'power', price: 60, ar: 'وقت زيادة ١٠ ثواني', en: '+10 seconds', game: 'trivia', icon: '⏱️' }
+  { id: 'power_time',  kind: 'power', price: 50, ar: 'وقت زيادة ١٠ ثواني', en: '+10 seconds', game: 'trivia', icon: '⏱️' }
 ];
 
 const T = {
@@ -64,7 +64,7 @@ const T = {
     shop: 'المتجر', me: 'حسابي', loading: 'لحظة…', offline: 'الليدربورد مش متاح دلوقتي',
     saved: 'نتيجتك اتسجلت', rankNow: 'أنت رقم', inWeek: 'في الأسبوع ده',
     inv: 'حاجتك', use: 'استخدم', coins: 'نقطك', earnHint: 'اكسب نقط باللعب في أي لعبة',
-    powerNone: 'مش معاك من الحاجة دي', archive: 'أرشيف الأسابيع', terms: 'الشروط', renameTitle: 'تغيير الاسم'
+    powerNone: 'مش معاك من الحاجة دي', archive: 'أرشيف الأسابيع', terms: 'الشروط', renameTitle: 'تغيير الاسم', retryHint: 'لو نافذة جوجل ما فتحتش من أول مرة، اضغط الزرار تاني.'
   },
   en: {
     bar: 'Leaderboard', signin: 'Sign in with Google', thisWeek: 'This week', lastWeek: 'Last week',
@@ -77,7 +77,7 @@ const T = {
     shop: 'Shop', me: 'Account', loading: 'one sec…', offline: 'Leaderboard is unavailable right now',
     saved: 'Score saved', rankNow: 'You are #', inWeek: 'this week',
     inv: 'Your items', use: 'Use', coins: 'Your coins', earnHint: 'Earn coins by playing either game',
-    powerNone: 'You do not have that item', archive: 'Past weeks', terms: 'Terms', renameTitle: 'Change name'
+    powerNone: 'You do not have that item', archive: 'Past weeks', terms: 'Terms', renameTitle: 'Change name', retryHint: 'If the Google window does not open the first time, press the button again.'
   }
 };
 
@@ -268,7 +268,7 @@ function paintBoard() {
     `<div class="note">${esc(rangeLabel(state.season))} · ${esc(t('prize'))}: ${esc(L(PRIZE))}</div>`;
 
   if (state.err) h += `<p class="err">${esc(state.err)}</p>`;
-  if (!user) h += `<button class="btn gsi2" type="button">${esc(t('signin'))}</button><p class="note">${esc(t('earnHint'))}</p>`;
+  if (!user) h += `<button class="btn gsi2" type="button">${esc(t('signin'))}</button><p class="note">${esc(t('retryHint'))}</p><p class="note">${esc(t('earnHint'))}</p>`;
 
   const rows = state.rows;
   if (!rows.length) h += `<p class="note">${esc(t('empty'))}</p>`;
@@ -298,7 +298,7 @@ function paintBoard() {
 
 /* ---------- shop ---------- */
 function paintShop() {
-  if (!user) { bodyEl.innerHTML = `<button class="btn gsi2" type="button">${esc(t('signin'))}</button><p class="note">${esc(t('earnHint'))}</p>`; bodyEl.querySelector('.gsi2').onclick = doSignIn; return; }
+  if (!user) { bodyEl.innerHTML = `<button class="btn gsi2" type="button">${esc(t('signin'))}</button><p class="note">${esc(t('retryHint'))}</p><p class="note">${esc(t('earnHint'))}</p>`; bodyEl.querySelector('.gsi2').onclick = doSignIn; return; }
   const owned = (profile && profile.owned) || {}, inv = (profile && profile.inv) || {};
   const groups = [['title', '🏷️'], ['color', '🎨'], ['frame', '🖼️'], ['theme', '🎭'], ['power', '⚡']];
   let h = `<p class="note">🪙 ${esc(t('coins'))}: <b>${num(profile ? profile.coins : 0)}</b></p>`;
@@ -487,7 +487,7 @@ function paintTerms() {
 /* ---------- account ---------- */
 function paintMe() {
   if (!user) {
-    bodyEl.innerHTML = `<p class="note">${esc(t('signinFirst'))}</p><button class="btn gsi2" type="button">${esc(t('signin'))}</button>`;
+    bodyEl.innerHTML = `<p class="note">${esc(t('signinFirst'))}</p><button class="btn gsi2" type="button">${esc(t('signin'))}</button><p class="note">${esc(t('retryHint'))}</p>`;
     bodyEl.querySelector('.gsi2').onclick = doSignIn; return;
   }
   if (!profile) {
