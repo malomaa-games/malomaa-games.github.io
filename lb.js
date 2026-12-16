@@ -17,11 +17,23 @@ const CFG = {
 /* ---------- tune everything here ---------- */
 const TZ = 'Africa/Cairo';
 const WEEK_START = 6;                  // 0=Sun .. 6=Sat
-const PRIZE = { first: 150, second: 100, third: 50, unit: 'EGP', duty: 0.2 };
+const PRIZE = { ar: 'اسكنة نادرة + لقب لأول ٣', en: 'Rare skin + title for the top 3' };
 const EARN = {
   trivia: { perCorrect: 10, bonusAt: 7, bonus: 100 },
   tower:  { perWave: 50, perLife: 10, winBonus: 100 }
 };
+const THEMES = [
+  { id: 'theme_night', price: 300, ar: 'ثيم الليل', en: 'Night theme',
+    vars: { '--purple': '#312e81', '--purple-deep': '#0b0720', '--purple-soft': '#e7e4ff', '--purple-line': '#d8d2f7' } },
+  { id: 'theme_palm', price: 250, ar: 'ثيم النخيل', en: 'Palm theme',
+    vars: { '--purple': '#166534', '--purple-deep': '#052e16', '--purple-soft': '#e6f6ec', '--purple-line': '#cfe9d8' } },
+  { id: 'theme_sunset', price: 250, ar: 'ثيم الغروب', en: 'Sunset theme',
+    vars: { '--purple': '#9a3412', '--purple-deep': '#431407', '--purple-soft': '#ffeede', '--purple-line': '#f6d9c2' } }
+];
+const FRAMES = [
+  { id: 'frame_gold', price: 400, ar: 'إطار دهبي', en: 'Gold frame', value: '#c8901a' },
+  { id: 'frame_neon', price: 320, ar: 'إطار نيون', en: 'Neon frame', value: '#7c3aed' }
+];
 const SHOP = [
   { id: 'title_champion', kind: 'title', price: 500, ar: 'بطل الأسبوع', en: 'Weekly champion' },
   { id: 'title_temple',   kind: 'title', price: 400, ar: 'حامي المعبد', en: 'Temple guard' },
@@ -31,6 +43,11 @@ const SHOP = [
   { id: 'color_green', kind: 'color', price: 180, ar: 'اسم أخضر', en: 'Green name', value: '#1f7a5c' },
   { id: 'color_red',   kind: 'color', price: 180, ar: 'اسم أحمر', en: 'Red name',   value: '#b3263c' },
   { id: 'color_blue',  kind: 'color', price: 180, ar: 'اسم أزرق', en: 'Blue name',  value: '#2f5ea8' },
+  { id: 'theme_night',  kind: 'theme', price: 300, ar: 'ثيم الليل', en: 'Night theme' },
+  { id: 'theme_palm',   kind: 'theme', price: 250, ar: 'ثيم النخيل', en: 'Palm theme' },
+  { id: 'theme_sunset', kind: 'theme', price: 250, ar: 'ثيم الغروب', en: 'Sunset theme' },
+  { id: 'frame_gold',   kind: 'frame', price: 400, ar: 'إطار دهبي', en: 'Gold frame', value: '#c8901a' },
+  { id: 'frame_neon',   kind: 'frame', price: 320, ar: 'إطار نيون', en: 'Neon frame', value: '#7c3aed' },
   { id: 'power_fifty', kind: 'power', price: 40, ar: 'شيل اختيارين غلط', en: 'Remove 2 wrong answers', game: 'trivia', icon: '✂️' },
   { id: 'power_time',  kind: 'power', price: 30, ar: 'وقت زيادة ١٠ ثواني', en: '+10 seconds', game: 'trivia', icon: '⏱️' }
 ];
@@ -262,7 +279,7 @@ function paintBoard() {
         <div class="n"${r.color ? ` style="color:${esc(r.color)}"` : ''}>${esc(r.nick || '—')}</div>
         <div class="v">${esc(scoreText(r))}</div></div>`;
     }).join('') + `</div>`;
-    h += rows.map((r, i) => `<div class="row${user && r.uid === user.uid ? ' me' : ''}">
+    h += rows.map((r, i) => `<div class="row${user && r.uid === user.uid ? ' me' : ''}"${r.frame ? ` style="border-color:${esc(r.frame)};box-shadow:0 0 0 2px ${esc(r.frame)}33"` : ''}>
       <div class="rk">${['🥇', '🥈', '🥉'][i] || num(i + 1)}</div>
       <div class="who2">${nameCell(r)}<div class="sub">${esc(fmtAt(r.at || Date.now()))}</div></div>
       <div class="val">${esc(scoreText(r))}</div></div>`).join('');
@@ -281,14 +298,14 @@ function paintBoard() {
 function paintShop() {
   if (!user) { bodyEl.innerHTML = `<button class="btn gsi2" type="button">${esc(t('signin'))}</button><p class="note">${esc(t('earnHint'))}</p>`; bodyEl.querySelector('.gsi2').onclick = doSignIn; return; }
   const owned = (profile && profile.owned) || {}, inv = (profile && profile.inv) || {};
-  const groups = [['title', '🏷️'], ['color', '🎨'], ['power', '⚡']];
+  const groups = [['title', '🏷️'], ['color', '🎨'], ['frame', '🖼️'], ['theme', '🎭'], ['power', '⚡']];
   let h = `<p class="note">🪙 ${esc(t('coins'))}: <b>${num(profile ? profile.coins : 0)}</b></p>`;
   groups.forEach(([kind, ic]) => {
     const items = SHOP.filter(i => i.kind === kind);
     if (!items.length) return;
     h += items.map(i => {
       const has = !!owned[i.id] || inv[i.id] > 0;
-      const equipped = profile && ((kind === 'title' && profile.title === L(i)) || (kind === 'color' && profile.color === i.value));
+      const equipped = profile && ((kind === 'title' && profile.title === L(i)) || (kind === 'color' && profile.color === i.value) || (kind === 'frame' && profile.frame === i.value) || (kind === 'theme' && profile.theme === i.id));
       let btn;
       if (kind === 'power') btn = `<button type="button" data-buy="${i.id}" ${(profile.coins || 0) < i.price ? 'disabled' : ''}>${esc(t('buy'))} · ${num(i.price)}</button>`;
       else if (equipped) btn = `<button type="button" disabled>${esc(t('equipped'))}</button>`;
@@ -299,10 +316,8 @@ function paintShop() {
         <div class="pr">${esc(t('price'))}: ${num(i.price)} ${esc(t('points'))}</div></div>${btn}</div>`;
     }).join('');
   });
-  h += redeemHTML();
   bodyEl.innerHTML = h;
   bodyEl.querySelectorAll('[data-buy]').forEach(b => { b.onclick = () => buyItem(b.dataset.buy); });
-  bodyEl.querySelectorAll('[data-redeem]').forEach(b => { b.onclick = () => requestRedeem(); });
   bodyEl.querySelectorAll('[data-equip]').forEach(b => { b.onclick = () => equipItem(b.dataset.equip); });
 }
 
@@ -312,11 +327,11 @@ function termsAr() {
   return [
   'اللعب مجاني بالكامل، ومفيش أي دفع من اللاعب في أي مرحلة.',
   'اللعبة لعبة مهارة: النتيجة بتحددها إجاباتك وقراراتك، ومفيش قرعة ولا سحب عشوائي في تحديد الفائزين.',
-  'جوائز الأسبوع: ' + PRIZE.first + ' / ' + PRIZE.second + ' / ' + PRIZE.third + ' ' + PRIZE.unit + ' لأول تلاتة في كل أسبوع، بتتخصم منها دمغة 20% (الجايزة المعلنة صافي بعد الدمغة).',
+  'جايزة الأسبوع لأول تلاتة: ' + L(PRIZE) + '.',
   'الأسبوع بيبدأ السبت 12 بالليل بتوقيت القاهرة.',
   'الاشتراك للأعمار 18 سنة أو أكتر.',
   'الليدربورد بتعرض الاسم المستعار اللي اختاره اللاعب بس، مش الاسم الحقيقي.',
-  'نقط اللاعبين بتتحول لفلوس بطلب من المتجر: ' + (REDEEM.pointsPerUnit * 10) + ' نقطة = 10 ' + REDEEM.unit + '، أقل طلب ' + REDEEM.minPoints + ' نقطة، وبحد أقصى ' + REDEEM.maxPerWeek + ' نقطة في الأسبوع. الطلب بيتسجل بحالة انتظار، وبيتراجع ويتنفّذ يدوي.',
+  'النقط بتتصرف جوه المتجر على اسكنات وألقاب ومساعدات بس. مفيش تحويل نقط لفلوس.',
   'رقم الموبايل بيتاخد من الفايز بموافقته وقت الصرف بس، وبيتحذف بعد إتمام التحويل.',
   'أي محاولة غش أو تلاعب في النتايج بتلغي أهلية اللاعب للجايزة.'
   ];
@@ -325,11 +340,11 @@ function termsEn() {
   return [
   'Playing is completely free. There is no payment from players at any point.',
   'This is a game of skill: your score comes from your own answers and decisions. Winners are not drawn at random.',
-  'Weekly prizes: ' + PRIZE.first + ' / ' + PRIZE.second + ' / ' + PRIZE.third + ' ' + PRIZE.unit + ' for the top three each week. A 20% stamp duty is deducted; the published prize is net of it.',
+  'Weekly prize for the top three: ' + L(PRIZE) + '.',
   'The week starts Saturday at midnight, Cairo time.',
   'Players must be 18 or older.',
   'The leaderboard shows only the nickname a player chooses, never a real name.',
-  'Points can be cashed out by request from the shop: ' + (REDEEM.pointsPerUnit * 10) + ' points = 10 ' + REDEEM.unit + ', minimum ' + REDEEM.minPoints + ' points, up to ' + REDEEM.maxPerWeek + ' points per week. Requests are saved as pending and paid manually after review.',
+  'Points can only be spent in the shop on skins, titles and power-ups. There is no cash-out of points.',
   'A mobile number is collected from a winner only with their consent at payout time, and is deleted once the transfer is complete.',
   'Cheating or tampering with scores cancels a player\'s eligibility for prizes.'
   ];
@@ -390,14 +405,8 @@ async function doSignIn() {
   if (!auth) { toast(t('offline')); return; }
   const prov = new GoogleAuthProvider();
   prov.setCustomParameters({ prompt: 'select_account' });
-  try { await signInWithPopup(auth, prov); }
-  catch (e) {
-    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') {
-      try { await signInWithRedirect(auth, prov); } catch (e2) { toast(String(e2.code || e2.message)); }
-    } else if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') {
-      toast(String(e.code || e.message));
-    }
-  }
+  try { await signInWithRedirect(auth, prov); }
+  catch (e) { toast(String(e.code || e.message)); }
 }
 async function doSignOut() {
   try { await signOut(auth); } catch (e) { /* ignore */ }
@@ -408,7 +417,7 @@ async function loadProfile() {
   try {
     const snap = await get(ref(db, 'players/' + user.uid));
     profile = snap.exists() ? snap.val() : null;
-    if (profile) { profile.coins = profile.coins || 0; profile.owned = profile.owned || {}; profile.inv = profile.inv || {}; }
+    if (profile) { profile.coins = profile.coins || 0; profile.owned = profile.owned || {}; profile.inv = profile.inv || {}; if (profile.theme) applyTheme(profile.theme); }
   } catch (e) { profile = null; }
   paintBar();
 }
@@ -473,6 +482,7 @@ async function submit(game, data) {
     if (payload.cleared !== null) { entry.cleared = payload.cleared; entry.waves = payload.waves; entry.lives = payload.lives; }
     if (profile.title) entry.title = profile.title;
     if (profile.color) entry.color = profile.color;
+    if (profile.frame) entry.frame = profile.frame;
     const bestBefore = (profile.best && profile.best[game]) || 0;
     const ops = {};
     if (payload.score > prev) ops['scores/' + game + '/' + season + '/' + user.uid] = entry;
@@ -508,18 +518,27 @@ async function buyItem(id) {
   try { await update(ref(db), ops); profile.coins -= it.price; paintBar(); paintShop(); }
   catch (e) { toast(t('offline')); }
 }
+function applyTheme(id) {
+  const th = THEMES.find(x => x.id === id);
+  if (!th) return;
+  Object.keys(th.vars).forEach(k => document.documentElement.style.setProperty(k, th.vars[k]));
+}
 async function equipItem(id) {
   const it = SHOP.find(s => s.id === id);
   if (!it || !profile || !user) return;
   const ops = {};
   if (it.kind === 'title') { ops['players/' + user.uid + '/title'] = L(it); profile.title = L(it); }
   if (it.kind === 'color') { ops['players/' + user.uid + '/color'] = it.value; profile.color = it.value; }
+  if (it.kind === 'frame') { ops['players/' + user.uid + '/frame'] = it.value; profile.frame = it.value; }
+  if (it.kind === 'theme') { ops['players/' + user.uid + '/theme'] = it.id; profile.theme = it.id; applyTheme(it.id); }
   const season = seasonOf();
   if (profile.nick) {
     ops['scores/trivia/' + season + '/' + user.uid + '/title'] = profile.title || null;
     ops['scores/tower/' + season + '/' + user.uid + '/title'] = profile.title || null;
     ops['scores/trivia/' + season + '/' + user.uid + '/color'] = profile.color || null;
     ops['scores/tower/' + season + '/' + user.uid + '/color'] = profile.color || null;
+    ops['scores/trivia/' + season + '/' + user.uid + '/frame'] = profile.frame || null;
+    ops['scores/tower/' + season + '/' + user.uid + '/frame'] = profile.frame || null;
   }
   try { await update(ref(db), ops); paintBody(); }
   catch (e) { toast(t('offline')); }
@@ -535,7 +554,7 @@ async function usePower(id) {
 /* ---------- boot ---------- */
 try {
   app = initializeApp(CFG); auth = getAuth(app); db = getDatabase(app);
-  getRedirectResult(auth).catch(() => {});
+  getRedirectResult(auth).catch(e => { toast(String(e.code || e.message)); });
   onAuthStateChanged(auth, async u => {
     user = u || null;
     await loadProfile();
@@ -551,7 +570,6 @@ new MutationObserver(() => { paintBar(); if (veil.classList.contains('on')) { pa
 
 window.Malomaa = {
   submit: submit,
-  redeem: requestRedeem,
   usePower: usePower,
   inv: id => (profile && profile.inv && profile.inv[id]) || 0,
   coins: () => (profile && profile.coins) || 0,
@@ -559,54 +577,3 @@ window.Malomaa = {
   season: () => seasonOf()
 };
 
-/* ---------- points ledger + cash-out requests ---------- */
-const REDEEM = {
-  pointsPerUnit: 100,      // 1000 points = 10 EGP
-  minPoints: 5000,         // smallest request = 50 EGP
-  maxPerWeek: 10000,       // 100 EGP per player per week
-  unit: 'EGP'
-};
-const fmtMoney = pts => num(Math.floor(pts / REDEEM.pointsPerUnit)) + ' ' + REDEEM.unit;
-
-function redeemHTML() {
-  if (!user || !profile) return '';
-  const pts = profile.coins || 0;
-  const can = pts >= REDEEM.minPoints;
-  return `<h3 style="margin:16px 0 8px;font-size:15px">💰 ${lang() === 'ar' ? 'تحويل نقط لفلوس' : 'Cash out points'}</h3>
-    <p class="note" style="text-align:start">${lang() === 'ar'
-      ? 'الطلب بيتسجل بحالة انتظار وبيتراجع ويتنفّذ يدوي. ' + num(REDEEM.pointsPerUnit * 10) + ' نقطة = 10 ' + REDEEM.unit
-        + ' · أقل طلب ' + num(REDEEM.minPoints) + ' نقطة · سقف ' + num(REDEEM.maxPerWeek) + ' نقطة في الأسبوع'
-      : 'Requests are saved as pending and paid manually. ' + num(REDEEM.pointsPerUnit * 10) + ' pts = 10 ' + REDEEM.unit
-        + ' · min ' + num(REDEEM.minPoints) + ' pts · max ' + num(REDEEM.maxPerWeek) + ' pts per week'}</p>
-    <div class="item"><div class="ic">🪙</div><div class="nm">${num(pts)} ${esc(t('points'))} ≈ ${esc(fmtMoney(pts))}</div>
-      <button type="button" data-redeem="1" ${can ? '' : 'disabled'}>${lang() === 'ar' ? 'اطلب تحويل' : 'Request'}</button></div>`;
-}
-async function requestRedeem() {
-  if (!profile || !user) { toast(t('signinFirst')); return; }
-  const pts = profile.coins || 0;
-  if (pts < REDEEM.minPoints) { toast(t('notEnough')); return; }
-  try {
-    const snap = await get(ref(db, 'requests/' + user.uid));
-    const week = seasonOf();
-    const day = new Date().toISOString().slice(0, 10);
-    let w = 0, open = false;
-    snap.forEach(c => {
-      const v = c.val() || {};
-      if (v.status === 'pending') open = true;
-      if (v.season === week) w += v.points || 0;
-    });
-    if (open) { toast(lang() === 'ar' ? 'عندك طلب مفتوح' : 'You already have an open request'); return; }
-    const want = Math.min(pts, REDEEM.maxPerWeek - w);
-    if (want < REDEEM.minPoints) { toast(lang() === 'ar' ? 'وصلت حد التحويل الأسبوعي' : 'Weekly cash-out limit reached'); return; }
-    const id = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    const req = { nick: profile.nick, points: want, amount: Math.floor(want / REDEEM.pointsPerUnit), unit: REDEEM.unit, status: 'pending', at: Date.now(), day: day, season: week };
-    const ops = {};
-    ops['requests/' + user.uid + '/' + id] = req;
-    ops['ledger/' + user.uid + '/' + id] = { kind: 'redeem', points: -want, at: req.at, request: id };
-    ops['players/' + user.uid + '/coins'] = pts - want;
-    await update(ref(db), ops);
-    profile.coins = pts - want;
-    paintBar(); paintShop();
-    toast(lang() === 'ar' ? 'الطلب اتسجل — هيتراجع ويتنفّذ يدوي' : 'Request saved — reviewed and paid manually');
-  } catch (e) { toast(t('offline')); }
-}
