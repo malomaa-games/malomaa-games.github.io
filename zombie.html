@@ -98,7 +98,8 @@
   var ART = {
     pistol: 'w-pistol.png', shotgun: 'w-shotgun.png', rifle: 'w-rifle.png', sniper: 'w-sniper.png',
     znormal: 'z-normal.png', zfast: 'z-fast.png', ztank: 'z-tank.png',
-    floor: 't-floor.png', ceil: 't-ceil.png'
+    wall: 'rusty_metal_02.jpg', floor: 'damaged_concrete_floor_03.jpg', ceil: 'painted_concrete.jpg',
+    door: 'metal_plate.jpg', locker: 'painted_metal_shutter.jpg'
   };
   var IMG = {};
   for (var _k in ART) { var _im = new Image(); _im.src = ART[_k]; IMG[_k] = _im; }
@@ -182,7 +183,7 @@
     return false;
   }
   var START = { x: 3.5, y: 23.5, a: 0 };
-  var P = { x: 3.5, y: 23.5, a: 0, hp: 100, maxHp: 100, mag: 8, magSize: 8, reserve: 64, reload: 0, fireCd: 0 };
+  var P = { x: 3.5, y: 23.5, a: 0, pitch: 0, hp: 100, maxHp: 100, mag: 8, magSize: 8, reserve: 64, reload: 0, fireCd: 0 };
   var S = { run: false, over: false, score: 0, kills: 0, wave: 1, spawnLeft: 0, spawnCd: 0, between: 0, hitFlash: 0, shake: 0, bob: 0, torch: true };
   var zombies = [];
   var keys = {}, firing = false, lookDrag = null, joy = { on: false, dx: 0, dy: 0, id: null };
@@ -208,7 +209,7 @@
   }
 
   function reset() {
-    P.x = START.x; P.y = START.y; P.a = START.a; P.hp = P.maxHp; applyWeapon(); P.mag = P.magSize; P.reserve = 64; P.reload = 0; P.fireCd = 0;
+    P.x = START.x; P.y = START.y; P.a = START.a; P.pitch = 0; P.hp = P.maxHp; applyWeapon(); P.mag = P.magSize; P.reserve = 64; P.reload = 0; P.fireCd = 0;
     S.run = true; S.over = false; S.score = 0; S.kills = 0; S.wave = 1; S.spawnLeft = 6; S.spawnCd = 0.4; S.between = 0; S.hitFlash = 0; S.shake = 0;
     zombies = [];
     overEl.classList.remove('on');
@@ -431,7 +432,7 @@
 
   cv.addEventListener('click', function () { if (!isTouch && cv.requestPointerLock) cv.requestPointerLock(); });
   document.addEventListener('mousemove', function (e) {
-    if (document.pointerLockElement === cv) P.a = norm(P.a + e.movementX * 0.0028);
+    if (document.pointerLockElement === cv) { P.a = norm(P.a + e.movementX * 0.0028); setPitch(P.pitch - e.movementY * 0.0022); }
   });
   cv.addEventListener('mousedown', function (e) { if (e.button === 0) firing = true; });
   window.addEventListener('mouseup', function () { firing = false; });
@@ -473,6 +474,7 @@
       var t = e.changedTouches[i];
       if (t.identifier !== lookDrag.id) continue;
       P.a = norm(P.a + (t.clientX - lookDrag.x) * 0.006);
+      setPitch(P.pitch + (lookDrag.y - t.clientY) * 0.0035);
       lookDrag.x = t.clientX; lookDrag.y = t.clientY;
     }
     e.preventDefault();
@@ -708,6 +710,8 @@
     if (S.hitFlash > 0) S.hitFlash -= dt;
 
     var mx = 0, my = 0;
+    if (keys['q']) setPitch(P.pitch + dt * 1.1);
+    if (keys['e']) setPitch(P.pitch - dt * 1.1);
     if (keys['a'] || keys['arrowleft']) mx -= 1;
     if (keys['d'] || keys['arrowright']) mx += 1;
     if (keys['w'] || keys['arrowup']) my += 1;
@@ -762,40 +766,124 @@
   }
 
   /* render */
-  /* ---- textured ceiling / floor (perspective tile rows) ---- */
-  var FOV = Math.PI / 3;
+  var FOV = 1.28;   /* ~73 deg: wider view, still no edge warp */
   var EYE = 1.5, WALL_H = 3.0;   /* room height 3 units, eye at 1.5 */
+  var PITCH_MAX = 0.62;          /* ~35 deg up/down, never flips */
+  function setPitch(v) { P.pitch = Math.max(-PITCH_MAX, Math.min(PITCH_MAX, v)); }
   function unitPx() { return (W / 2) / Math.tan(FOV / 2); }
   var LAMPS = null;
-  function drawPlane(img, horizon, dir) {
-    ctx.fillStyle = dir < 0 ? '#150d28' : '#120b1f';
-    ctx.fillRect(0, dir < 0 ? 0 : horizon, W, dir < 0 ? horizon : H - horizon);
-    if (!img || !img.complete || !img.naturalWidth) return;
-    var tanHalf = Math.tan(FOV / 2);
-    var K = EYE * (W / 2) / tanHalf;
-    var rx = Math.cos(P.a + Math.PI / 2), ry = Math.sin(P.a + Math.PI / 2);
-    var pxOff = (P.x * rx + P.y * ry);
-    var dNear = 0.30, dFar = 13, rows = 13, ratio = dFar / dNear;
-    for (var n = 0; n < rows; n++) {
-      var d1 = dNear * Math.pow(ratio, n / rows);
-      var d2 = dNear * Math.pow(ratio, (n + 1) / rows);
-      var yT = horizon + dir * (K / d1);
-      var yB = horizon + dir * (K / d2);
-      var y0 = Math.min(yT, yB), y1 = Math.max(yT, yB);
-      if (y1 < 0 || y0 > H || y1 - y0 < 0.5) continue;
-      var dMid = (d1 + d2) / 2;
-      var tilePx = (W / 2) / (dMid * tanHalf);
-      if (tilePx < 4) continue;
-      var off = pxOff * tilePx;
-      var startX = -(((off % tilePx) + tilePx) % tilePx);
-      for (var x = startX; x < W; x += tilePx) {
-        ctx.drawImage(img, x, y0, tilePx + 0.6, y1 - y0 + 0.6);
-      }
-      var fog = clamp(dMid / 11, 0, 0.9);
-      ctx.fillStyle = 'rgba(9,5,18,' + fog.toFixed(3) + ')';
-      ctx.fillRect(0, y0, W, y1 - y0 + 0.6);
-    }
+
+  /* ---- cells that draw differently: round columns, metal doors, lockers ---- */
+  var PILLAR = {}, DOOR = {}, LOCK = {};
+  function keyOf(x, y) { return x + ',' + y; }
+  (function () {
+    var P1 = [[20,2],[6,3],[9,3],[12,3],[6,6],[9,6],[12,6],[23,23]], D1 = [[3,3],[17,3],[16,5],[22,6],[3,7],[13,8],[11,10],[20,10],[11,13],[18,14],[23,15],[12,17],[3,18],[4,20],[12,20],[14,21]], L1 = [[1,10],[1,11],[1,12],[1,13],[1,14],[1,15],[1,16],[2,11],[2,13],[2,15],[5,11],[5,13],[5,15],[8,9],[8,10],[8,11],[8,12],[8,13],[8,14],[8,15],[8,16]];
+    for (var i = 0; i < P1.length; i++) PILLAR[keyOf(P1[i][0], P1[i][1])] = 1;
+    for (var j = 0; j < D1.length; j++) DOOR[keyOf(D1[j][0], D1[j][1])] = 1;
+    for (var k = 0; k < L1.length; k++) LOCK[keyOf(L1[k][0], L1[k][1])] = 1;
+  })();
+
+  /* ---- texture pixels for floor/ceiling (sampled small, no seams) ---- */
+  var PIX = {};
+  function texPix(key, n) {
+    n = n || 256;
+    var id = key + n;
+    if (PIX[id]) return PIX[id];
+    var im = IMG[key];
+    if (!im || !im.complete || !im.naturalWidth) return null;
+    var c = document.createElement('canvas'); c.width = n; c.height = n;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(im, 0, 0, n, n);
+    try { PIX[id] = { d: g.getImageData(0, 0, n, n).data, n: n }; } catch (e) { return null; }
+    return PIX[id];
   }
+  /* far walls use a pre-blurred copy so rust never turns into noise at distance */
+  var WALLFAR = null;
+  function buildFar() {
+    var im = IMG.wall;
+    if (!im || !im.complete || !im.naturalWidth) return;
+    var t = document.createElement('canvas'); t.width = 64; t.height = 64;
+    t.getContext('2d').drawImage(im, 0, 0, 64, 64);
+    var c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = true;
+    g.drawImage(t, 0, 0, 256, 256);
+    WALLFAR = c;
+  }
+  /* vertical density: stack the texture mirrored so wall texels stay ~1:1 on screen */
+  var TALL = {};
+  function tallTex(key) {
+    var im = IMG[key];
+    if (!im || !im.complete || !im.naturalWidth) return null;
+    var w = Math.round(window.__MIP && key === 'wall' ? window.__MIP : im.naturalWidth);
+    var h = Math.round(w * im.naturalHeight / im.naturalWidth);
+    var id = key + w;
+    if (TALL[id]) return TALL[id];
+    var c = document.createElement('canvas'); c.width = w; c.height = h * 2;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = true;
+    g.drawImage(im, 0, 0, w, h);
+    g.save(); g.translate(0, h * 2); g.scale(1, -1); g.drawImage(im, 0, 0, w, h); g.restore();
+    TALL[id] = c; return c;
+  }
+  function tallFar() {
+    if (TALL._far) return TALL._far;
+    if (!WALLFAR) return null;
+    var w = WALLFAR.width, h = WALLFAR.height;
+    var c = document.createElement('canvas'); c.width = w; c.height = h * 2;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = true;
+    g.drawImage(WALLFAR, 0, 0, w, h);
+    g.save(); g.translate(0, h * 2); g.scale(1, -1); g.drawImage(WALLFAR, 0, 0, w, h); g.restore();
+    TALL._far = c; return c;
+  }
+  for (var _pk in IMG) (function (k, im) {
+    im.addEventListener('load', function () { texPix(k, 256); texPix(k, 64); buildFar(); TALL = {}; });
+  })(_pk, IMG[_pk]);
+
+  /* ---- floor + ceiling: perspective sampling, no tiles, no grid ---- */
+  var HW = 2, HH = 2, floorCv = null, floorCtx = null, floorImg = null;
+  var hz2 = 0, K2 = 0, f2 = 1, dirs = null, planeTick = 0;
+  function buildPlanes() {
+    HW = Math.max(2, W >> 1); HH = Math.max(2, H >> 1);
+    if (!floorCv) { floorCv = document.createElement('canvas'); floorCtx = floorCv.getContext('2d'); }
+    floorCv.width = HW; floorCv.height = HH;
+    floorImg = floorCtx.createImageData(HW, HH);
+    var K0 = EYE * (W / 2) / Math.tan(FOV / 2);
+    hz2 = (H * 0.5) / 2; K2 = K0 / 2; f2 = (HW / 2) / Math.tan(FOV / 2);
+    dirs = new Float32Array(HW * 2);
+  }
+  var lastPX = 9e9, lastPY = 9e9, lastPA = 9e9, lastPP = 9e9;
+  function drawPlanes(horizon) {
+    var ft = texPix('floor', 256), ct = texPix('ceil', 256);
+    var ft2 = texPix('floor', 64) || ft, ct2 = texPix('ceil', 64) || ct;
+    if (!ft || !ct) { ctx.fillStyle = '#0d0818'; ctx.fillRect(0, 0, W, H); return; }
+    if (!dirs || HW !== Math.max(2, W >> 1) || HH !== Math.max(2, H >> 1)) buildPlanes();
+    hz2 = horizon / 2;
+    var moved = Math.abs(P.x - lastPX) > 0.02 || Math.abs(P.y - lastPY) > 0.02 || Math.abs(norm(P.a - lastPA)) > 0.008 || Math.abs(P.pitch - lastPP) > 0.004;
+    if (!moved && floorCv) { ctx.drawImage(floorCv, 0, 0, W, H); return; }
+    lastPX = P.x; lastPY = P.y; lastPA = P.a; lastPP = P.pitch;
+    var d = floorImg.data, SC = 0.5, ca = P.a;
+    for (var i = 0; i < HW; i++) {
+      var ang = Math.atan((i + 0.5 - HW / 2) / f2);
+      dirs[i * 2] = Math.cos(ca + ang); dirs[i * 2 + 1] = Math.sin(ca + ang);
+    }
+    for (var j = 0; j < HH; j++) {
+      var sy = (j + 0.5) - hz2, isFloor = sy > 0, dist = K2 / Math.abs(sy || 1e-6);
+      if (dist > 40) dist = 40;
+      var sh = Math.max(0.20, 1 - dist / 18) * (isFloor ? 1 : 0.80);
+      var t = isFloor ? ft : ct, TN = 256;
+      if (dist > 6.5) { t = isFloor ? ft2 : ct2; TN = t.n; } else { TN = t.n; }
+      var row = j * HW * 4;
+      for (var i2 = 0; i2 < HW; i2++) {
+        var wx = P.x + dirs[i2 * 2] * dist, wy = P.y + dirs[i2 * 2 + 1] * dist;
+        var u = ((wx * SC) % 1 + 1) % 1, v = ((wy * SC) % 1 + 1) % 1;
+        var ti = (((v * TN) | 0) * TN + ((u * TN) | 0)) << 2;
+        var o = row + (i2 << 2);
+        d[o] = t.d[ti] * sh; d[o + 1] = t.d[ti + 1] * sh; d[o + 2] = t.d[ti + 2] * sh; d[o + 3] = 255;
+      }
+    }
+    floorCtx.putImageData(floorImg, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(floorCv, 0, 0, W, H);
+  }
+
   function buildLamps() {
     LAMPS = [];
     var LAMP_SPOTS = [[5.5, 2.5], [10.5, 2.5], [14.5, 4.5], [21.5, 2.5], [3.5, 10.5], [6.5, 14.5], [9.5, 12.5], [9.5, 19.5], [12.5, 22.5], [16.5, 21.5], [3.5, 23.5], [21.5, 21.5], [22.5, 10.5]];
@@ -835,70 +923,147 @@
     }
   }
 
-  function draw() {
-    var shakeX = S.shake > 0 ? rnd(-3, 3) : 0;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#0b0714'; ctx.fillRect(0, 0, W, H);
-    var horizon = H * 0.5;
-    drawPlane(IMG.ceil, horizon, -1);
-    drawPlane(IMG.floor, horizon, 1);
-    drawLamps(horizon);
-
-    var S1px = (W / 2) / Math.tan(FOV / 2);
-    var step = 2;
+  /* ---- walls: textured slices, round columns, door + locker faces ---- */
+  function drawWalls(horizon, shakeX) {
+    var S1 = (W / 2) / Math.tan(FOV / 2);
+    var step = 2, wallTex = IMG.wall, doorTex = IMG.door, lockTex = IMG.locker;
+    var canTex = wallTex && wallTex.complete && wallTex.naturalWidth;
     for (var x = 0; x < W; x += step) {
-      var rayA = P.a - FOV / 2 + (x / W) * FOV;
+      var rayA = P.a - FOV / 2 + ((x + step / 2) / W) * FOV;
       var dx = Math.cos(rayA), dy = Math.sin(rayA);
       var mapX = P.x | 0, mapY = P.y | 0;
       var ddx = Math.abs(1 / (dx || 1e-6)), ddy = Math.abs(1 / (dy || 1e-6));
       var stepX = dx < 0 ? -1 : 1, stepY = dy < 0 ? -1 : 1;
-      var sdx = ((dx < 0 ? (P.x - mapX) : (mapX + 1 - P.x))) * ddx;
-      var sdy = ((dy < 0 ? (P.y - mapY) : (mapY + 1 - P.y))) * ddy;
-      var side = 0, hit = false, guard = 0;
-      while (!hit && guard++ < 80) {
+      var sdx = (dx < 0 ? (P.x - mapX) : (mapX + 1 - P.x)) * ddx;
+      var sdy = (dy < 0 ? (P.y - mapY) : (mapY + 1 - P.y)) * ddy;
+      var side = 0, hit = false, guard = 0, cyl = null;
+      while (!hit && guard++ < 90) {
         if (sdx < sdy) { sdx += ddx; mapX += stepX; side = 0; } else { sdy += ddy; mapY += stepY; side = 1; }
-        if (wallAt(mapX, mapY)) hit = true;
+        if (!wallAt(mapX, mapY)) continue;
+        if (PILLAR[keyOf(mapX, mapY)]) {
+          var ox = mapX + 0.5 - P.x, oy = mapY + 0.5 - P.y;
+          var bb = ox * dx + oy * dy, disc = bb * bb - (ox * ox + oy * oy) + 0.1764;
+          if (disc < 0) continue;
+          var tt = bb - Math.sqrt(disc);
+          if (tt <= 0.06) continue;
+          cyl = { t: tt, x: mapX, y: mapY }; hit = true;
+        } else hit = true;
       }
-      var dist = side === 0 ? (sdx - ddx) : (sdy - ddy);
-      dist = Math.max(0.05, dist);
+      if (cyl) {
+        var cp = Math.max(0.06, cyl.t * Math.cos(rayA - P.a));
+        var cSpx = S1 / cp, cH = Math.min(H * 4, WALL_H * cSpx);
+        var cTop = horizon + EYE * cSpx - cH;
+        var hx = P.x + dx * cyl.t, hy = P.y + dy * cyl.t;
+        var nx = (hx - (cyl.x + 0.5)) / 0.42, ny = (hy - (cyl.y + 0.5)) / 0.42;
+        var cu = ((Math.atan2(ny, nx) / (Math.PI * 2)) + 0.75) % 1;
+        var cTex = cp > 4.5 ? (tallFar() || tallTex('wall')) : tallTex('wall');
+        if (canTex && cTex) ctx.drawImage(cTex, cu * (cTex.width - 2), 0, 2, cTex.height, x + shakeX, cTop, step, cH);
+        var lit = Math.max(0, -(nx * Math.cos(P.a) + ny * Math.sin(P.a)));
+        var csh = Math.max(0.20, 1 - cp / 15) * (0.40 + 0.60 * lit);
+        ctx.fillStyle = 'rgba(9,5,16,' + (1 - csh).toFixed(3) + ')';
+        ctx.fillRect(x + shakeX, cTop, step, cH);
+        for (var zc = 0; zc < step; zc++) if (x + zc < W) zbuf[x + zc] = cp;
+        continue;
+      }
+      var dist = Math.max(0.05, side === 0 ? (sdx - ddx) : (sdy - ddy));
       var perp = dist * Math.cos(rayA - P.a);
-      var Spx = S1px / perp;
-      var lineH = Math.min(H * 3.2, WALL_H * Spx);
-      var shade = Math.max(0.25, 1 - perp / 12) * (side === 0 ? 1 : 0.78);
-      var rg = regionAt(mapX, mapY), bc = rg ? rg.c : [134, 130, 124];
-      var c = Math.round(bc[0] * shade), c2 = Math.round(bc[1] * shade), c3 = Math.round(bc[2] * shade);
-      ctx.fillStyle = 'rgb(' + c + ',' + c2 + ',' + c3 + ')';
+      var Spx = S1 / perp;
+      var lineH = Math.min(H * 4, WALL_H * Spx);
       var wtop = horizon + EYE * Spx - lineH;
-      ctx.fillRect(x + shakeX, wtop, step + 1, lineH);
-      /* ---- wall detail: tiles, mortar, baseboard, cracks ---- */
       var wX = side === 0 ? (P.y + perp * dy) : (P.x + perp * dx);
       var frac = wX - Math.floor(wX);
-      if (lineH > 14) {
-        if (frac * 4 - Math.floor(frac * 4) < 0.075) {
-          ctx.fillStyle = 'rgba(0,0,0,0.34)';
-          ctx.fillRect(x + shakeX, wtop, step + 1, lineH);
+      var isDoor = DOOR[keyOf(mapX, mapY)], isLock = LOCK[keyOf(mapX, mapY)];
+      var tex = isLock ? tallTex('locker') : tallTex('wall');
+      if (!isLock && perp > 4.5) tex = tallFar() || tex;
+      if (!tex) tex = isLock ? lockTex : wallTex;
+      var cellH = (((mapX * 73856093) ^ (mapY * 19349663)) >>> 0) % 997 / 997;
+      var su = isLock ? frac : (((wX * 0.5) + cellH) % 1 + 1) % 1;
+      if (tex && tex.complete !== false && (tex.naturalWidth || tex.width)) {
+        var tW = tex.width || 512;
+        var sw = Math.max(1, Math.min(tW, (perp * 2 * Math.tan(FOV / 2) / W) * step * 0.5 * tW));
+        ctx.drawImage(tex, su * (tW - sw), 0, sw, tex.height || 512, x + shakeX, wtop, step, lineH);
+      } else {
+        var rg0 = regionAt(mapX, mapY), bc0 = rg0 ? rg0.c : [134, 130, 124];
+        ctx.fillStyle = 'rgb(' + bc0[0] + ',' + bc0[1] + ',' + bc0[2] + ')';
+        ctx.fillRect(x + shakeX, wtop, step, lineH);
+      }
+      var dTex = isDoor ? tallTex('door') : null;
+      if (dTex && lineH > 8) {
+        var D0 = 0.20, D1 = 0.80, dh = lineH * 0.78, dy0 = wtop + lineH * 0.055;
+        if (frac > D0 && frac < D1) {
+          var du = (frac - D0) / (D1 - D0);
+          var dW = dTex.width, dsw = Math.max(1, Math.min(dW, (perp * 2 * Math.tan(FOV / 2) / W) * step * (D1 - D0) * dW));
+          ctx.drawImage(dTex, du * (dW - dsw), 0, dsw, dTex.height, x + shakeX, dy0, step, dh);
+          ctx.fillStyle = 'rgba(14,9,22,0.34)';
+          ctx.fillRect(x + shakeX, dy0, step, dh);
+          if (du < 0.05 || du > 0.95) { ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(x + shakeX, dy0, step, dh); }
+          if (du > 0.11 && du < 0.89) { ctx.fillStyle = 'rgba(0,0,0,0.26)'; ctx.fillRect(x + shakeX, dy0 + dh * 0.34, step, Math.max(1, dh * 0.01)); }
+          if (du > 0.80 && du < 0.87) { ctx.fillStyle = 'rgba(255,228,158,0.55)'; ctx.fillRect(x + shakeX, dy0 + dh * 0.46, step, Math.max(2, dh * 0.035)); }
+        } else {
+          ctx.fillStyle = 'rgba(0,0,0,0.30)';
+          ctx.fillRect(x + shakeX, dy0, step, dh);
         }
-        if (lineH > 46) {
-          ctx.fillStyle = 'rgba(0,0,0,0.26)';
-          ctx.fillRect(x + shakeX, wtop + lineH * 0.33, step + 1, Math.max(1, lineH * 0.016));
-          ctx.fillRect(x + shakeX, wtop + lineH * 0.66, step + 1, Math.max(1, lineH * 0.016));
-          ctx.fillStyle = 'rgba(255,255,255,0.06)';
-          ctx.fillRect(x + shakeX, wtop + lineH * 0.02, step + 1, Math.max(1, lineH * 0.02));
+        ctx.fillStyle = 'rgba(0,0,0,0.38)';
+        ctx.fillRect(x + shakeX, dy0 - lineH * 0.024, step, lineH * 0.024);
+      }
+      if (isLock && lineH > 10) {
+        ctx.fillStyle = 'rgba(20,16,28,0.52)';
+        ctx.fillRect(x + shakeX, wtop + lineH * 0.13, step, lineH * 0.80);
+        if (frac < 0.025 || (frac > 0.487 && frac < 0.513) || frac > 0.975) {
+          ctx.fillStyle = 'rgba(0,0,0,0.52)';
+          ctx.fillRect(x + shakeX, wtop + lineH * 0.13, step, lineH * 0.80);
         }
-        ctx.fillStyle = 'rgba(0,0,0,0.34)';
-        ctx.fillRect(x + shakeX, wtop + lineH * 0.93, step + 1, lineH * 0.07);
-        var hh = Math.abs(Math.sin(mapX * 12.9898 + mapY * 78.233 + frac * 4.1) * 43758.5453) % 1;
-        if (hh < 0.08 && lineH > 60) {
-          ctx.fillStyle = 'rgba(0,0,0,0.28)';
-          ctx.fillRect(x + shakeX, wtop + lineH * (0.2 + hh * 3), Math.max(1, step * 0.9), lineH * 0.3);
+        if ((frac > 0.09 && frac < 0.14) || (frac > 0.59 && frac < 0.64)) {
+          ctx.fillStyle = 'rgba(255,222,150,0.32)';
+          ctx.fillRect(x + shakeX, wtop + lineH * 0.50, step, Math.max(1, lineH * 0.018));
         }
-        if (Math.abs(frac - 0.5) < 0.012) {
-          ctx.fillStyle = 'rgba(255,255,255,0.05)';
-          ctx.fillRect(x + shakeX, wtop, 1, lineH);
-        }
+      }
+      if (lineH > 12) {
+        ctx.fillStyle = 'rgba(255,255,255,0.045)';
+        ctx.fillRect(x + shakeX, wtop + lineH * 0.06, step, Math.max(1, lineH * 0.012));
+        ctx.fillStyle = 'rgba(0,0,0,0.30)';
+        ctx.fillRect(x + shakeX, wtop, step, Math.max(1, lineH * 0.035));
+        ctx.fillStyle = 'rgba(10,7,16,0.52)';
+        ctx.fillRect(x + shakeX, wtop + lineH * 0.945, step, lineH * 0.055);
+        ctx.fillStyle = 'rgba(255,255,255,0.05)';
+        ctx.fillRect(x + shakeX, wtop + lineH * 0.938, step, Math.max(1, lineH * 0.008));
+      }
+      var shade = Math.max(0.24, 1 - perp / 14) * 0.80 * (side === 0 ? 1 : 0.86);
+      var a = 1 - shade;
+      if (a > 0.01) { ctx.fillStyle = 'rgba(9,5,16,' + a.toFixed(3) + ')'; ctx.fillRect(x + shakeX, wtop, step, lineH); }
+      var rgt = regionAt(mapX, mapY);
+      if (rgt) {
+        ctx.fillStyle = 'rgba(' + rgt.c[0] + ',' + rgt.c[1] + ',' + rgt.c[2] + ',0.10)';
+        ctx.fillRect(x + shakeX, wtop, step, lineH);
       }
       for (var zx = 0; zx < step; zx++) if (x + zx < W) zbuf[x + zx] = perp;
     }
+    /* wall thickness: where depth jumps, show the cut face of the block */
+    var prev = zbuf[0];
+    for (var xe = 1; xe < W; xe++) {
+      var dcur = zbuf[xe], jump = dcur - prev;
+      if (Math.abs(jump) > 0.30 && Math.abs(jump) < 4.0) {
+        var near = Math.min(dcur, prev), Sp2 = S1 / Math.max(0.1, near);
+        var lh = Math.min(H * 4, WALL_H * Sp2), wt = horizon + EYE * Sp2 - lh;
+        var wd = Math.min(16, Math.max(1, Math.abs(jump) * Sp2 * 0.5));
+        var rx0 = jump < 0 ? xe : xe - wd;
+        ctx.fillStyle = 'rgba(230,224,212,0.12)';
+        ctx.fillRect(rx0, wt, wd, lh);
+        ctx.fillStyle = 'rgba(10,6,18,0.45)';
+        ctx.fillRect(rx0 + (jump < 0 ? wd - 1 : 0), wt, 1.2, lh);
+      }
+      prev = dcur;
+    }
+  }
+
+  function draw() {
+    var shakeX = S.shake > 0 ? rnd(-3, 3) : 0;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#0b0714'; ctx.fillRect(0, 0, W, H);
+    var horizon = H * 0.5 + Math.tan(P.pitch) * ((W / 2) / Math.tan(FOV / 2));
+    drawPlanes(horizon);
+    drawLamps(horizon);
+    drawWalls(horizon, shakeX);
 
     var list = zombies.slice().sort(function (a, b) {
       return Math.hypot(b.x - P.x, b.y - P.y) - Math.hypot(a.x - P.x, a.y - P.y);
