@@ -86,6 +86,7 @@
   <button type="button" data-tab="games" class="on">الألعاب</button>
   <button type="button" data-tab="shop">المتجر</button>
   <button type="button" data-tab="home">بيتي</button>
+  <button type="button" data-tab="cash">اكسب فلوس</button>
   <button type="button" data-tab="board">الليدربورد</button>
 </nav>
 <main>
@@ -109,6 +110,7 @@
   </section>
   <section id="tab-shop"><div id="shop-app"></div></section>
   <section id="tab-home"><div id="world-app"></div></section>
+  <section id="tab-cash"><div id="cash-app"></div></section>
   <section id="tab-board"><div class="card"><p class="note">الليدربورد بيتفتح من هنا.</p><button id="openBoard" type="button" style="font:inherit;font-weight:800;padding:12px;border-radius:12px;border:0;background:#ffd23f;color:#2b1055;width:100%;cursor:pointer">افتح الليدربورد</button></div></section>
 </main>
 
@@ -124,15 +126,16 @@
   <iframe id="frame" title="لعبة" allow="autoplay"></iframe>
 </div>
 
-<script type="module" src="lb.js?v=23"></script>
-<script type="module" src="world.js?v=23"></script>
+<script type="module" src="lb.js?v=24"></script>
+<script type="module" src="world.js?v=24"></script>
 <script type="module">
   const tabs = document.querySelectorAll('.tabs button');
-  const sections = { games: document.getElementById('tab-games'), shop: document.getElementById('tab-shop'), home: document.getElementById('tab-home'), board: document.getElementById('tab-board') };
+  const sections = { games: document.getElementById('tab-games'), shop: document.getElementById('tab-shop'), home: document.getElementById('tab-home'), cash: document.getElementById('tab-cash'), board: document.getElementById('tab-board') };
   function showTab(id) {
     tabs.forEach(b => b.classList.toggle('on', b.dataset.tab === id));
     Object.keys(sections).forEach(k => sections[k].classList.toggle('on', k === id));
     if (id === 'shop' && window.Malomaa && window.Malomaa.renderShopInto) window.Malomaa.renderShopInto(document.getElementById('shop-app'));
+    if (id === 'cash' && window.Malomaa && window.Malomaa.renderCashInto) window.Malomaa.renderCashInto(document.getElementById('cash-app'));
     if (id === 'board' && window.Malomaa) window.Malomaa.open('board');
     refreshAccount();
   }
@@ -159,6 +162,7 @@
     document.getElementById('acctCoins').textContent = p ? '🪙 ' + new Intl.NumberFormat('ar-EG').format(p.coins || 0) : '';
   }
   window.addEventListener('mm:ready', refreshAccount);
+  window.addEventListener('mm:ready', () => { const c = document.getElementById('tab-cash'); if (c && c.classList.contains('on') && window.Malomaa.renderCashInto) window.Malomaa.renderCashInto(document.getElementById('cash-app')); });
   setInterval(refreshAccount, 8000);
   refreshAccount();
 </script>
