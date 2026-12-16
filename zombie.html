@@ -951,25 +951,32 @@
       }
       if (cyl) {
         var cp = Math.max(0.06, cyl.t * Math.cos(rayA - P.a));
-        var cSpx = S1 / cp, cH = Math.min(H * 4, WALL_H * cSpx);
+        var cSpx = S1 / cp, cH = WALL_H * cSpx;
         var cTop = horizon + EYE * cSpx - cH;
+        var cy0 = Math.max(0, cTop), cy1 = Math.min(H, cTop + cH);
         var hx = P.x + dx * cyl.t, hy = P.y + dy * cyl.t;
         var nx = (hx - (cyl.x + 0.5)) / 0.42, ny = (hy - (cyl.y + 0.5)) / 0.42;
         var cu = ((Math.atan2(ny, nx) / (Math.PI * 2)) + 0.75) % 1;
         var cTex = cp > 4.5 ? (tallFar() || tallTex('wall')) : tallTex('wall');
-        if (canTex && cTex) ctx.drawImage(cTex, cu * (cTex.width - 2), 0, 2, cTex.height, x + shakeX, cTop, step, cH);
+        if (canTex && cTex && cy1 > cy0) {
+          var cv0 = (cy0 - cTop) / cH, cv1 = (cy1 - cTop) / cH, cth = cTex.height;
+          ctx.drawImage(cTex, cu * (cTex.width - 2), cv0 * cth, 2, Math.max(0.5, (cv1 - cv0) * cth), x + shakeX, cy0, step, cy1 - cy0);
+        }
         var lit = Math.max(0, -(nx * Math.cos(P.a) + ny * Math.sin(P.a)));
         var csh = Math.max(0.20, 1 - cp / 15) * (0.40 + 0.60 * lit);
         ctx.fillStyle = 'rgba(9,5,16,' + (1 - csh).toFixed(3) + ')';
-        ctx.fillRect(x + shakeX, cTop, step, cH);
+        ctx.fillRect(x + shakeX, cy0, step, Math.max(0, cy1 - cy0));
         for (var zc = 0; zc < step; zc++) if (x + zc < W) zbuf[x + zc] = cp;
         continue;
       }
       var dist = Math.max(0.05, side === 0 ? (sdx - ddx) : (sdy - ddy));
       var perp = dist * Math.cos(rayA - P.a);
       var Spx = S1 / perp;
-      var lineH = Math.min(H * 4, WALL_H * Spx);
+      var lineH = WALL_H * Spx;
       var wtop = horizon + EYE * Spx - lineH;
+      var y0 = Math.max(0, wtop), y1 = Math.min(H, wtop + lineH);
+      if (y1 <= y0) { for (var zs = 0; zs < step; zs++) if (x + zs < W) zbuf[x + zs] = perp; continue; }
+      var visH = y1 - y0, v0 = (y0 - wtop) / lineH, v1 = (y1 - wtop) / lineH;
       var wX = side === 0 ? (P.y + perp * dy) : (P.x + perp * dx);
       var frac = wX - Math.floor(wX);
       var isDoor = DOOR[keyOf(mapX, mapY)], isLock = LOCK[keyOf(mapX, mapY)];
@@ -981,7 +988,8 @@
       if (tex && tex.complete !== false && (tex.naturalWidth || tex.width)) {
         var tW = tex.width || 512;
         var sw = Math.max(1, Math.min(tW, (perp * 2 * Math.tan(FOV / 2) / W) * step * 0.5 * tW));
-        ctx.drawImage(tex, su * (tW - sw), 0, sw, tex.height || 512, x + shakeX, wtop, step, lineH);
+        var th = tex.height || 512;
+        ctx.drawImage(tex, su * (tW - sw), v0 * th, sw, Math.max(0.5, (v1 - v0) * th), x + shakeX, y0, step, visH);
       } else {
         var rg0 = regionAt(mapX, mapY), bc0 = rg0 ? rg0.c : [134, 130, 124];
         ctx.fillStyle = 'rgb(' + bc0[0] + ',' + bc0[1] + ',' + bc0[2] + ')';
@@ -990,10 +998,12 @@
       var dTex = isDoor ? tallTex('door') : null;
       if (dTex && lineH > 8) {
         var D0 = 0.20, D1 = 0.80, dh = lineH * 0.78, dy0 = wtop + lineH * 0.055;
-        if (frac > D0 && frac < D1) {
+        var dy0c = Math.max(0, dy0), dy1c = Math.min(H, dy0 + dh), dhc = dy1c - dy0c;
+        if (frac > D0 && frac < D1 && dhc > 0) {
           var du = (frac - D0) / (D1 - D0);
           var dW = dTex.width, dsw = Math.max(1, Math.min(dW, (perp * 2 * Math.tan(FOV / 2) / W) * step * (D1 - D0) * dW));
-          ctx.drawImage(dTex, du * (dW - dsw), 0, dsw, dTex.height, x + shakeX, dy0, step, dh);
+          var dv0 = (dy0c - dy0) / dh, dv1 = (dy1c - dy0) / dh, dth = dTex.height;
+          ctx.drawImage(dTex, du * (dW - dsw), dv0 * dth, dsw, Math.max(0.5, (dv1 - dv0) * dth), x + shakeX, dy0c, step, dhc);
           ctx.fillStyle = 'rgba(14,9,22,0.34)';
           ctx.fillRect(x + shakeX, dy0, step, dh);
           if (du < 0.05 || du > 0.95) { ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(x + shakeX, dy0, step, dh); }
@@ -1044,7 +1054,7 @@
       var dcur = zbuf[xe], jump = dcur - prev;
       if (Math.abs(jump) > 0.30 && Math.abs(jump) < 4.0) {
         var near = Math.min(dcur, prev), Sp2 = S1 / Math.max(0.1, near);
-        var lh = Math.min(H * 4, WALL_H * Sp2), wt = horizon + EYE * Sp2 - lh;
+        var lh = WALL_H * Sp2, wt = horizon + EYE * Sp2 - lh;
         var wd = Math.min(16, Math.max(1, Math.abs(jump) * Sp2 * 0.5));
         var rx0 = jump < 0 ? xe : xe - wd;
         ctx.fillStyle = 'rgba(230,224,212,0.12)';
@@ -1076,18 +1086,32 @@
       var d = Math.hypot(rx, ry);
       var ang = norm(Math.atan2(ry, rx) - P.a);
       if (Math.abs(ang) > FOV / 2 + 0.4) continue;
+      var dz = rx * Math.cos(P.a) + ry * Math.sin(P.a);   /* depth along the view axis */
+      if (dz < 0.18) continue;
       var sx = W / 2 + (ang / (FOV / 2)) * (W / 2);
-      var sh = Math.min(H * 2.4, (ZH[z.kind] || 1.8) * (S1 / Math.max(0.5, d)));
+      var sh = Math.min(H * 2.4, (ZH[z.kind] || 1.8) * (S1 / dz));
       var sw = sh * 0.667;
-      var groundY = horizon + (K / Math.max(0.5, d));
+      var groundY = horizon + (K / dz);
       var top = groundY - sh;
       var left = sx - sw / 2;
-      var behind = false;
-      for (var q = Math.max(0, left | 0); q < Math.min(W, (left + sw) | 0); q += Math.max(2, (sw / 8) | 0)) if (zbuf[q] < d) { behind = true; break; }
-      if (behind) continue;
+      /* per-column occlusion against the wall depth buffer, so a wall hides exactly the
+         part of the zombie it covers and nothing more */
+      var spans = [], runS = -1;
+      var cx0 = Math.max(0, Math.floor(left)), cx1 = Math.min(W - 1, Math.ceil(left + sw));
+      for (var cx = cx0; cx <= cx1; cx++) {
+        var vis = zbuf[cx] > dz;
+        if (vis && runS < 0) runS = cx;
+        else if (!vis && runS >= 0) { spans.push([runS, cx]); runS = -1; }
+      }
+      if (runS >= 0) spans.push([runS, cx1 + 1]);
+      if (!spans.length) continue;
+      var d = dz;
       var im = IMG['z' + z.kind] || IMG.znormal;
       var dim = clamp(1.22 - d / 13, 0.40, 1);
       ctx.save();
+      ctx.beginPath();
+      for (var si2 = 0; si2 < spans.length; si2++) ctx.rect(spans[si2][0], top - 2, spans[si2][1] - spans[si2][0], sh + 4);
+      ctx.clip();
       if (im && im.complete && im.naturalWidth) {
         if (z.dead) {
           var fall = clamp(1 - z.dead / 0.9, 0, 1);
