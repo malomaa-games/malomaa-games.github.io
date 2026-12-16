@@ -19,17 +19,34 @@ const W = {
     { stage: 3, ar: 'بيت دورين', emoji: '🏡', cost: 1600 },
     { stage: 4, ar: 'قصر', emoji: '🏰', cost: 2600 }
   ],
+  rooms: {
+    living: { ar: 'صالة', color: '#d7f0cf', stage: 0 },
+    bath: { ar: 'حمام', color: '#cfe6f7', stage: 1 },
+    kitchen: { ar: 'مطبخ', color: '#fbe7a8', stage: 2 },
+    laundry: { ar: 'غسيل', color: '#e6dcf7', stage: 3 },
+    bed: { ar: 'أوضة نوم', color: '#fbd6d0', stage: 3 }
+  },
   decor: [
-    { id: 'mat', stage: 1, ar: 'سجادة', cost: 150, emoji: '🧶' },
-    { id: 'lamp', stage: 1, ar: 'فانوس', cost: 200, emoji: '🏮' },
-    { id: 'table', stage: 1, ar: 'طاولة', cost: 300, emoji: '🪵' },
-    { id: 'chair', stage: 2, ar: 'كرسي', cost: 300, emoji: '🪑' },
-    { id: 'plant', stage: 2, ar: 'نبتة', cost: 350, emoji: '🪴' },
-    { id: 'bed', stage: 2, ar: 'سرير', cost: 650, emoji: '🛏️' },
-    { id: 'clock', stage: 3, ar: 'ساعة', cost: 500, emoji: '🕰️' },
-    { id: 'painting', stage: 3, ar: 'لوحة', cost: 550, emoji: '🖼️' },
-    { id: 'pool', stage: 4, ar: 'حمام سباحة', cost: 900, emoji: '🏊' },
-    { id: 'fountain', stage: 4, ar: 'نافورة', cost: 800, emoji: '⛲' }
+    { id: 'mat', room: 'living', stage: 0, ar: 'سجادة', cost: 150, emoji: '🧶', x: 34, y: 72, size: 22 },
+    { id: 'lamp', room: 'living', stage: 0, ar: 'لمبة', cost: 200, emoji: '💡', x: 72, y: 16, size: 18 },
+    { id: 'sofa', room: 'living', stage: 0, ar: 'كنبة', cost: 350, emoji: '🛋️', x: 30, y: 56, size: 24 },
+    { id: 'tv', room: 'living', stage: 0, ar: 'تليفزيون', cost: 450, emoji: '📺', x: 64, y: 46, size: 20 },
+    { id: 'table', room: 'living', stage: 0, ar: 'طاولة', cost: 300, emoji: '🪵', x: 52, y: 74, size: 18 },
+    { id: 'chair', room: 'living', stage: 0, ar: 'كرسي', cost: 300, emoji: '🪑', x: 16, y: 70, size: 18 },
+    { id: 'plant', room: 'living', stage: 0, ar: 'نبتة', cost: 350, emoji: '🪴', x: 86, y: 70, size: 18 },
+    { id: 'clock', room: 'living', stage: 1, ar: 'ساعة', cost: 500, emoji: '🕰️', x: 14, y: 18, size: 16 },
+    { id: 'painting', room: 'living', stage: 1, ar: 'لوحة', cost: 550, emoji: '🖼️', x: 48, y: 16, size: 16 },
+    { id: 'tub', room: 'bath', stage: 1, ar: 'بانيو', cost: 400, emoji: '🛁', x: 32, y: 60, size: 22 },
+    { id: 'basin', room: 'bath', stage: 1, ar: 'حوض', cost: 250, emoji: '🚿', x: 72, y: 40, size: 18 },
+    { id: 'stove', room: 'kitchen', stage: 2, ar: 'بوتاجاز', cost: 450, emoji: '🍳', x: 24, y: 60, size: 22 },
+    { id: 'sink', room: 'kitchen', stage: 2, ar: 'حوض مطبخ', cost: 300, emoji: '🚰', x: 50, y: 44, size: 18 },
+    { id: 'fridge', room: 'kitchen', stage: 2, ar: 'تلاجة', cost: 700, emoji: '🧊', x: 80, y: 52, size: 22 },
+    { id: 'bed', room: 'bed', stage: 3, ar: 'سرير', cost: 650, emoji: '🛏️', x: 34, y: 58, size: 24 },
+    { id: 'wardrobe', room: 'bed', stage: 3, ar: 'دولاب', cost: 550, emoji: '🚪', x: 76, y: 50, size: 22 },
+    { id: 'washer', room: 'laundry', stage: 3, ar: 'غسالة', cost: 600, emoji: '🧺', x: 32, y: 58, size: 20 },
+    { id: 'dryer', room: 'laundry', stage: 3, ar: 'مجفف', cost: 600, emoji: '🌀', x: 66, y: 58, size: 20 },
+    { id: 'pool', room: 'yard', stage: 4, ar: 'حمام سباحة', cost: 900, emoji: '🏊', x: 4, y: 4, size: 20 },
+    { id: 'fountain', room: 'yard', stage: 4, ar: 'نافورة', cost: 800, emoji: '⛲', x: 4, y: 4, size: 20 }
   ],
   seeds: [
     { id: 'fast', ar: 'بذرة سريعة', cost: 40, sell: 60, minutes: 5, emoji: '🌱' },
@@ -86,41 +103,32 @@ async function save(paths, xpAdd) {
 }
 
 
-/* ---------- visual scene: interior room ---------- */
+/* ---------- visual scene: cutaway dollhouse ---------- */
 const SCENE_CSS = `
-.room{position:relative;width:100%;max-width:520px;margin:0 auto 12px;aspect-ratio:16/11;border-radius:18px;overflow:hidden;
-  --wall:#f3ead9;--wall2:#e6d9c4;--floor:#c9a06a;--floor2:#bb8f58;--trim:#d9c7ad;--winW:22%;--glow:#ffe9b0}
-.room.s0{--wall:#ddd0bb;--wall2:#cdbda3;--floor:#b58a5c;--floor2:#a67c50;--trim:#c3ab8b;--winW:17%;--glow:#ffe0a0}
-.room.s2{--wall:#f8f1e2;--wall2:#ecdfc9;--floor:#cfa76f;--floor2:#c09660;--trim:#e2cfae;--winW:26%}
-.room.s3{--wall:#fbf5e8;--wall2:#efe2c9;--floor:#d3ab73;--floor2:#c39a63;--trim:#e8d4b3;--winW:30%}
-.room.s4{--wall:#fff8e6;--wall2:#f6e8c8;--floor:#efe3d0;--floor2:#e2d3bb;--trim:#e8c766;--winW:32%;--glow:#ffd76a}
-.room .wall{position:absolute;left:0;right:0;top:0;height:62%;background:linear-gradient(180deg,var(--wall),var(--wall2))}
-.room .wall:after{content:"";position:absolute;left:0;right:0;bottom:0;height:18%;background:var(--wall2);opacity:.55}
-.room .floor{position:absolute;left:0;right:0;bottom:0;height:38%;background:repeating-linear-gradient(180deg,var(--floor),var(--floor) 13px,var(--floor2) 13px,var(--floor2) 26px);box-shadow:inset 0 8px 12px #00000022}
-.room .floor:before{content:"";position:absolute;left:0;right:0;top:-7px;height:8px;background:var(--trim);box-shadow:0 2px 4px #00000018}
-.room .glow{position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 18%,var(--glow),transparent 70%);opacity:.55;pointer-events:none}
-.room .win{position:absolute;top:14%;right:11%;width:var(--winW);height:36%;background:linear-gradient(#cfe9ff,#eaf7ff);border:4px solid var(--trim);border-radius:6px;box-shadow:inset 0 0 0 3px #ffffff, inset 0 0 12px #8fcdf0}
-.room .win:before{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--trim);transform:translateX(-1px)}
-.room .win:after{content:"";position:absolute;top:50%;left:0;right:0;height:2px;background:var(--trim);transform:translateY(-1px)}
-.room .door{position:absolute;left:5%;bottom:38%;width:15%;height:46%;background:linear-gradient(90deg,#a9744f,#8f5f3f);border:3px solid #7d5233;border-radius:7px 7px 0 0}
-.room .door:after{content:"";position:absolute;right:10%;top:48%;width:5px;height:5px;border-radius:50%;background:#ffd23f}
-.room .hero{position:absolute;left:50%;bottom:14%;transform:translateX(-50%);font-size:44px;line-height:1;z-index:4;filter:drop-shadow(0 3px 3px #00000022)}
-.room .hero .fit{font-size:18px;vertical-align:top}
-.room .d{position:absolute;line-height:1;z-index:3;filter:drop-shadow(0 1px 2px #00000018)}
-.room .d.lamp{left:50%;top:2%;transform:translateX(-50%);font-size:20px}
-.room .d.lamp:before{content:"";position:absolute;left:50%;top:-14px;width:1px;height:14px;background:#8a7a5e}
-.room .d.clock{right:5%;top:12%;font-size:17px}
-.room .d.painting{left:34%;top:10%;font-size:18px}
-.room .d.rug{left:36%;bottom:22%;font-size:30px}
-.room .d.chair{right:14%;bottom:30%;font-size:22px}
-.room .d.table{right:28%;bottom:40%;font-size:21px}
-.room .d.bed{left:8%;bottom:26%;font-size:26px}
-.room .d.plant{left:5%;bottom:42%;font-size:20px}
-.room .tag{position:absolute;top:8px;left:9px;background:#2b1055cc;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;z-index:5}
-@media (max-width:420px){.room{aspect-ratio:16/12}.room .hero{font-size:34px}.room .d.rug{font-size:22px}}
+.house{position:relative;width:100%;max-width:520px;margin:0 auto 10px;filter:drop-shadow(0 6px 10px #00000018)}
+.house .roof{position:relative;height:52px;background:#a9673a;border:3px solid #4a3527;border-bottom:0;border-radius:14px 14px 0 0;clip-path:polygon(0 100%,0 42%,14% 0,86% 0,100% 42%,100% 100%)}
+.house .roof .gable{position:absolute;top:14px;width:34px;height:26px;background:#cfe9ff;border:3px solid #4a3527;border-radius:5px}
+.house .roof .gable.g1{left:14%}
+.house .roof .gable.g2{right:14%}
+.house .floors{display:flex;flex-direction:column;border:3px solid #4a3527;border-radius:0 0 14px 14px;overflow:hidden;background:#fff}
+.house .row{display:grid;gap:3px;background:#4a3527}
+.house .row.r1{grid-template-columns:repeat(3,1fr)}
+.house .row.r2{grid-template-columns:repeat(2,1fr)}
+.house .row.r3{grid-template-columns:repeat(1,1fr)}
+.house .room{position:relative;min-height:104px;background:#d7f0cf;overflow:hidden}
+.house.s0 .room,.house.s1 .room,.house.s2 .room{min-height:150px}
+.house .room .name{position:absolute;top:3px;right:5px;font-size:10px;font-weight:800;color:#4a3527;opacity:.75}
+.house .room .f{position:absolute;transform:translate(-50%,-50%);line-height:1;z-index:2}
+.house .room .hero{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:26px;line-height:1;z-index:3}
+.house .room .hero .fit{font-size:13px;vertical-align:top}
+.house .room.locked{background:#ded7cc;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;color:#6d6152;font-size:11px;font-weight:800}
+.house .room.locked .lk{font-size:20px}
+.house .room.stairs{background:#efe3d0;display:flex;align-items:flex-end;justify-content:center}
+.house .room.stairs i{display:block;width:78%;height:74%;background:repeating-linear-gradient(180deg,#c8a06a 0 10px,#b08a56 10px 20px);border-left:3px solid #4a3527;border-right:3px solid #4a3527;clip-path:polygon(0 100%,100% 100%,100% 0,84% 0,84% 12%,68% 12%,68% 24%,52% 24%,52% 36%,36% 36%,36% 48%,20% 48%,20% 60%,0 60%)}
+.house .room.me{box-shadow:inset 0 0 0 3px #ffd23f}
+.house .tag{position:absolute;top:6px;left:8px;background:#2b1055;color:#fff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;z-index:5}
 `;
 
-/* farm strip below the room */
 const YARD_CSS = `
 .yard{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;padding:10px 8px 8px;border-radius:14px;background:linear-gradient(#e7f6dd,#d3ecc0);border:1px solid #cfe3bd}
 .yard .p{position:relative;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(180deg,#a9744f,#a9744f 6px,#9d6a46 6px,#9d6a46 12px);border-radius:10px;font-size:20px;box-shadow:inset 0 -3px 0 #7f5334}
@@ -143,24 +151,52 @@ function injectSceneCss() {
   document.head.appendChild(st);
   cssInjected = true;
 }
-function roomHTML() {
-  const house = W.houses[world.house || 0] || W.houses[0];
+function floorsFor(stage) {
+  if (stage <= 0) return [['living']];
+  if (stage === 1) return [['bath', 'living']];
+  if (stage === 2) return [['kitchen', 'bath', 'living']];
+  return [['bath', 'laundry', 'bed'], ['kitchen', 'stairs', 'living']];
+}
+function roomUnlocked(id, stage) {
+  if (id === 'stairs') return stage >= 3;
+  const r = W.rooms[id];
+  return !!r && stage >= r.stage;
+}
+function houseHTML() {
+  const stage = world.house || 0;
+  const house = W.houses[stage] || W.houses[0];
   const ch = W.chars.find(c => c.id === world.char) || W.chars[0];
   const outfit = W.outfits.find(o => o.id === (world.outfit || 'plain')) || W.outfits[0];
-  const owned = id => !!(world.decor && world.decor[id]);
-  const item = id => {
-    const d = W.decor.find(x => x.id === id) || { emoji: '', ar: '' };
-    const cls = id === 'mat' ? 'rug' : id;
-    return `<span class="d ${cls}" title="${esc(d.ar)}">${d.emoji}</span>`;
-  };
-  const wallDecor = ['lamp', 'clock', 'painting'].filter(owned).map(item).join('');
-  const floorDecor = ['mat', 'table', 'chair', 'bed', 'plant'].filter(owned).map(item).join('');
-  return `<div class="room s${world.house || 0}">
-    <div class="wall"><div class="win"></div><div class="door"></div>${wallDecor}</div>
-    <div class="floor">${floorDecor}</div>
-    <div class="glow"></div>
+  const activeRoom = world.room && roomUnlocked(world.room, stage) ? world.room : 'living';
+  const floors = floorsFor(stage);
+  let rows = '';
+  floors.forEach((rooms, ri) => {
+    const cols = rooms.length === 1 ? 'r3' : rooms.length === 2 ? 'r2' : 'r1';
+    let cells = '';
+    rooms.forEach(id => {
+      if (id === 'stairs') {
+        cells += `<div class="room stairs"><i></i><span class="name">سلم</span></div>`;
+        return;
+      }
+      const meta = W.rooms[id];
+      const open = stage >= meta.stage;
+      if (!open) {
+        cells += `<div class="room locked"><span class="lk">🔒</span><span>${esc(meta.ar)}</span><span>مرحلة ${num(meta.stage)}</span></div>`;
+        return;
+      }
+      const furn = W.decor
+        .filter(d => d.room === id && world.decor && world.decor[d.id])
+        .map(d => `<span class="f" style="left:${d.x}%;top:${d.y}%;font-size:${d.size || 18}px" title="${esc(d.ar)}">${d.emoji}</span>`)
+        .join('');
+      const hero = id === activeRoom ? `<span class="hero">${ch.emoji}<span class="fit">${outfit.emoji}</span></span>` : '';
+      cells += `<div class="room${id === activeRoom ? ' me' : ''}" data-room="${id}" style="background:${meta.color}"><span class="name">${esc(meta.ar)}</span>${furn}${hero}</div>`;
+    });
+    rows += `<div class="row ${cols}">${cells}</div>`;
+  });
+  return `<div class="house s${stage}">
     <div class="tag">${esc(house.ar)}</div>
-    <div class="hero">${ch.emoji}<span class="fit">${outfit.emoji}</span></div>
+    <div class="roof"><span class="gable g1"></span><span class="gable g2"></span></div>
+    <div class="floors">${rows}</div>
   </div>`;
 }
 function yardHTML() {
@@ -172,9 +208,8 @@ function yardHTML() {
     const sd = W.seeds.find(x => x.id === p.seed) || W.seeds[0];
     const ready = p.ready <= Date.now();
     const frac = Math.max(0, Math.min(1, (Date.now() - p.at) / Math.max(1, p.ready - p.at)));
-    const cls = ready ? 'ready' : '';
     const glyph = ready ? sd.emoji : frac < 0.4 ? '🌱' : '🌿';
-    plots += `<div class="p ${cls}" title="${esc(sd.ar)}">${glyph}<span class="bar"><i style="width:${Math.round(frac * 100)}%"></i></span></div>`;
+    plots += `<div class="p ${ready ? 'ready' : ''}" title="${esc(sd.ar)}">${glyph}<span class="bar"><i style="width:${Math.round(frac * 100)}%"></i></span></div>`;
   }
   const out = ['pool', 'fountain'].filter(owned).map(id => {
     const d = W.decor.find(x => x.id === id) || { emoji: '', ar: '' };
@@ -194,7 +229,7 @@ function render() {
 
   const outfit = W.outfits.find(o => o.id === (world.outfit || 'plain')) || W.outfits[0];
   injectSceneCss();
-  let h = `<div class="card">${roomHTML()}
+  let h = `<div class="card">${houseHTML()}
     <div class="char">${ch.emoji}<span style="font-size:26px;vertical-align:top">${outfit.emoji}</span></div>
     <div class="lvl">${esc(ch.ar)} — مستوى ${num(lvl)}</div>
     <div class="bar"><span style="width:${pct}%"></span></div>
@@ -214,7 +249,8 @@ function render() {
     <div class="decor">${W.decor.map(d => {
       const owned = !!(world.decor && world.decor[d.id]);
       const locked = (world.house || 0) < d.stage;
-      return `<div class="item${owned ? ' owned' : ''}"><span>${d.emoji}</span><b class="grow">${esc(d.ar)}</b>
+      const rn = (W.rooms[d.room] || {}).ar || '';
+      return `<div class="item${owned ? ' owned' : ''}"><span>${d.emoji}</span><b class="grow">${esc(d.ar)}<span class="tiny"> · ${esc(rn)}</span></b>
         ${owned ? '<span class="tiny">معاك</span>' : locked ? '<span class="tiny">مقفول</span>' : `<button type="button" data-decor="${d.id}" ${coins < d.cost ? 'disabled' : ''}>${num(d.cost)}</button>`}</div>`;
     }).join('')}</div>
   </div>`;
@@ -248,6 +284,14 @@ function render() {
     b.onclick = () => { const [i, seed] = b.dataset.plant.split(':'); plant(Number(i), seed); };
   });
   app.querySelectorAll('[data-harvest]').forEach(b => { b.onclick = () => harvest(Number(b.dataset.harvest)); });
+  app.querySelectorAll('[data-room]').forEach(b => { b.onclick = () => setRoom(b.dataset.room); });
+}
+
+async function setRoom(id) {
+  if (!roomUnlocked(id, world.house || 0)) return;
+  world.room = id;
+  await save({ ['players/' + uid + '/world/room']: id }, 0);
+  render();
 }
 
 async function pickChar(id) {
