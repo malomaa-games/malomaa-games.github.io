@@ -211,6 +211,7 @@ function paintBar() {
 }
 function paintTabs() {
   const tabs = [['board', t('board')], ['shop', t('shop')], ['me', t('me')], ['terms', t('terms')]];
+  if (isAdmin) tabs.push(['reqs', lang() === 'ar' ? 'الطلبات' : 'Requests']);
   tabsEl.innerHTML = tabs.map(([id, label]) => `<button type="button" data-tab="${id}" class="${state.tab === id ? 'on' : ''}">${esc(label)}</button>`).join('');
   tabsEl.querySelectorAll('button').forEach(b => { b.onclick = () => { state.tab = b.dataset.tab; state.err = ''; paintTabs(); paintBody(); }; });
 }
@@ -225,6 +226,7 @@ function paintBody() {
   if (state.tab === 'shop') paintShop();
   else if (state.tab === 'me') paintMe();
   else if (state.tab === 'terms') paintTerms();
+  else if (state.tab === 'reqs') paintReqs();
   else paintBoard();
 }
 
@@ -316,11 +318,135 @@ function paintShop() {
         <div class="pr">${esc(t('price'))}: ${num(i.price)} ${esc(t('points'))}</div></div>${btn}</div>`;
     }).join('');
   });
+  h += adButtonHTML() + vipHTML();
   bodyEl.innerHTML = h;
   bodyEl.querySelectorAll('[data-buy]').forEach(b => { b.onclick = () => buyItem(b.dataset.buy); });
+  bodyEl.querySelectorAll('[data-plan]').forEach(b => { b.onclick = () => requestVip(b.dataset.plan); });
+  const adb = bodyEl.querySelector('.ad'); if (adb) adb.onclick = watchAd;
   bodyEl.querySelectorAll('[data-equip]').forEach(b => { b.onclick = () => equipItem(b.dataset.equip); });
 }
 
+
+
+/* ---------- ads + VIP ---------- */
+const ADS = { pointsPerView: 50, cooldownSeconds: 30 };
+const VIP = {
+  multiplier: 2,
+  adCooldownSeconds: 10,
+  plans: [
+    { id: 'vip_7', days: 7, price: 50, ar: 'أسبوع VIP', en: '1 week VIP' },
+    { id: 'vip_30', days: 30, price: 150, ar: 'شهر VIP', en: '1 month VIP' }
+  ]
+};
+const PAY = { number: '01133685791', wallet: { ar: 'اتصالات كاش', en: 'e& cash' } };
+
+const isVip = () => !!(profile && profile.vipUntil && profile.vipUntil > Date.now());
+
+function adButtonHTML() {
+  if (!user || !profile) return '';
+  const last = profile.lastAd || 0;
+  const wait = Math.max(0, Math.ceil((last + ADS.cooldownSeconds * 1000 - Date.now()) / 1000));
+  const dis = wait > 0 ? ' disabled' : '';
+  return `<button class="btn ad" type="button"${dis}>📺 ${lang() === 'ar' ? 'اتفرج على إعلان وخد ' + num(ADS.pointsPerView) + ' نقطة' : 'Watch an ad for ' + num(ADS.pointsPerView) + ' pts'}${wait > 0 ? ' (' + num(wait) + ')' : ''}</button>`;
+}
+/* NOTE: ad network not connected yet. This is a placeholder that only logs the view.
+   Replace watchAd() with a real rewarded-ad SDK call (AdMob / Unity Ads / etc). */
+async function watchAd() {
+  if (!profile || !user) { toast(t('signinFirst')); return; }
+  if (Date.now() - (profile.lastAd || 0) < ADS.cooldownSeconds * 1000) { toast(lang() === 'ar' ? 'استنى شوية بين الإعلانات' : 'Wait a moment between ads'); return; }
+  toast(lang() === 'ar' ? 'الإعلان هيتوصل قريب — دي تجربة' : 'Ad network coming soon — test view');
+  await new Promise(r => setTimeout(r, 1200));
+  const id = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const pts = ADS.pointsPerView;
+  const ops = {};
+  ops['adviews/' + user.uid + '/' + id] = { at: Date.now(), game: PAGE_GAME, points: pts, day: new Date().toISOString().slice(0, 10) };
+  ops['players/' + user.uid + '/coins'] = (profile.coins || 0) + pts;
+  ops['players/' + user.uid + '/lastAd'] = Date.now();
+  try {
+    await update(ref(db), ops);
+    profile.coins = (profile.coins || 0) + pts;
+    profile.lastAd = Date.now();
+    paintBar();
+    if (state.tab === 'shop') paintShop();
+    toast('+' + num(pts) + ' 🪙');
+  } catch (e) { toast(t('offline')); }
+}
+
+function vipHTML() {
+  if (!user || !profile) return '';
+  const vip = isVip();
+  const plans = VIP.plans.map(p => `<div class="item"><div class="ic">👑</div><div class="nm">${esc(L(p))}</div>
+    <div class="pr">${num(p.price)} EGP · ${num(p.days)} ${lang() === 'ar' ? 'يوم' : 'days'}</div>
+    <button type="button" data-plan="${p.id}">${lang() === 'ar' ? 'اطلب' : 'Order'}</button></div>`).join('');
+  return `<h3 style="margin:18px 0 8px;font-size:15px">👑 VIP ${vip ? (lang() === 'ar' ? '— مفعّل لحد ' + fmtAt(profile.vipUntil) : '— active until ' + fmtAt(profile.vipUntil)) : ''}</h3>
+    <p class="note" style="text-align:start">${lang() === 'ar'
+      ? 'نقط مضاعفة + لقب VIP على الليدربورد. التحويل على ' + L(PAY.wallet) + ' على الرقم ' + PAY.number + '، وبعدها اكتب رقم العملية. الطلب بيتحول لمراجعة يدوية وبيتفعّل بعد التأكيد.'
+      : 'Double points + a VIP title on the leaderboard. Transfer via ' + L(PAY.wallet) + ' to ' + PAY.number + ', then enter the transaction ID. Requests are reviewed manually.'}</p>
+    ${plans}
+    <input class="txt txn" placeholder="${lang() === 'ar' ? 'رقم العملية' : 'Transaction ID'}" aria-label="txn">
+    ${state.err ? `<p class="err">${esc(state.err)}</p>` : ''}`;
+}
+async function requestVip(planId) {
+  if (!profile || !user) { toast(t('signinFirst')); return; }
+  const plan = VIP.plans.find(p => p.id === planId);
+  const txnEl = bodyEl.querySelector('.txn');
+  const txn = txnEl ? txnEl.value.trim() : '';
+  if (!plan) return;
+  if (txn.length < 4) { state.err = lang() === 'ar' ? 'اكتب رقم العملية' : 'Enter the transaction ID'; paintShop(); return; }
+  state.err = '';
+  const id = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const req = { nick: profile.nick, plan: plan.id, days: plan.days, price: plan.price, txn: txn, status: 'pending', at: Date.now(), uid: user.uid };
+  try {
+    await update(ref(db), { ['viprequests/' + user.uid + '/' + id]: req });
+    toast(lang() === 'ar' ? 'الطلب اتسجل — هيتراجع ويتفعّل بعد التأكيد' : 'Request saved — activated after review');
+    paintShop();
+  } catch (e) { toast(t('offline')); }
+}
+
+
+/* ---------- owner panel: VIP requests ---------- */
+let isAdmin = false;
+async function loadAdmin() {
+  if (!user) { isAdmin = false; return; }
+  try { const sn = await get(ref(db, 'admin/' + user.uid)); isAdmin = sn.exists() && sn.val() === true; }
+  catch (e) { isAdmin = false; }
+}
+async function paintReqs() {
+  if (!isAdmin) { bodyEl.innerHTML = '<p class="note">—</p>'; return; }
+  bodyEl.innerHTML = `<p class="note">${esc(t('loading'))}</p>`;
+  try {
+    const sn = await get(ref(db, 'viprequests'));
+    const rows = [];
+    sn.forEach(u => { u.forEach(r => { const v = r.val() || {}; if (v.status === 'pending') rows.push(Object.assign({ key: u.key + '/' + r.key, uid: u.key }, v)); }); });
+    rows.sort((a, b) => (b.at || 0) - (a.at || 0));
+    if (!rows.length) { bodyEl.innerHTML = `<p class="note">${lang() === 'ar' ? 'مفيش طلبات مفتوحة' : 'No pending requests'}</p>`; return; }
+    bodyEl.innerHTML = rows.map(r => `<div class="item"><div class="ic">👑</div>
+      <div class="nm">${esc(r.nick || '—')}<div class="pr">${esc(r.plan)} · ${num(r.price)} EGP · ${esc(r.txn)} · ${esc(fmtAt(r.at))}</div></div>
+      <button type="button" data-ok="${esc(r.key)}">✓</button>
+      <button type="button" class="alt" data-no="${esc(r.key)}">✕</button></div>`).join('');
+    bodyEl.querySelectorAll('[data-ok]').forEach(b => { b.onclick = () => decideReq(b.dataset.ok, true); });
+    bodyEl.querySelectorAll('[data-no]').forEach(b => { b.onclick = () => decideReq(b.dataset.no, false); });
+  } catch (e) { bodyEl.innerHTML = `<p class="err">${esc(t('offline'))}</p>`; }
+}
+async function decideReq(key, approve) {
+  const [uid, rid] = key.split('/');
+  try {
+    const sn = await get(ref(db, 'viprequests/' + uid + '/' + rid));
+    const v = sn.val() || {};
+    const ops = {};
+    ops['viprequests/' + uid + '/' + rid + '/status'] = approve ? 'approved' : 'rejected';
+    ops['viprequests/' + uid + '/' + rid + '/decidedAt'] = Date.now();
+    if (approve) {
+      const days = v.days || 30;
+      const cur = await get(ref(db, 'players/' + uid + '/vipUntil'));
+      const base = Math.max(Date.now(), cur.exists() ? cur.val() : 0);
+      ops['players/' + uid + '/vipUntil'] = base + days * 86400000;
+    }
+    await update(ref(db), ops);
+    if (approve) toast(lang() === 'ar' ? 'اتفعّل' : 'Activated');
+    paintReqs();
+  } catch (e) { toast(t('offline')); }
+}
 
 /* ---------- terms ---------- */
 function termsAr() {
@@ -471,9 +597,10 @@ async function submit(game, data) {
   };
   if (!user || !profile) { pending = { game: game, data: data }; toast(t('signinFirst')); openPanel(user ? 'me' : 'me'); return; }
   const season = seasonOf();
-  const earned = game === 'tower'
+  const vipMul = isVip() ? VIP.multiplier : 1;
+  const earned = (game === 'tower'
     ? (payload.cleared || 0) * EARN.tower.perWave + (payload.lives || 0) * EARN.tower.perLife + ((payload.cleared || 0) >= (payload.waves || 8) ? EARN.tower.winBonus : 0)
-    : payload.score * EARN.trivia.perCorrect + (payload.score >= EARN.trivia.bonusAt ? EARN.trivia.bonus : 0);
+    : payload.score * EARN.trivia.perCorrect + (payload.score >= EARN.trivia.bonusAt ? EARN.trivia.bonus : 0)) * vipMul;
   try {
     const sref = ref(db, 'scores/' + game + '/' + season + '/' + user.uid);
     const snap = await get(sref);
@@ -483,6 +610,7 @@ async function submit(game, data) {
     if (profile.title) entry.title = profile.title;
     if (profile.color) entry.color = profile.color;
     if (profile.frame) entry.frame = profile.frame;
+    if (isVip()) entry.badge = 'VIP';
     const bestBefore = (profile.best && profile.best[game]) || 0;
     const ops = {};
     if (payload.score > prev) ops['scores/' + game + '/' + season + '/' + user.uid] = entry;
@@ -558,6 +686,7 @@ try {
   onAuthStateChanged(auth, async u => {
     user = u || null;
     await loadProfile();
+    await loadAdmin();
     if (user && !profile) { state.tab = 'me'; openPanel('me'); }
     else { paintBar(); if (veil.classList.contains('on')) paintBody(); }
   });
