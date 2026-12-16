@@ -441,7 +441,7 @@
   /* ---------- weapons + viewmodel ---------- */
   var WEAPONS = {
     pistol:  { ar: 'مسدس',  cost: 0,     dmg: 1, mag: 8,  rate: 0.16, reload: 1.15, pellets: 1, spread: 0.02 },
-    shotgun: { ar: 'شوزن',  cost: 2500,  dmg: 3, mag: 6,  rate: 0.62, reload: 2.20, pellets: 4, spread: 0.16 },
+    shotgun: { ar: 'شعلة',  cost: 2500,  dmg: 3, mag: 6,  rate: 0.62, reload: 2.20, pellets: 4, spread: 0.16 },
     rifle:   { ar: 'رشاش',  cost: 6000,  dmg: 1, mag: 30, rate: 0.09, reload: 1.80, pellets: 1, spread: 0.06 },
     sniper:  { ar: 'قناصة', cost: 12000, dmg: 6, mag: 4,  rate: 1.10, reload: 2.40, pellets: 1, spread: 0.004 }
   };
@@ -537,10 +537,14 @@
     var id = GUN.weapon, im = IMG[id];
     var bobX = Math.sin(S.bob * 0.9) * 7, bobY = Math.abs(Math.cos(S.bob * 0.9)) * 7;
     var rec = (S.recoil || 0);
-    var vh = Math.min(H * 0.80, W * 1.38);
+    var WS = { pistol: 1, rifle: 1, sniper: 1, shotgun: 0.74 };
+    var vh = Math.min(H * 0.80, W * 1.38) * (WS[GUN.weapon] || 1);
     if (im && im.complete && im.naturalWidth) {
       var vw = vh * im.naturalWidth / im.naturalHeight;
       var gx = W * 0.72 + bobX * 0.5 + rec * 7;
+      var rightEdge = gx + vw * 0.40;
+      if (rightEdge > W * 1.03) gx = W * 1.03 - vw * 0.40;
+      if (gx - vw * 0.60 > W * 0.06) gx = W * 0.06 + vw * 0.60;
       var gy = H + bobY * 0.7 + rec * 16;
       var ang = 0.075 + rec * 0.025;
       var x0 = -vw * 0.60, y0 = -vh * 0.985;
