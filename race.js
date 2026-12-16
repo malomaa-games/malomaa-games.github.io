@@ -631,18 +631,47 @@ function spec() { return CARSPEC[playerCarId] || CARSPEC['1980s-boxy-sedan']; }
 
 /* ---------- input ---------- */
 let dragX = null, dragV = 0;
-canvas.addEventListener('touchstart', (e) => { dragX = e.touches[0].clientX; dragV = 0; }, { passive: true });
-canvas.addEventListener('touchmove', (e) => {
+/* Steering is positional, not delta-based: a finger at x maps to a lateral
+   target offset from where the drag started, so a drag across half the screen
+   moves the car across half the road. Delta-per-event input gave ~0.02 of
+   steer per frame and the car barely moved. */
+let steerTarget = null, steerStartX = 0, steerStartLat = 0;
+function steerLimit() { return ROAD_HALF - 1.1; }
+function beginDrag(x) {
+  dragX = x; dragV = 0; steerStartX = x; steerStartLat = G.lateral; steerTarget = G.lateral;
+}
+function moveDrag(x) {
   if (dragX === null) return;
-  const x = e.touches[0].clientX;
-  dragV = (x - dragX) / Math.max(1, window.innerWidth) * 2.6;
   dragX = x;
-}, { passive: true });
-canvas.addEventListener('touchend', () => { dragX = null; }, { passive: true });
-canvas.addEventListener('mousedown', (e) => { dragX = e.clientX; });
-window.addEventListener('mousemove', (e) => { if (dragX !== null) { dragV = (e.clientX - dragX) / Math.max(1, window.innerWidth) * 2.6; dragX = e.clientX; } });
-window.addEventListener('mouseup', () => { dragX = null; });
+  const span = Math.max(1, window.innerWidth);
+  const m = steerLimit();
+  steerTarget = Math.max(-m, Math.min(m, steerStartLat + (x - steerStartX) / span * 3));
+}
+function endDrag() { dragX = null; steerTarget = null; }
+canvas.addEventListener('touchstart', (e) => { beginDrag(e.touches[0].clientX); }, { passive: true });
+canvas.addEventListener('touchmove', (e) => { moveDrag(e.touches[0].clientX); }, { passive: true });
+canvas.addEventListener('touchend', endDrag, { passive: true });
+canvas.addEventListener('touchcancel', endDrag, { passive: true });
+canvas.addEventListener('mousedown', (e) => { beginDrag(e.clientX); });
+window.addEventListener('mousemove', (e) => { moveDrag(e.clientX); });
+window.addEventListener('mouseup', endDrag);
 const keys = {};
+const pad = { left: false, right: false };
+function wirePad() {
+  const l = document.getElementById('stL'), r = document.getElementById('stR');
+  if (!l || !r) return;
+  const on = (el, k) => {
+    const set = (v) => (e) => { e.preventDefault(); pad[k] = v; };
+    el.addEventListener('touchstart', set(true), { passive: false });
+    el.addEventListener('touchend', set(false), { passive: false });
+    el.addEventListener('touchcancel', set(false), { passive: false });
+    el.addEventListener('mousedown', set(true));
+    el.addEventListener('mouseup', set(false));
+    el.addEventListener('mouseleave', set(false));
+  };
+  on(l, 'left'); on(r, 'right');
+}
+wirePad();
 window.addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; });
 window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 
@@ -712,14 +741,21 @@ function step(dt) {
 
   /* steering */
   let steer = 0;
-  if (keys['arrowleft'] || keys['a']) steer -= 1;
-  if (keys['arrowright'] || keys['d']) steer += 1;
-  steer += dragV;
-  dragV *= 0.72;
+  if (keys['arrowleft'] || keys['a'] || pad.left) steer -= 1;
+  if (keys['arrowright'] || keys['d'] || pad.right) steer += 1;
   const maxLat = ROAD_HALF - 1.1;
-  G.lateralV += steer * dt * 7.4 * sp.grip;
-  G.lateralV *= Math.pow(0.0016, dt);
-  G.lateral += G.lateralV * dt * 3.1;
+  if (steerTarget !== null) {
+    /* finger position wins while a drag is active */
+    const prev = G.lateral;
+    G.lateral += (steerTarget - G.lateral) * Math.min(1, dt * 14);
+    G.lateralV = (G.lateral - prev) / Math.max(dt, 1e-4);
+  } else {
+    steer += dragV;
+    G.lateralV += steer * dt * 7.4 * sp.grip;
+    G.lateralV *= Math.pow(0.0016, dt);
+    G.lateral += G.lateralV * dt * 3.1;
+  }
+  dragV *= 0.72;
   if (G.lateral > maxLat) { G.lateral = maxLat; G.lateralV *= -0.2; }
   if (G.lateral < -maxLat) { G.lateral = -maxLat; G.lateralV *= -0.2; }
 
