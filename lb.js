@@ -639,13 +639,15 @@ async function submit(game, data) {
     ops['players/' + user.uid + '/coins'] = (profile.coins || 0) + earned;
     ops['players/' + user.uid + '/best/' + game] = Math.max(bestBefore, payload.score);
     ops['players/' + user.uid + '/lastPlayed'] = Date.now();
-    ops['players/' + user.uid + '/xp'] = (profile.xp || 0) + 10;
+    const xpNext = (profile.xp || 0) + 10;
+    ops['players/' + user.uid + '/xp'] = xpNext;
     const lid = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     ops['ledger/' + user.uid + '/' + lid] = { kind: 'score', game: game, season: season, score: payload.score, coins: earned, at: Date.now() };
     await update(ref(db), ops);
     profile.coins = (profile.coins || 0) + earned;
     profile.best = Object.assign({}, profile.best, {});
     profile.best[game] = Math.max(bestBefore, payload.score);
+    profile.xp = xpNext;
     paintBar();
     toast(t('saved') + (earned ? ' · +' + num(earned) + ' 🪙' : ''));
   } catch (e) { toast(t('offline')); }
