@@ -329,6 +329,7 @@ function paintShop() {
 
 
 /* ---------- ads + VIP ---------- */
+const ADS_ENABLED = false; // flip to true once the ad-network account is approved
 const ADS = { pointsPerView: 50, cooldownSeconds: 30 };
 const VIP = {
   multiplier: 2,
@@ -343,6 +344,7 @@ const PAY = { number: '01133685791', wallet: { ar: 'اتصالات كاش', en: 
 const isVip = () => !!(profile && profile.vipUntil && profile.vipUntil > Date.now());
 
 function adButtonHTML() {
+  if (!ADS_ENABLED) return '';
   if (!user || !profile) return '';
   const last = profile.lastAd || 0;
   const wait = Math.max(0, Math.ceil((last + ADS.cooldownSeconds * 1000 - Date.now()) / 1000));
