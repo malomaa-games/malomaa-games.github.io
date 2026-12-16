@@ -1,0 +1,17 @@
+{
+  "name": "تركيب فايبر",
+  "short_name": "تركيب فايبر",
+  "description": "تسجيل تركيب الفايبر بالصور وإخراج ورقة PDF",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./fiber.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1f5f9",
+  "theme_color": "#0d9488",
+  "icons": [
+    { "src": "./fiber-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./fiber-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
