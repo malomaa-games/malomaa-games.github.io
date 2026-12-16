@@ -22,7 +22,10 @@ const CASH = { perPound: 1000, minPounds: 50 };   // 1000 points = 1 EGP, minimu
 const EARN = {
   trivia: { perCorrect: 10, bonusAt: 7, bonus: 100 },
   tower:  { perWave: 50, perLife: 10, winBonus: 100 },
-  zombie: { perPoint: 1, clearWaves: 5, bonus: 100, maxScore: 700 }   // 1 point per score point, +100 for clearing 5 waves
+  zombie: { perPoint: 1, clearWaves: 5, bonus: 100, maxScore: 700 },  // 1 point per score point, +100 for clearing 5 waves
+  runner: { perMeter: 0.25, max: 600 },
+  puzzle: { perScore: 0.35, max: 700 },
+  words:  { perScore: 0.40, max: 700 }
 };
 const THEMES = [
   { id: 'theme_night', price: 400, ar: 'ثيم الليل', en: 'Night theme',
@@ -90,10 +93,21 @@ const T = {
 const lang = () => (document.documentElement.lang === 'en' ? 'en' : 'ar');
 const t = k => (T[lang()] && T[lang()][k]) || T.ar[k];
 const L = o => (o && (o[lang()] || o.ar)) || '';
-const GAME_NAME = { trivia: { ar: 'معلومة على الماشي', en: 'Trivia' }, tower: { ar: 'حصن المعبد', en: 'Temple fort' }, zombie: { ar: 'زومبي', en: 'Zombie' } };
-const GAMES = ['trivia', 'tower', 'zombie'];
+const GAME_NAME = {
+  trivia: { ar: 'معلومة على الماشي', en: 'Trivia' },
+  tower: { ar: 'حصن المعبد', en: 'Temple fort' },
+  zombie: { ar: 'زومبي', en: 'Zombie' },
+  runner: { ar: 'جري المعبد', en: 'Temple run' },
+  puzzle: { ar: 'بازل المعبد', en: 'Temple puzzle' },
+  words:  { ar: 'كلمات المعبد', en: 'Temple words' }
+};
+const GAMES = ['trivia', 'tower', 'zombie', 'runner', 'puzzle', 'words'];
 const WORLD_CHARS = [{id:'farmer',emoji:'🧑‍🌾'},{id:'wizard',emoji:'🧙'},{id:'archer',emoji:'🏹'},{id:'camel',emoji:'🐪'},{id:'eagle',emoji:'🦅'},{id:'cat',emoji:'🐈'}];
-const PAGE_GAME = /tower/i.test(location.pathname) ? 'tower' : (/zombie/i.test(location.pathname) ? 'zombie' : 'trivia');
+const PAGE_GAME = /tower/i.test(location.pathname) ? 'tower'
+  : (/zombie/i.test(location.pathname) ? 'zombie'
+  : (/runner/i.test(location.pathname) ? 'runner'
+  : (/puzzle/i.test(location.pathname) ? 'puzzle'
+  : (/words/i.test(location.pathname) ? 'words' : 'trivia'))));
 
 /* ---------- seasons (Cairo time) ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -311,6 +325,8 @@ async function fetchMine() {
 }
 function scoreText(r) {
   const g = r.game || state.game;
+  if (g === 'runner') return lang() === 'ar' ? `${num(r.score)} متر` : `${num(r.score)} m`;
+  if (g === 'puzzle' || g === 'words') return `${num(r.score)} ${lang() === 'ar' ? 'نقطة' : 'pts'}`;
   if (g === 'zombie') {
     const w = (r.cleared === undefined || r.cleared === null) ? null : (r.cleared + 1);
     return lang() === 'ar'
@@ -819,11 +835,18 @@ async function submit(game, data) {
   if (!user || !profile) { pending = { game: game, data: data }; toast(t('signinFirst')); openPanel(user ? 'me' : 'me'); return; }
   const season = seasonOf();
   const vipMul = isVip() ? VIP.multiplier : 1;
-  const earned = game === 'zombie'
-    ? Math.min(800, Math.round((payload.score * EARN.zombie.perPoint + ((payload.cleared || 0) >= EARN.zombie.clearWaves ? EARN.zombie.bonus : 0)) * vipMul))
-    : (game === 'tower'
-    ? Math.round((payload.cleared || 0) / (payload.waves || 8) * 8) * EARN.tower.perWave + (payload.lives || 0) * EARN.tower.perLife + (payload.cleared >= (payload.waves || 8) ? EARN.tower.winBonus : 0)
-    : payload.score * EARN.trivia.perCorrect + (payload.score >= EARN.trivia.bonusAt ? EARN.trivia.bonus : 0)) * vipMul;
+  let earned;
+  if (game === 'zombie') {
+    earned = Math.min(800, Math.round((payload.score * EARN.zombie.perPoint + ((payload.cleared || 0) >= EARN.zombie.clearWaves ? EARN.zombie.bonus : 0)) * vipMul));
+  } else if (game === 'tower') {
+    earned = Math.round((payload.cleared || 0) / (payload.waves || 8) * 8) * EARN.tower.perWave + (payload.lives || 0) * EARN.tower.perLife + (payload.cleared >= (payload.waves || 8) ? EARN.tower.winBonus : 0);
+  } else if (game === 'runner') {
+    earned = Math.min(EARN.runner.max, Math.round(payload.score * EARN.runner.perMeter * vipMul));
+  } else if (game === 'puzzle' || game === 'words') {
+    earned = Math.min(EARN[game].max, Math.round(payload.score * EARN[game].perScore * vipMul));
+  } else {
+    earned = (payload.score * EARN.trivia.perCorrect + (payload.score >= EARN.trivia.bonusAt ? EARN.trivia.bonus : 0)) * vipMul;
+  }
   try {
     const sref = ref(db, 'scores/' + game + '/' + season + '/' + user.uid);
     const snap = await get(sref);
@@ -878,7 +901,13 @@ async function buyItem(id) {
 function applyTheme(id) {
   const th = THEMES.find(x => x.id === id);
   if (!th) return;
-  Object.keys(th.vars).forEach(k => document.documentElement.style.setProperty(k, th.vars[k]));
+  const root = document.documentElement.style;
+  Object.keys(th.vars).forEach(k => root.setProperty(k, th.vars[k]));
+  /* the pages use --deep / --line / --paper, so map the theme onto those too */
+  if (th.vars['--purple-deep']) root.setProperty('--deep', th.vars['--purple-deep']);
+  if (th.vars['--purple-line']) root.setProperty('--line', th.vars['--purple-line']);
+  if (th.vars['--purple-soft']) root.setProperty('--paper', th.vars['--purple-soft']);
+  document.documentElement.dataset.mmTheme = th.id;
 }
 async function equipItem(id) {
   const it = SHOP.find(s => s.id === id);
