@@ -1300,6 +1300,11 @@ class Sfx {
         btn.disabled = h.status !== 'ready';
         $('msg').textContent = h.message;
         var over = h.status === 'won' || h.status === 'lost';
+        if (!over) window.__mmDone = 0;
+        if (over && window.Malomaa && !window.__mmDone) {
+            window.__mmDone = 1;
+            window.Malomaa.submit('tower', { cleared: h.status === 'won' ? h.waves : (h.wave - 1), waves: h.waves, lives: h.lives || 0 });
+        }
         $('over').hidden = !over;
         if (over) {
             $('overTitle').textContent = h.status === 'won' ? u.wonTitle : u.lostTitle;
@@ -1356,5 +1361,6 @@ class Sfx {
   });
 })();
 </script>
+<script type="module" src="lb.js"></script>
 </body>
 </html>
