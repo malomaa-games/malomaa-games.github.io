@@ -18,6 +18,7 @@ const CFG = {
 const TZ = 'Africa/Cairo';
 const WEEK_START = 6;                  // 0=Sun .. 6=Sat
 const PRIZE = { ar: 'اسكنة نادرة + لقب لأول ٣', en: 'Rare skin + title for the top 3' };
+const CASH = { perPound: 1000, minPounds: 50 };   // 1000 points = 1 EGP, minimum payout 50 EGP (manual)
 const EARN = {
   trivia: { perCorrect: 10, bonusAt: 7, bonus: 100 },
   tower:  { perWave: 50, perLife: 10, winBonus: 100 }
@@ -462,14 +463,41 @@ async function paintReqs() {
     const rows = [];
     sn.forEach(u => { u.forEach(r => { const v = r.val() || {}; if (v.status === 'pending') rows.push(Object.assign({ key: u.key + '/' + r.key, uid: u.key }, v)); }); });
     rows.sort((a, b) => (b.at || 0) - (a.at || 0));
-    if (!rows.length) { bodyEl.innerHTML = `<p class="note">${lang() === 'ar' ? 'مفيش طلبات مفتوحة' : 'No pending requests'}</p>`; return; }
-    bodyEl.innerHTML = rows.map(r => `<div class="item"><div class="ic">👑</div>
+    const cs = await get(ref(db, 'cashrequests'));
+    const crows = [];
+    cs.forEach(u => { u.forEach(r => { const v = r.val() || {}; if (v.status === 'pending') crows.push(Object.assign({ key: u.key + '/' + r.key, uid: u.key }, v)); }); });
+    crows.sort((a, b) => (b.at || 0) - (a.at || 0));
+    if (!rows.length && !crows.length) { bodyEl.innerHTML = `<p class="note">${lang() === 'ar' ? 'مفيش طلبات مفتوحة' : 'No pending requests'}</p>`; return; }
+    bodyEl.innerHTML = crows.map(r => `<div class="item"><div class="ic">💵</div>
+      <div class="nm">${esc(r.nick || '—')}<div class="pr">${num(r.pounds)} EGP · ${num(r.points)} pts · ${esc(r.phone)} · ${esc(fmtAt(r.at))}</div></div>
+      <button type="button" data-cok="${esc(r.key)}">✓ تم</button>
+      <button type="button" class="alt" data-cno="${esc(r.key)}">✕</button></div>`).join('') + rows.map(r => `<div class="item"><div class="ic">👑</div>
       <div class="nm">${esc(r.nick || '—')}<div class="pr">${esc(r.plan)} · ${num(r.price)} EGP · ${esc(r.txn)} · ${esc(fmtAt(r.at))}</div></div>
       <button type="button" data-ok="${esc(r.key)}">✓</button>
       <button type="button" class="alt" data-no="${esc(r.key)}">✕</button></div>`).join('');
     bodyEl.querySelectorAll('[data-ok]').forEach(b => { b.onclick = () => decideReq(b.dataset.ok, true); });
     bodyEl.querySelectorAll('[data-no]').forEach(b => { b.onclick = () => decideReq(b.dataset.no, false); });
+    bodyEl.querySelectorAll('[data-cok]').forEach(b => { b.onclick = () => decideCash(b.dataset.cok, true); });
+    bodyEl.querySelectorAll('[data-cno]').forEach(b => { b.onclick = () => decideCash(b.dataset.cno, false); });
   } catch (e) { bodyEl.innerHTML = `<p class="err">${esc(t('offline'))}</p>`; }
+}
+async function decideCash(key, paid) {
+  const [uid, rid] = key.split('/');
+  try {
+    const sn = await get(ref(db, 'cashrequests/' + uid + '/' + rid));
+    const v = sn.val() || {};
+    if (v.status !== 'pending') { paintReqs(); return; }
+    const ops = {};
+    ops['cashrequests/' + uid + '/' + rid + '/status'] = paid ? 'paid' : 'rejected';
+    ops['cashrequests/' + uid + '/' + rid + '/decidedAt'] = Date.now();
+    if (!paid) {
+      const cur = await get(ref(db, 'players/' + uid + '/coins'));
+      ops['players/' + uid + '/coins'] = (cur.exists() ? cur.val() : 0) + (v.points || 0);
+    }
+    await update(ref(db), ops);
+    toast(paid ? 'اتسجل إنه اتحوّل' : 'اترفض والنقط رجعت');
+    paintReqs();
+  } catch (e) { toast(t('offline')); }
 }
 async function decideReq(key, approve) {
   const [uid, rid] = key.split('/');
@@ -491,6 +519,87 @@ async function decideReq(key, approve) {
   } catch (e) { toast(t('offline')); }
 }
 
+
+/* ---------- cash-out (manual payout) ---------- */
+function cashStatus(st) {
+  return st === 'paid' ? ['✅', 'اتحوّل', '#1f7a5c'] : st === 'rejected' ? ['❌', 'اترفض — النقط رجعت', '#b3263c'] : ['⏳', 'قيد المراجعة', '#9a6b00'];
+}
+async function paintCash(node) {
+  if (!node) return;
+  const coins = (profile && profile.coins) || 0;
+  const minPts = CASH.perPound * CASH.minPounds;
+  const pounds = Math.floor(coins / CASH.perPound);
+  const pct = Math.min(100, Math.round(coins / minPts * 100));
+  const card = 'background:#fff;border:1px solid #e4dbf3;border-radius:18px;padding:14px;margin-bottom:12px';
+  let h = `<div style="${card}"><h3 style="margin:0 0 6px;font-size:17px">اكسب فلوس 💵</h3>
+    <p style="margin:0;font-size:13px;line-height:1.8;color:#5a4a72">العب واجمع نقط، وكل <b>${num(CASH.perPound)} نقطة = ١ جنيه</b>. أقل سحب <b>${num(CASH.minPounds)} جنيه</b> (${num(minPts)} نقطة).</p>
+    <p style="margin:8px 0 0;font-size:12px;line-height:1.7;color:#9a3412;background:#fff4e5;border-radius:10px;padding:8px 10px">التحويل يدوي مش فوري: صاحب اللعبة بيراجع الطلب ويحوّل على محفظتك في خلال أيام.</p></div>`;
+  h += `<div style="${card}"><div style="font-size:13px;color:#5a4a72">نقطك</div>
+    <div style="font-size:26px;font-weight:800;margin:2px 0">🪙 ${num(coins)}</div>
+    <div style="font-size:15px;font-weight:800;color:#1f7a5c">= ${num(pounds)} جنيه</div>
+    <div style="height:9px;background:#efe9fa;border-radius:99px;margin:10px 0 4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#ffd23f"></div></div>
+    <div style="font-size:12px;color:#5a4a72">${coins >= minPts ? 'تقدر تسحب دلوقتي' : 'فاضل ' + num(minPts - coins) + ' نقطة على أقل سحب'}</div></div>`;
+  h += `<div style="${card}"><h3 style="margin:0 0 8px;font-size:15px">إزاي تكسب نقط</h3>
+    <ul style="margin:0;padding-inline-start:20px;font-size:13px;line-height:2;color:#221436">
+      <li>معلومة على الماشي: ${num(EARN.trivia.perCorrect)} نقط لكل إجابة صح، و+${num(EARN.trivia.bonus)} لو جبت ${num(EARN.trivia.bonusAt)} أو أكتر في الجولة.</li>
+      <li>حصن المعبد: ${num(EARN.tower.perWave)} نقطة لكل موجة، و${num(EARN.tower.perLife)} لكل حياة فاضلة، و+${num(EARN.tower.winBonus)} لو كسبت.</li>
+      <li>زومبي: نقط على حسب سكورك في الجولة (الموجات والقتلى).</li>
+      <li>VIP بيضاعف النقط (من المتجر).</li>
+    </ul><p style="margin:8px 0 0;font-size:12px;color:#5a4a72">مفيش سؤال يومي ولا نظام دعوات لسه.</p></div>`;
+  if (!user) {
+    h += `<div style="${card}"><p style="margin:0 0 10px;font-size:13px">سجّل بجوجل عشان نقطك تتحفظ وتقدر تطلب سحب.</p>
+      <button type="button" class="cash-signin" style="font:inherit;font-weight:800;padding:12px;border-radius:12px;border:0;background:#ffd23f;color:#2b1055;width:100%;cursor:pointer">${esc(t('signin'))}</button></div>`;
+    node.innerHTML = h;
+    const sb = node.querySelector('.cash-signin'); if (sb) sb.onclick = doSignIn;
+    return;
+  }
+  const can = coins >= minPts;
+  h += `<div style="${card}"><h3 style="margin:0 0 8px;font-size:15px">اطلب سحب</h3>
+    <label style="font-size:12px;color:#5a4a72">المبلغ بالجنيه (من ${num(CASH.minPounds)} لحد ${num(pounds)})</label>
+    <input class="cash-amt" type="number" inputmode="numeric" min="${CASH.minPounds}" max="${Math.max(pounds, CASH.minPounds)}" value="${can ? Math.min(pounds, CASH.minPounds) : CASH.minPounds}" ${can ? '' : 'disabled'} style="font:inherit;width:100%;padding:11px;border:1px solid #d8d2f7;border-radius:11px;margin:4px 0 10px">
+    <label style="font-size:12px;color:#5a4a72">رقم المحفظة (فودافون كاش أو أي محفظة)</label>
+    <input class="cash-phone" type="tel" inputmode="numeric" maxlength="11" placeholder="01xxxxxxxxx" ${can ? '' : 'disabled'} style="font:inherit;width:100%;padding:11px;border:1px solid #d8d2f7;border-radius:11px;margin:4px 0 10px;direction:ltr;text-align:right">
+    <p class="cash-err" style="margin:0 0 8px;font-size:13px;color:#b3263c"></p>
+    <button type="button" class="cash-go" ${can ? '' : 'disabled'} style="font:inherit;font-weight:800;padding:12px;border-radius:12px;border:0;background:${can ? '#1f7a5c' : '#cfc7e0'};color:#fff;width:100%;cursor:${can ? 'pointer' : 'not-allowed'}">${can ? 'اطلب سحب' : 'السحب مقفول تحت ' + num(CASH.minPounds) + ' جنيه (' + num(minPts) + ' نقطة)'}</button>
+    <p style="margin:8px 0 0;font-size:12px;color:#5a4a72">النقط بتتخصم أول ما تبعت الطلب، وترجع لو اترفض.</p></div>`;
+  h += `<div style="${card}"><h3 style="margin:0 0 8px;font-size:15px">طلباتي</h3><div class="cash-log"><p style="margin:0;font-size:13px;color:#5a4a72">${esc(t('loading'))}</p></div></div>`;
+  if (isAdmin) h += `<button type="button" class="cash-admin" style="font:inherit;font-weight:800;padding:12px;border-radius:12px;border:0;background:#2b1055;color:#fff;width:100%;cursor:pointer;margin-bottom:12px">لوحة الطلبات (للمالك)</button>`;
+  node.innerHTML = h;
+  const go = node.querySelector('.cash-go'); if (go && can) go.onclick = () => requestCash(node);
+  const ab = node.querySelector('.cash-admin'); if (ab) ab.onclick = () => openPanel('reqs');
+  try {
+    const sn = await get(ref(db, 'cashrequests/' + user.uid));
+    const rows = [];
+    sn.forEach(r => { rows.push(Object.assign({ id: r.key }, r.val() || {})); });
+    rows.sort((a, b) => (b.at || 0) - (a.at || 0));
+    const log = node.querySelector('.cash-log');
+    if (log) log.innerHTML = rows.length ? rows.map(r => { const s2 = cashStatus(r.status); return `<div style="display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #f0eaf9;font-size:13px"><div style="font-size:20px">${s2[0]}</div><div style="flex:1"><b>${num(r.pounds)} جنيه</b> · ${num(r.points)} نقطة<div style="font-size:11px;color:#5a4a72">${esc(fmtAt(r.at))} · ${esc(r.phone || '')}</div></div><div style="font-size:12px;font-weight:800;color:${s2[2]}">${s2[1]}</div></div>`; }).join('') : '<p style="margin:0;font-size:13px;color:#5a4a72">مفيش طلبات لسه</p>';
+  } catch (e) { const log = node.querySelector('.cash-log'); if (log) log.innerHTML = `<p style="margin:0;font-size:13px;color:#b3263c">${esc(t('offline'))}</p>`; }
+}
+async function requestCash(node) {
+  const errEl = node.querySelector('.cash-err');
+  const fail = m => { if (errEl) errEl.textContent = m; };
+  if (!user || !profile) { fail('سجّل بجوجل الأول'); return; }
+  const amt = Math.floor(Number(node.querySelector('.cash-amt').value));
+  const phone = node.querySelector('.cash-phone').value.replace(/\s+/g, '');
+  const points = amt * CASH.perPound;
+  if (!(amt >= CASH.minPounds)) { fail('أقل سحب ' + num(CASH.minPounds) + ' جنيه'); return; }
+  if ((profile.coins || 0) < points) { fail('نقطك مش كفاية للمبلغ ده'); return; }
+  if (!/^01[0-9]{9}$/.test(phone)) { fail('اكتب رقم محفظة مصري صحيح (11 رقم بيبدأ بـ 01)'); return; }
+  if (!window.confirm('تأكيد طلب سحب ' + amt + ' جنيه؟ هيتخصم ' + points + ' نقطة، والتحويل يدوي في خلال أيام.')) return;
+  fail('');
+  const id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const req = { nick: profile.nick, points: points, pounds: amt, phone: phone, status: 'pending', at: Date.now(), uid: user.uid };
+  try {
+    await update(ref(db), { ['cashrequests/' + user.uid + '/' + id]: req, ['players/' + user.uid + '/coins']: (profile.coins || 0) - points });
+    profile.coins = (profile.coins || 0) - points;
+    try { await set(ref(db, 'ledger/' + user.uid + '/' + id), { kind: 'cashout', coins: -points, pounds: amt, at: Date.now() }); } catch (e) { /* best effort */ }
+    paintBar();
+    toast('الطلب اتسجل — هيتراجع ويتحوّل يدوي');
+    paintCash(node);
+  } catch (e) { fail('مقدرناش نسجل الطلب، حاول تاني'); }
+}
+
 /* ---------- terms ---------- */
 function termsAr() {
   return [
@@ -500,7 +609,9 @@ function termsAr() {
   'الأسبوع بيبدأ السبت 12 بالليل بتوقيت القاهرة.',
   'الاشتراك للأعمار 18 سنة أو أكتر.',
   'الليدربورد بتعرض الاسم المستعار اللي اختاره اللاعب بس، مش الاسم الحقيقي.',
-  'النقط بتتصرف جوه المتجر على اسكنات وألقاب ومساعدات بس. مفيش تحويل نقط لفلوس.',
+  'النقط بتتصرف في المتجر، أو بتتحوّل لفلوس: ألف نقطة = جنيه واحد، وأقل سحب ٥٠ جنيه (٥٠ ألف نقطة).',
+  'السحب بيتراجع يدوي من صاحب اللعبة وبيتحوّل لمحفظتك في خلال أيام، مش فوري. الطلب بيخصم النقط وقت تسجيله، ولو اترفض بترجع.',
+  'الطلبات اللي فيها غش أو تلاعب في النقط بتترفض وممكن يتقفل الحساب.',
   'رقم الموبايل بيتاخد من الفايز بموافقته وقت الصرف بس، وبيتحذف بعد إتمام التحويل.',
   'أي محاولة غش أو تلاعب في النتايج بتلغي أهلية اللاعب للجايزة.'
   ];
@@ -513,7 +624,9 @@ function termsEn() {
   'The week starts Saturday at midnight, Cairo time.',
   'Players must be 18 or older.',
   'The leaderboard shows only the nickname a player chooses, never a real name.',
-  'Points can only be spent in the shop on skins, titles and power-ups. There is no cash-out of points.',
+  'Points can be spent in the shop or cashed out: 1,000 points = 1 EGP, minimum withdrawal 50 EGP (50,000 points).',
+  'Withdrawals are reviewed and paid manually by the owner within a few days, not instantly. A request deducts the points when it is filed, and they are returned if it is rejected.',
+  'Requests involving cheating or point tampering are rejected and the account may be closed.',
   'A mobile number is collected from a winner only with their consent at payout time, and is deleted once the transfer is complete.',
   'Cheating or tampering with scores cancels a player\'s eligibility for prizes.'
   ];
@@ -772,6 +885,7 @@ window.Malomaa = {
   coins: () => (profile && profile.coins) || 0,
   open: openPanel,
   renderShopInto: (node) => { paintTarget = node; state.tab = 'shop'; paintShop(); },
+  renderCashInto: (node) => { paintCash(node); },
   debug: () => ({ uid: auth && auth.currentUser ? auth.currentUser.uid : null, email: auth && auth.currentUser ? auth.currentUser.email : null, profile: profile ? profile.nick : null }),
   season: () => seasonOf()
 };
