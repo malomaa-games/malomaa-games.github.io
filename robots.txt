@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://malomaa-games.github.io/sitemap.xml

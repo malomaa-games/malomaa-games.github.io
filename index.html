@@ -5,7 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#f7f4ef">
-<title>ألعاب معلومة</title>
+<title>ألعاب معلومة — ألعاب عربية مجانية في المتصفح</title>
+<meta name="description" content="ألعاب عربية مجانية في المتصفح من غير تحميل: لعبة أسئلة عامة بالعربي المصري، ولعبة دفاع أبراج بشكل مصري. بتشتغل على الموبايل والكمبيوتر.">
+<link rel="canonical" href="https://malomaa-games.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ألعاب معلومة">
+<meta property="og:description" content="ألعاب عربية مجانية في المتصفح: لعبة أسئلة ولعبة دفاع أبراج. من غير تحميل ولا تسجيل.">
+<meta property="og:locale" content="ar_EG">
 <link rel="icon" href="data:,">
 <style>
   :root{
@@ -20,7 +26,13 @@
     min-height:100svh;padding:clamp(18px,4vw,40px) 16px;
   }
   .wrap{width:min(100%,860px);margin:0 auto}
-  header{text-align:center;margin:8px 0 clamp(22px,4vw,34px)}
+  nav.top{
+    display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;
+    padding:0 0 14px;border-bottom:1px solid var(--line);font-size:13px;
+  }
+  nav.top a{color:var(--ink2);text-decoration:none;font-weight:700}
+  nav.top a:hover{color:var(--purple)}
+  header{text-align:center;margin:clamp(22px,4vw,34px) 0 clamp(22px,4vw,34px)}
   .kicker{display:inline-block;font-size:12px;letter-spacing:.08em;color:var(--gold);font-weight:700;margin-bottom:10px}
   h1{font-size:clamp(28px,6vw,40px);line-height:1.15;margin:0 0 10px}
   .lead{margin:0 auto;max-width:34ch;font-size:15px;line-height:1.8;color:var(--ink2)}
@@ -43,11 +55,31 @@
     font-size:14px;font-weight:700;color:#fff;background:var(--purple-deep);
   }
   .tower .play{background:#8a5a12}
+  .more{margin-top:clamp(28px,5vw,40px)}
+  .more h2{font-size:18px;margin:0 0 12px;text-align:center;color:var(--purple-deep)}
+  .more ul{list-style:none;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:1fr}
+  @media(min-width:640px){.more ul{grid-template-columns:1fr 1fr}}
+  .more a{
+    display:block;padding:14px 18px;border-radius:16px;background:var(--card);
+    border:1px solid var(--line);text-decoration:none;color:var(--ink);
+  }
+  .more a b{display:block;font-size:15px;margin-bottom:3px}
+  .more a span{font-size:13px;color:var(--ink2);line-height:1.6}
   footer{margin-top:clamp(26px,5vw,40px);text-align:center;font-size:12px;color:#8b7f9a;line-height:1.9}
+  footer .links{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-bottom:10px}
+  footer a{color:#6b5f7d;text-decoration:none;font-weight:600}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <nav class="top">
+    <a href="./how-to-play.html">طريقة اللعب</a>
+    <a href="./tips.html">نصايح واستراتيجيات</a>
+    <a href="./faq.html">أسئلة شائعة</a>
+    <a href="./about.html">عن الموقع</a>
+    <a href="./contact.html">تواصل معانا</a>
+  </nav>
+
   <header>
     <span class="kicker">الرئيسية</span>
     <h1>ألعاب معلومة</h1>
@@ -70,8 +102,27 @@
     </a>
   </main>
 
+  <section class="more">
+    <h2>قبل ما تلعب</h2>
+    <ul>
+      <li><a href="./how-to-play.html"><b>طريقة اللعب</b><span>قواعد اللعبتين: عدد الأسئلة، وقت السؤال، أنواع الأبراج وأسعارها، والموجات.</span></a></li>
+      <li><a href="./tips.html"><b>نصايح واستراتيجيات</b><span>إزاي تقرا السؤال صح، وإزاي توزّع أبراجك وتصرف فلوسك في حصن المعبد.</span></a></li>
+      <li><a href="./faq.html"><b>أسئلة شائعة</b><span>الحساب، الموبايل، الأسئلة جاية منين، والنقط.</span></a></li>
+      <li><a href="./about.html"><b>عن الموقع</b><span>مين ورا ألعاب معلومة، والمحتوى جاي منين.</span></a></li>
+    </ul>
+  </section>
+
   <footer>
-    <div>صفحة ألعاب شخصية</div>
+    <div class="links">
+      <a href="./about.html">عن الموقع</a>
+      <a href="./how-to-play.html">طريقة اللعب</a>
+      <a href="./tips.html">نصايح</a>
+      <a href="./faq.html">أسئلة شائعة</a>
+      <a href="./contact.html">تواصل</a>
+      <a href="./privacy.html">الخصوصية</a>
+      <a href="./terms.html">الشروط</a>
+    </div>
+    <div>ألعاب معلومة — ألعاب عربية مجانية في المتصفح</div>
   </footer>
 </div>
 
