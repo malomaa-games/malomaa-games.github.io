@@ -649,7 +649,7 @@
       ctx.strokeStyle = shade(DARK, -0.2); ctx.lineWidth = 5; ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.6; ctx.stroke();
       /* frame */
-      mBox(-sw * 0.50, -slideH * 1.04, sw, slideH * 1.04 + 14, 4, DARK);
+      mBox(-sw * 0.50, -(gl - slideH) - 8, sw, (gl - slideH) + 24, 4, DARK);
       /* slide (kicks back on recoil) */
       ctx.save();
       ctx.translate(0, rec * 9);
