@@ -537,10 +537,10 @@
     var id = GUN.weapon, im = IMG[id];
     var bobX = Math.sin(S.bob * 0.9) * 7, bobY = Math.abs(Math.cos(S.bob * 0.9)) * 7;
     var rec = (S.recoil || 0);
-    var vh = Math.min(H * 0.88, W * 1.5);
+    var vh = Math.min(H * 0.80, W * 1.38);
     if (im && im.complete && im.naturalWidth) {
       var vw = vh * im.naturalWidth / im.naturalHeight;
-      var gx = W * 0.64 + bobX * 0.5 + rec * 7;
+      var gx = W * 0.72 + bobX * 0.5 + rec * 7;
       var gy = H + bobY * 0.7 + rec * 16;
       var ang = 0.075 + rec * 0.025;
       var x0 = -vw * 0.60, y0 = -vh * 0.985;
@@ -674,12 +674,15 @@
     var K = K_CAM * H;
     var rx = Math.cos(P.a + Math.PI / 2), ry = Math.sin(P.a + Math.PI / 2);
     var pxOff = (P.x * rx + P.y * ry);
-    for (var n = 1; n <= 10; n++) {
-      var yT = horizon + dir * (K / n);
-      var yB = horizon + dir * (K / (n + 1));
+    var dNear = 0.30, dFar = 13, rows = 13, ratio = dFar / dNear;
+    for (var n = 0; n < rows; n++) {
+      var d1 = dNear * Math.pow(ratio, n / rows);
+      var d2 = dNear * Math.pow(ratio, (n + 1) / rows);
+      var yT = horizon + dir * (K / d1);
+      var yB = horizon + dir * (K / d2);
       var y0 = Math.min(yT, yB), y1 = Math.max(yT, yB);
-      if (y1 < 0 || y0 > H || y1 - y0 < 0.6) continue;
-      var dMid = n + 0.5;
+      if (y1 < 0 || y0 > H || y1 - y0 < 0.5) continue;
+      var dMid = (d1 + d2) / 2;
       var tilePx = (W / 2) / (dMid * tanHalf);
       if (tilePx < 4) continue;
       var off = pxOff * tilePx;
@@ -804,7 +807,7 @@
       var sx = W / 2 + (ang / (FOV / 2)) * (W / 2);
       var sh = Math.min(H * 1.55, (H / Math.max(0.5, d)) * 0.95 * (z.r / 0.30));
       var sw = sh * 0.667;
-      var groundY = horizon + (K / Math.max(0.5, d)) * 0.52;
+      var groundY = horizon + (K / Math.max(0.5, d));
       var top = groundY - sh;
       var left = sx - sw / 2;
       var behind = false;
