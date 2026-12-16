@@ -554,7 +554,20 @@ function loadCar(id) {
       wrap.position.y = (s2.y * k) / 2 * 0.98;
       wrap.userData.len = target;
       res(wrap);
-    }, undefined, (e) => { console.warn('car load fail', id, e); res(null); });
+    }, undefined, (e) => {
+      /* A missing or broken .glb used to leave the previous car on screen with
+         no explanation, so a pick could silently keep the old model. Fall back
+         to the base car, keep physics and model in step, and say so. */
+      console.warn('car load fail', id, e);
+      if (id !== '1980s-boxy-sedan') {
+        if (picked === id) picked = '1980s-boxy-sedan';
+        if (playerCarId === id) playerCarId = '1980s-boxy-sedan';
+        try { toastLocal('موديل العربية مش موجود — بنلعب بالبديل'); } catch (err) { }
+        loadCar('1980s-boxy-sedan').then((m) => res(m));
+      } else {
+        res(null);
+      }
+    });
   });
   return carCache[id];
 }
