@@ -182,7 +182,7 @@
       var lx = WHEEL.cx + Math.cos(a) * WHEEL.r, ly = WHEEL.cy + Math.sin(a) * WHEEL.r;
       if (G.used.indexOf(i) >= 0) continue;
       var dx = x - lx, dy = y - ly;
-      if (dx * dx + dy * dy < (WHEEL.tr * 1.15) * (WHEEL.tr * 1.15)) return i;
+      if (dx * dx + dy * dy < (WHEEL.tr * 1.32) * (WHEEL.tr * 1.32)) return i;
     }
     return -1;
   }
@@ -219,12 +219,13 @@
       }
       return;
     }
-    if (!G.prefix[w]) {
-      G.miss++; G.shakeT = 1; bad();
-      var self2 = G;
-      G.busy = true;
-      setTimeout(function () { G.cur = []; G.used = []; G.busy = false; }, 360);
-    }
+    /* levels mix word lengths, so clear only once the string is longer than any
+       word still open; anything shorter keeps accepting taps */
+    var maxLen = 0;
+    for (var j = 0; j < G.slots.length; j++) if (!G.slots[j].done) maxLen = Math.max(maxLen, G.slots[j].w.length);
+    if (G.cur.length <= maxLen) return;
+    G.miss++; G.shakeT = 1; bad();
+    G.cur = []; G.used = [];
   }
   function burst() {
     for (var i = 0; i < 18; i++) {
@@ -358,18 +359,20 @@
 
   function boot() {
     layout();
-    cv.addEventListener('touchstart', function (e) {
+    function onTap(x, y) {
       audioInit();
-      var t = e.touches[0];
-      var i = letterAt(t.clientX, t.clientY);
-      if (i >= 0) pushLetter(i);
-      else if (t.clientY > WHEEL.cy - WHEEL.r * 1.6) popLetter();
-    }, { passive: true });
-    cv.addEventListener('mousedown', function (e) {
-      audioInit();
-      var i = letterAt(e.clientX, e.clientY);
-      if (i >= 0) pushLetter(i); else popLetter();
-    });
+      var i = letterAt(x, y);
+      if (i >= 0) { pushLetter(i); return; }
+      if (y > WHEEL.cy - WHEEL.r * 1.6) popLetter();
+    }
+    if (window.PointerEvent) {
+      cv.addEventListener('pointerdown', function (e) { onTap(e.clientX, e.clientY); }, { passive: true });
+    } else {
+      cv.addEventListener('touchstart', function (e) {
+        var t = e.touches[0]; onTap(t.clientX, t.clientY);
+      }, { passive: true });
+      cv.addEventListener('mousedown', function (e) { onTap(e.clientX, e.clientY); });
+    }
     $('startBtn').onclick = function () { audioInit(); startGame(); };
     $('againBtn').onclick = function () { audioInit(); startGame(); };
     $('boardBtn').onclick = function () { if (window.Malomaa) window.Malomaa.open('board'); };

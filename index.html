@@ -164,7 +164,7 @@
 
   const stage = document.getElementById('stage'), frame = document.getElementById('frame');
   function play(game) {
-    frame.src = '/' + game + '.html';
+    frame.src = '/' + game + '.html?v=31';
     stage.classList.add('on');
     document.getElementById('swTrivia').classList.toggle('on', game === 'trivia');
     document.getElementById('swTower').classList.toggle('on', game === 'tower');

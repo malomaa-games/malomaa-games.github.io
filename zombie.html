@@ -89,7 +89,7 @@
   <p class="hint">ديسكتوب: WASD/الأسهم للحركة · حرّك الماوس للبص · كليك للضرب · R لإعادة التحميل<br>موبايل: الجويستيك للحركة · اسحب على الشاشة للبص · زرار الضرب</p>
 </div>
 <script data-goatcounter="https://malomaa-games.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
-<script type="module" src="./lb.js?v=29"></script>
+<script type="module" src="./lb.js?v=30"></script>
 <script>
 (function () {
   'use strict';
@@ -222,12 +222,24 @@
     fast: { hp: 1, sp: 2.15, r: 0.24, col: '#b6e02a', dmg: 12, pts: 15 },
     tank: { hp: 8, sp: 0.8, r: 0.42, col: '#41631b', dmg: 26, pts: 30 }
   };
+  /* same visibility test the renderer uses: in front of the player, no wall between */
+  function zombieVisible(z) {
+    var dx = z.x - P.x, dy = z.y - P.y, d = Math.hypot(dx, dy);
+    if (d < 0.001) return false;
+    if (Math.abs(norm(Math.atan2(dy, dx) - P.a)) > FOV * 0.55) return false;
+    var steps = Math.ceil(d / 0.22);
+    for (var i = 1; i < steps; i++) {
+      var t = i / steps;
+      if (wallAt(P.x + dx * t, P.y + dy * t)) return false;
+    }
+    return true;
+  }
   function freeCell() {
     for (var i = 0; i < 200; i++) {
       var cx = 1 + Math.floor(Math.random() * (MW - 2)), cy = 1 + Math.floor(Math.random() * (MH - 2));
       if (wallAt(cx, cy)) continue;
       var d = Math.hypot(cx + 0.5 - P.x, cy + 0.5 - P.y);
-      if (d < 4) continue;
+      if (d < 7) continue;
       return { x: cx + 0.5, y: cy + 0.5 };
     }
     return { x: 13.5, y: 13.5 };
@@ -752,7 +764,8 @@
         if (!wallAt(z.x, z.y + vy)) z.y += vy;
       } else {
         z.atk -= dt;
-        if (z.atk <= 0) { z.atk = 0.72; P.hp -= z.dmg * ((window.__mmPerks && window.__mmPerks.zombieArmor) || 1); S.hitFlash = 0.3; S.shake = 0.25; sfxHurt(); bloodDrops.push({ x: rnd(0, W), y: rnd(0, H), r: rnd(12, 34), a: 1 }); if (P.hp <= 0) { P.hp = 0; gameOver(); return; } }
+        if (z.atk <= 0 && !zombieVisible(z)) { z.atk = 0.35; }
+        else if (z.atk <= 0) { z.atk = 0.72; P.hp -= z.dmg * ((window.__mmPerks && window.__mmPerks.zombieArmor) || 1); S.hitFlash = 0.3; S.shake = 0.25; sfxHurt(); bloodDrops.push({ x: rnd(0, W), y: rnd(0, H), r: rnd(12, 34), a: 1 }); if (P.hp <= 0) { P.hp = 0; gameOver(); return; } }
       }
     }
 

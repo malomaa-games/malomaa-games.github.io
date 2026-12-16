@@ -96,7 +96,7 @@
   /* ---------- state ---------- */
   var S = {
     mode: 'title', d: 0, speed: 9, lane: 1, laneX: 0, laneTarget: 0,
-    y: 0, vy: 0, jumping: false, sliding: 0, slideT: 0, coins: 0, best: 0,
+    y: 0, vy: 0, jumping: false, airT: 0, land: 0, jumpBuf: 0, sliding: 0, slideT: 0, coins: 0, best: 0,
     top: 0, t: 0, shake: 0, hit: 0, spawnZ: 40, objs: [], parts: [], torchSeed: 0,
     lastKind: '', combo: 0, comboT: 0, ready: false
   };
@@ -162,9 +162,9 @@
       }
     }
     /* horizontal carved bands */
-    for (var r2 = 0; r2 < 6; r2++) {
-      g2.fillStyle = 'rgba(60,42,20,.25)'; g2.fillRect(0, r2 * 43 + 40, 256, 3);
-      g2.fillStyle = 'rgba(255,232,180,.14)'; g2.fillRect(0, r2 * 43 + 43, 256, 1.6);
+    for (var r2 = 0; r2 < 3; r2++) {
+      g2.fillStyle = 'rgba(60,42,20,.10)'; g2.fillRect(0, r2 * 86 + 40, 256, 2);
+      g2.fillStyle = 'rgba(255,232,180,.05)'; g2.fillRect(0, r2 * 86 + 42, 256, 1);
     }
     TEX.wall = w2;
     /* ceiling: dark stone slabs with beams */
@@ -177,7 +177,7 @@
       gc2.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 4, 1 + Math.random() * 4);
     }
     for (var bm = 0; bm < 2; bm++) {
-      gc2.fillStyle = 'rgba(90,66,38,.55)'; gc2.fillRect(0, bm * 128 + 40, 256, 26);
+      gc2.fillStyle = 'rgba(90,66,38,.35)'; gc2.fillRect(0, bm * 128 + 40, 256, 26);
       gc2.fillStyle = 'rgba(255,220,160,.07)'; gc2.fillRect(0, bm * 128 + 40, 256, 3);
     }
     TEX.ceil = cc;
@@ -223,6 +223,39 @@
     TEX.coin = co;
   }
 
+  /* ---------- real CC0 stone (Poly Haven: stone_tiles, stone_wall_02) ---------- */
+  var IMG = { floor: new Image(), wall: new Image(), ready: false };
+  var _nLoad = 0;
+  function _imgDone() {
+    if (++_nLoad >= 2) {
+      /* warm the cold stone into sandstone so the temple reads as Egypt, not a cellar */
+      IMG.floorT = _tint(IMG.floor, '#ffbe73', 0.82);
+      IMG.wallT = _tint(IMG.wall, '#ffb163', 0.88);
+      IMG.ready = true;
+    }
+  }
+  function _tint(img, color, amt) {
+    var c = cvs(512, 512), g = c.getContext('2d');
+    g.drawImage(img, 0, 0, 512, 512);
+    g.globalCompositeOperation = 'multiply';
+    g.globalAlpha = amt;
+    g.fillStyle = color;
+    g.fillRect(0, 0, 512, 512);
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over';
+    /* lift the shadows a touch so the texture survives in dim light */
+    g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = 0.06;
+    g.fillStyle = '#ffd9a8';
+    g.fillRect(0, 0, 512, 512);
+    return c;
+  }
+  IMG.floor.onload = _imgDone; IMG.wall.onload = _imgDone;
+  IMG.floor.onerror = _imgDone; IMG.wall.onerror = _imgDone;
+  IMG.floor.src = 'tex/stone_tiles_512.jpg';
+  IMG.wall.src = 'tex/stone_wall_02_512.jpg';
+  var T512 = 512, FLOOR_REP = 3.4, WALL_REP = 4.2;
+
 
   /* ---------- textured quad (affine) ---------- */
   function quadTex(img, p0, p1, p3, sx0, sy0, sw, sh, alpha) {
@@ -247,7 +280,7 @@
 
   function reset() {
     S.d = 0; S.speed = 9; S.lane = 1; S.laneX = 0; S.laneTarget = 0; S.y = 0; S.vy = 0;
-    S.jumping = false; S.sliding = 0; S.slideT = 0; S.coins = 0; S.top = 0; S.shake = 0;
+    S.jumping = false; S.airT = 0; S.land = 0; S.jumpBuf = 0; S.sliding = 0; S.slideT = 0; S.coins = 0; S.top = 0; S.shake = 0;
     S.objs = []; S.parts = []; S.spawnZ = 42; S.combo = 0; S.comboT = 0; S.hit = 0;
     S.t = 0;
   }
@@ -270,6 +303,15 @@
     }
   }
 
+  function jumpNow() {
+    S.jumping = true; S.vy = 9.6; S.airT = 0; S.jumpBuf = 0; whoosh();
+  }
+  function tryJump() {
+    if (S.sliding > 0) return;
+    if (S.jumping) { S.jumpBuf = 0.18; return; }   /* queued for the landing */
+    jumpNow();
+  }
+
   function step(dt) {
     S.t += dt;
     S.speed += dt * (0.55 + S.speed * 0.012);
@@ -281,12 +323,20 @@
     /* lane movement */
     S.laneX += (S.laneTarget - S.laneX) * Math.min(1, dt * 12);
 
-    /* jump */
+    /* jump: real arc with hang time, plus a short input buffer so a tap that
+       lands a hair before touchdown still fires the next jump */
+    if (S.jumpBuf > 0) S.jumpBuf -= dt;
     if (S.jumping) {
-      S.vy -= 26 * dt;
+      S.airT += dt;
+      /* lighter gravity on the way up gives the player time to read the obstacle */
+      S.vy -= (S.vy > 0 ? 20 : 27) * dt;
       S.y += S.vy * dt;
-      if (S.y <= 0) { S.y = 0; S.vy = 0; S.jumping = false; thud(); }
+      if (S.y <= 0) {
+        S.y = 0; S.vy = 0; S.jumping = false; S.airT = 0; S.land = 0.20; thud();
+        if (S.jumpBuf > 0) { jumpNow(); }
+      }
     }
+    if (S.land > 0) S.land -= dt;
     if (S.slideT > 0) { S.slideT -= dt; if (S.slideT <= 0) S.sliding = 0; }
     if (S.comboT > 0) { S.comboT -= dt; if (S.comboT <= 0) { S.combo = 0; $('combo').classList.remove('on'); } }
 
@@ -300,7 +350,7 @@
       if (d < 2.6 && d > -0.6) {
         var near = Math.abs(ox - S.laneX) < (o.w * 0.5 + 0.62);
         if (o.kind === 'coin') {
-          if (near && S.y < 1.7) {
+          if (near && S.y < 2.15) {
             S.coins++; S.combo++; S.comboT = 1.6;
             $('combo').textContent = '×' + S.combo + ' جعارين';
             $('combo').classList.add('on');
@@ -340,19 +390,19 @@
       var dFar = BAND[i], dNear = BAND[i - 1];
       var wl = dFar - dNear;
       var fade = Math.max(0.10, Math.min(1, 1.30 - dFar / 44));
-      var v = (S.d + dNear) * V;
-      var sy0 = (v % 1) * 256, sh = Math.min(256 - sy0, Math.max(2, wl * V * 256));
+      var v = (S.d + dNear) / FLOOR_REP;
+      var sy0 = (v % 1) * T512, sh = Math.min(T512 - sy0, Math.max(3, wl / FLOOR_REP * T512));
 
       /* floor */
       var p0 = [sx(-WALL, dNear), sy(0, dNear)];
       var p1 = [sx(WALL, dNear), sy(0, dNear)];
       var p3 = [sx(-WALL, dFar), sy(0, dFar)];
-      quadTex(TEX.sand, p0, p1, p3, 0, sy0, 256, sh, fade);
+      quadTex(IMG.ready ? IMG.floorT : TEX.sand, p0, p1, p3, 0, sy0, T512, sh, fade);
       /* ceiling */
       var c0 = [sx(-WALL, dNear), sy(CEIL, dNear)];
       var c1 = [sx(WALL, dNear), sy(CEIL, dNear)];
       var c3 = [sx(-WALL, dFar), sy(CEIL, dFar)];
-      quadTex(TEX.ceil, c0, c1, c3, 0, sy0, 256, sh, fade * 0.9);
+      quadTex(IMG.ready ? IMG.wallT : TEX.ceil, c0, c1, c3, 0, sy0, T512, sh, fade * 0.9);
 
       /* distance darkening */
       ctx.fillStyle = 'rgba(12,7,3,' + (1 - fade) * 0.72 + ')';
@@ -365,24 +415,18 @@
       ctx.lineTo(sx(WALL, dFar), sy(CEIL, dFar)); ctx.lineTo(sx(-WALL, dFar), sy(CEIL, dFar));
       ctx.closePath(); ctx.fill();
 
-      /* walls */
-      var wl0 = [sx(-WALL, dNear), sy(0, dNear)], wl1 = [sx(-WALL, dNear), sy(CEIL, dNear)], wl3 = [sx(-WALL, dFar), sy(CEIL, dFar)];
-      quadTex(TEX.wall, wl0, wl1, wl3, 0, sy0, 256, sh, fade * 0.95);
-      var wr0 = [sx(WALL, dNear), sy(0, dNear)], wr1 = [sx(WALL, dNear), sy(CEIL, dNear)], wr3 = [sx(WALL, dFar), sy(CEIL, dFar)];
-      quadTex(TEX.wall, wr0, wr1, wr3, 0, sy0, 256, sh, fade * 0.88);
-      /* wall shading: darker low, lighter near the torches */
-      var wg = ctx.createLinearGradient(0, sy(CEIL, dNear), 0, sy(0, dNear));
-      wg.addColorStop(0, 'rgba(0,0,0,.55)'); wg.addColorStop(.55, 'rgba(0,0,0,.12)'); wg.addColorStop(1, 'rgba(0,0,0,.45)');
-      ctx.fillStyle = wg;
-      ctx.beginPath();
-      ctx.moveTo(wl0[0], wl0[1]); ctx.lineTo(wl1[0], wl1[1]);
-      ctx.lineTo(sx(-WALL, dFar), sy(CEIL, dFar)); ctx.lineTo(sx(-WALL, dFar), sy(0, dFar));
-      ctx.closePath(); ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(wr0[0], wr0[1]); ctx.lineTo(wr1[0], wr1[1]);
-      ctx.lineTo(sx(WALL, dFar), sy(CEIL, dFar)); ctx.lineTo(sx(WALL, dFar), sy(0, dFar));
-      ctx.closePath(); ctx.fill();
     }
+
+    /* warm pool of light on the floor around the runner */
+    var pool = ctx.createRadialGradient(W / 2, sy(0, 4.2), 4, W / 2, sy(0, 4.2), W * 0.62);
+    pool.addColorStop(0, 'rgba(255,186,110,.16)');
+    pool.addColorStop(.55, 'rgba(255,150,70,.07)');
+    pool.addColorStop(1, 'rgba(120,60,20,0)');
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = pool;
+    ctx.fillRect(0, horizon, W, H - horizon);
+    ctx.restore();
 
     /* stone slab joints: transverse lines every 1.15m and lengthwise seams,
        so the near floor reads as carved paving instead of one flat band */
@@ -407,6 +451,100 @@
       ctx.moveTo(sx(lxx, 0.85), sy(0, 0.85));
       ctx.lineTo(sx(lxx, 30), sy(0, 30));
       ctx.stroke();
+    }
+  }
+
+  /* walls: perspective-correct slices of a real stone wall texture. Each screen
+     column maps to exactly one depth (d = WALL * focal / |x - W/2|), so the
+     texture is sampled at the right place and the slices tile with no seams. */
+  function drawWalls() {
+    var TW = T512, TH = T512;
+    for (var side = -1; side <= 1; side += 2) {
+      var xw = side * WALL;
+      var xN = sx(xw, 0.75), xF = sx(xw, 46);
+      var lo = Math.min(xN, xF), hi = Math.max(xN, xF);
+      lo = Math.max(lo, -40); hi = Math.min(hi, W + 40);
+      var step = 7;
+      for (var px = lo; px < hi; px += step) {
+        var xc = px + step * 0.5;
+        var dist = Math.abs(xc - W / 2);
+        if (dist < 2) continue;
+        var d = Math.abs(xw) * focal / dist;
+        if (d < 0.75 || d > 46) continue;
+        var yTop = sy(CEIL, d), yBot = sy(0, d), hgt = yBot - yTop;
+        if (hgt < 2) continue;
+        var f = Math.max(0, Math.min(1, 1.28 - d / 30));
+        if (f <= 0) continue;
+        var vv = (S.d + d) / WALL_REP;
+        var sv0 = (vv % 1) * TH;
+        var svh = Math.max(6, Math.min(TH - sv0, (step / dist) * focal * 1.1));
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, 0.45 + f * 0.75);
+        /* swap axes: texture x runs up the wall, texture y runs along the corridor */
+        ctx.transform(0, hgt / TW, (step + 1) / svh, 0, px, yTop);
+        ctx.drawImage(IMG.ready ? IMG.wallT : TEX.wall, 0, sv0, TW, svh, 0, 0, TW, svh);
+        ctx.restore();
+        /* light falls off with depth */
+        ctx.fillStyle = 'rgba(12,7,3,' + ((1 - f) * 0.74).toFixed(3) + ')';
+        ctx.fillRect(px, yTop, step + 1, hgt);
+      }
+      /* masonry courses: real block relief, each block its own tone, dark joints */
+      var courses = 8, ch = CEIL / courses;
+      for (var ci = 0; ci < courses; ci++) {
+        var h0 = ci * ch, h1 = h0 + ch;
+        var off = (ci % 2) * 0.55;
+        for (var bz = Math.floor((S.d - off) / 1.1) * 1.1 + off; bz < S.d + 26; bz += 1.1) {
+          var d0 = bz - S.d, d1 = d0 + 1.1;
+          if (d1 < 0.8) continue;
+          if (d0 < 0.8) d0 = 0.8;
+          var bf = Math.max(0, Math.min(1, 1.3 - d0 / 24));
+          if (bf <= 0.02) continue;
+          var x0 = sx(xw, d0), x1 = sx(xw, d1);
+          var ya = sy(h0, d0), yb = sy(h1, d0), yc = sy(h0, d1), yd = sy(h1, d1);
+          var tone = 0.5 + 0.5 * Math.abs(Math.sin(bz * 12.9898 + ci * 78.233) * 43758.5453 % 1);
+          ctx.beginPath();
+          ctx.moveTo(x0, ya); ctx.lineTo(x1, yc); ctx.lineTo(x1, yd); ctx.lineTo(x0, yb);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(' + Math.round(150 + tone * 60) + ',' + Math.round(112 + tone * 46) + ',' + Math.round(64 + tone * 30) + ',' + (0.16 + bf * 0.26).toFixed(2) + ')';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(22,13,6,' + (0.30 * bf).toFixed(2) + ')';
+          ctx.lineWidth = Math.max(0.6, 1.6 * bf);
+          ctx.stroke();
+        }
+      }
+      /* vertical carved joints + glyph blocks every 1.6m */
+      for (var z = Math.floor(S.d / 1.6) * 1.6; z < S.d + 34; z += 1.6) {
+        var dz = z - S.d;
+        if (dz < 0.8) continue;
+        var ff = Math.max(0, Math.min(1, 1.24 - dz / 28));
+        if (ff <= 0) continue;
+        var jx = sx(xw, dz);
+        ctx.strokeStyle = 'rgba(24,15,7,' + (0.45 * ff) + ')';
+        ctx.lineWidth = Math.max(0.7, 2.6 * ff);
+        ctx.beginPath(); ctx.moveTo(jx, sy(0, dz)); ctx.lineTo(jx, sy(CEIL, dz)); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,226,170,' + (0.12 * ff) + ')';
+        ctx.lineWidth = Math.max(0.5, 1.2 * ff);
+        ctx.beginPath(); ctx.moveTo(jx + Math.max(1, 1.7 * ff), sy(0, dz)); ctx.lineTo(jx + Math.max(1, 1.7 * ff), sy(CEIL, dz)); ctx.stroke();
+      }
+    }
+    /* wall light pools where the torches are */
+    var firstZ = Math.floor(S.d / 11) * 11;
+    for (var tz = firstZ + 110; tz > S.d - 6; tz -= 11) {
+      var td = tz - S.d;
+      if (td < 1.2 || td > 40) continue;
+      var tf = Math.max(0, Math.min(1, 1.3 - td / 34));
+      for (var sd = -1; sd <= 1; sd += 2) {
+        var cx = sx(sd * (WALL - 0.06), td), cy = sy(2.55, td), rr = sc(td) * 1.5;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        var lg = ctx.createRadialGradient(cx, cy, 1, cx, cy, rr);
+        lg.addColorStop(0, 'rgba(255,186,96,' + (0.46 * tf) + ')');
+        lg.addColorStop(.5, 'rgba(235,130,50,' + (0.18 * tf) + ')');
+        lg.addColorStop(1, 'rgba(160,60,10,0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.fill();
+        ctx.restore();
+      }
     }
   }
 
@@ -484,11 +622,23 @@
         var bw = o.w, bh = 1.05;
         var bl = [sx(x - bw / 2, d), sy(0, d)], br = [sx(x + bw / 2, d), sy(0, d)];
         var tl = [sx(x - bw / 2, d), sy(bh, d)], tr = [sx(x + bw / 2, d), sy(bh, d)];
-        var gg = ctx.createLinearGradient(bl[0], bl[1], tl[0], tl[1]);
-        gg.addColorStop(0, '#6b5636'); gg.addColorStop(1, '#a68a5c');
-        ctx.fillStyle = gg;
+        /* contact shadow on the floor */
+        var shg2 = ctx.createRadialGradient((bl[0] + br[0]) / 2, bl[1], 1, (bl[0] + br[0]) / 2, bl[1], Math.abs(br[0] - bl[0]) * 0.75);
+        shg2.addColorStop(0, 'rgba(0,0,0,' + (0.55 * fade) + ')'); shg2.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = shg2;
+        ctx.beginPath(); ctx.ellipse((bl[0] + br[0]) / 2, bl[1], Math.abs(br[0] - bl[0]) * 0.75, Math.abs(br[0] - bl[0]) * 0.22, 0, 0, 7); ctx.fill();
+        if (IMG.ready) {
+          quadTex(IMG.wallT, bl, br, tl, 120, 140, 220, 220, fade);
+        } else {
+          var gg = ctx.createLinearGradient(bl[0], bl[1], tl[0], tl[1]);
+          gg.addColorStop(0, '#6b5636'); gg.addColorStop(1, '#a68a5c');
+          ctx.fillStyle = gg;
+          ctx.beginPath(); ctx.moveTo(bl[0], bl[1]); ctx.lineTo(br[0], br[1]); ctx.lineTo(tr[0], tr[1]); ctx.lineTo(tl[0], tl[1]); ctx.closePath(); ctx.fill();
+        }
+        /* lit face on top */
+        ctx.fillStyle = 'rgba(255,208,140,' + (0.13 * fade) + ')';
         ctx.beginPath(); ctx.moveTo(bl[0], bl[1]); ctx.lineTo(br[0], br[1]); ctx.lineTo(tr[0], tr[1]); ctx.lineTo(tl[0], tl[1]); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = 'rgba(40,26,10,.55)'; ctx.lineWidth = Math.max(1, s2 * 0.03); ctx.stroke();
+        ctx.strokeStyle = 'rgba(28,18,8,.65)'; ctx.lineWidth = Math.max(1, s2 * 0.03); ctx.stroke();
         /* carved line + glyph */
         ctx.fillStyle = 'rgba(30,18,6,.5)';
         ctx.font = 'bold ' + Math.max(6, s2 * 0.32) + 'px serif';
@@ -514,7 +664,7 @@
 
   /* ---------- the runner ---------- */
   function drawRunner() {
-    var d = 2.95, s2 = sc(d) * 0.86;
+    var d = 3.35, s2 = sc(d) * 0.84;
     var px = sx(S.laneX, d), py = sy(S.y, d);
     var phase = S.t * (6.5 + S.speed * 0.32);
     var slide = S.sliding > 0;
@@ -560,7 +710,7 @@
     /* ---- torso: tunic with shading ---- */
     var ty0 = -Hh * 0.86, ty1 = -Hh * 0.40;
     var tg = ctx.createLinearGradient(-Wd * 0.5, ty0, Wd * 0.5, ty1);
-    tg.addColorStop(0, '#7a5c36'); tg.addColorStop(.30, '#c9a56a'); tg.addColorStop(.62, '#a9814c'); tg.addColorStop(1, '#5d4326');
+    tg.addColorStop(0, '#5c3f20'); tg.addColorStop(.30, '#a67c46'); tg.addColorStop(.62, '#8a6538'); tg.addColorStop(1, '#452f18');
     ctx.fillStyle = tg;
     ctx.beginPath();
     ctx.moveTo(-Wd * 0.30, ty0);
@@ -570,7 +720,7 @@
     ctx.quadraticCurveTo(0, ty0 - Hh * 0.04, -Wd * 0.30, ty0);
     ctx.closePath(); ctx.fill();
     /* shoulder highlight */
-    ctx.fillStyle = 'rgba(255,224,170,.20)';
+    ctx.fillStyle = 'rgba(255,224,170,.10)';
     ctx.beginPath();
     ctx.moveTo(-Wd * 0.30, ty0); ctx.quadraticCurveTo(0, ty0 - Hh * 0.05, Wd * 0.30, ty0);
     ctx.quadraticCurveTo(0, ty0 + Hh * 0.02, -Wd * 0.30, ty0); ctx.fill();
@@ -593,10 +743,10 @@
       var sw2 = -swing * dir2;
       var shX = dir2 * Wd * 0.34, shY = ty0 + Hh * 0.06;
       var elX = shX + dir2 * Wd * 0.08 + sw2 * Wd * 0.16, elY = shY + Hh * 0.15;
-      var hdX = elX + sw2 * Wd * 0.14, hdY = elY + Hh * 0.13;
-      ctx.strokeStyle = '#b08b58'; ctx.lineWidth = Wd * 0.15; ctx.lineCap = 'round';
+      var hdX = elX + sw2 * Wd * 0.14 + dir2 * Wd * 0.10, hdY = elY + Hh * 0.13;
+      ctx.strokeStyle = '#8d6a3c'; ctx.lineWidth = Wd * 0.15; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(elX, elY); ctx.stroke();
-      ctx.strokeStyle = '#c9a56a'; ctx.lineWidth = Wd * 0.12;
+      ctx.strokeStyle = '#a8824c'; ctx.lineWidth = Wd * 0.12;
       ctx.beginPath(); ctx.moveTo(elX, elY); ctx.lineTo(hdX, hdY); ctx.stroke();
       /* hand */
       ctx.fillStyle = '#d8b183';
@@ -609,12 +759,41 @@
         var fh = Hh * 0.16 * (0.92 + Math.sin(S.t * 12) * 0.08);
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = 0.16;
+        ctx.globalAlpha = 0.10;
         ctx.drawImage(TEX.glow, tx - fh * 0.9, tyy - Hh * 0.16 - fh * 1.1, fh * 1.8, fh * 1.8);
         ctx.restore();
         ctx.drawImage(TEX.flame, tx + Wd * 0.05 - fh * 0.28, tyy - Hh * 0.16 - fh, fh * 0.56, fh);
       }
     }
+
+    /* rim light along the lit edge, core shadow on the other: gives the flat
+       fills some form without a full 3D pipeline */
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    var rim = ctx.createLinearGradient(-Wd * 0.5, 0, Wd * 0.5, 0);
+    rim.addColorStop(0, 'rgba(255,206,140,.30)');
+    rim.addColorStop(.45, 'rgba(255,180,90,0)');
+    rim.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rim;
+    ctx.beginPath();
+    ctx.moveTo(-Wd * 0.30, ty0);
+    ctx.quadraticCurveTo(-Wd * 0.52, ty0 + Hh * 0.10, -Wd * 0.44, ty1);
+    ctx.lineTo(-Wd * 0.10, ty1);
+    ctx.lineTo(-Wd * 0.12, ty0);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.save();
+    var core = ctx.createLinearGradient(Wd * 0.1, 0, Wd * 0.5, 0);
+    core.addColorStop(0, 'rgba(0,0,0,0)');
+    core.addColorStop(1, 'rgba(20,10,2,.42)');
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.moveTo(Wd * 0.10, ty0);
+    ctx.lineTo(Wd * 0.30, ty0);
+    ctx.quadraticCurveTo(Wd * 0.52, ty0 + Hh * 0.10, Wd * 0.44, ty1);
+    ctx.lineTo(Wd * 0.10, ty1);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
 
     /* ---- head ---- */
     var hy = ty0 - Hh * 0.085, hr = Wd * 0.20;
@@ -648,6 +827,20 @@
     var sh = S.shake;
     if (sh > 0) { ctx.translate((Math.random() - .5) * sh * 8, (Math.random() - .5) * sh * 8); }
     drawFloorAndWalls();
+    drawWalls();
+    /* faint ceiling beams */
+    for (var cz = Math.floor(S.d / 3.2) * 3.2; cz < S.d + 34; cz += 3.2) {
+      var cd = cz - S.d;
+      if (cd < 0.9) continue;
+      var cf = Math.max(0, Math.min(1, 1.2 - cd / 26));
+      if (cf <= 0) continue;
+      ctx.strokeStyle = 'rgba(120,92,56,' + (0.22 * cf) + ')';
+      ctx.lineWidth = Math.max(0.7, 3 * cf);
+      ctx.beginPath();
+      ctx.moveTo(sx(-WALL, cd), sy(CEIL, cd) + 2);
+      ctx.lineTo(sx(WALL, cd), sy(CEIL, cd) + 2);
+      ctx.stroke();
+    }
     drawColumnsAndTorches();
     /* dust */
     for (var i = 0; i < S.parts.length; i++) {
@@ -765,15 +958,15 @@
     if (Math.abs(dx) > 26 && Math.abs(dx) > Math.abs(dy)) {
       S.lane = Math.max(0, Math.min(2, S.lane + (dx > 0 ? 1 : -1)));
       S.laneTarget = LANES[S.lane]; tStart = { x: x, y: y, t: Date.now() }; tMoved = true; whoosh();
-    } else if (dy < -30 && Math.abs(dy) > Math.abs(dx) && !S.jumping && S.sliding <= 0) {
-      S.jumping = true; S.vy = 7.4; whoosh(); tStart = { x: x, y: y, t: Date.now() }; tMoved = true;
+    } else if (dy < -30 && Math.abs(dy) > Math.abs(dx) && S.sliding <= 0) {
+      tryJump(); tStart = { x: x, y: y, t: Date.now() }; tMoved = true;
     } else if (dy > 30 && Math.abs(dy) > Math.abs(dx) && !S.jumping && S.sliding <= 0) {
       S.sliding = 1; S.slideT = 0.62; whoosh(); tStart = { x: x, y: y, t: Date.now() }; tMoved = true;
     }
   }
   function onUp() {
     if (S.mode === 'play' && tStart && !tMoved && Date.now() - tStart.t < 260) {
-      if (!S.jumping && S.sliding <= 0) { S.jumping = true; S.vy = 7.4; whoosh(); }
+      tryJump();
     }
     tStart = null;
   }
@@ -788,7 +981,7 @@
     if (S.mode !== 'play') { if (k === ' ' || k === 'Enter') start(); return; }
     if (k === 'ArrowLeft' || k === 'a') { S.lane = Math.max(0, S.lane - 1); S.laneTarget = LANES[S.lane]; whoosh(); }
     if (k === 'ArrowRight' || k === 'd') { S.lane = Math.min(2, S.lane + 1); S.laneTarget = LANES[S.lane]; whoosh(); }
-    if ((k === 'ArrowUp' || k === 'w' || k === ' ') && !S.jumping && S.sliding <= 0) { S.jumping = true; S.vy = 7.4; whoosh(); }
+    if ((k === 'ArrowUp' || k === 'w' || k === ' ') && S.sliding <= 0) { tryJump(); }
     if ((k === 'ArrowDown' || k === 's') && !S.jumping && S.sliding <= 0) { S.sliding = 1; S.slideT = 0.62; whoosh(); }
   });
 
