@@ -15,6 +15,7 @@
   #wrap{display:flex;flex-direction:column;align-items:center;padding:8px}
   #stage{position:relative;width:100%;max-width:430px}
   canvas{width:100%;display:block;border-radius:16px;background:#120a22;touch-action:none}
+  #wrap{flex:1;min-height:0;justify-content:center}
   .hud{position:absolute;inset:8px 8px auto 8px;display:flex;gap:6px;justify-content:space-between;font-size:12px;pointer-events:none}
   .hud span{background:#00000077;padding:4px 9px;border-radius:999px}
   .hud .hp{color:#ff8a80}
@@ -91,6 +92,19 @@
   'use strict';
   var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
   var W = 390, H = 560;
+  function fitCanvas() {
+    var cv0 = document.getElementById('cv'), st = document.getElementById('stage');
+    if (!cv0 || !st) return;
+    var wpx = Math.min(st.clientWidth || 390, 520);
+    var avail = window.innerHeight - (document.querySelector('header').offsetHeight || 56) - 34;
+    var hpx = Math.max(360, avail);
+    cv0.style.height = hpx + 'px';
+    cv0.width = Math.round(wpx); cv0.height = Math.round(hpx);
+    W = cv0.width; H = cv0.height;
+  }
+  fitCanvas();
+  window.addEventListener('resize', fitCanvas);
+  window.addEventListener('orientationchange', function () { setTimeout(fitCanvas, 250); });
   var coinsEl = document.getElementById('coins');
   var hpEl = document.getElementById('hpTxt'), waveEl = document.getElementById('waveTxt'), scoreEl = document.getElementById('scoreTxt');
   var overEl = document.getElementById('over'), ovScore = document.getElementById('ovScore'), ovBest = document.getElementById('ovBest'), ovPts = document.getElementById('ovPts');
@@ -406,6 +420,8 @@
   };
   var UP_COST = [1500, 3000, 5000];
   var GUN = { owned: { pistol: true }, up: { pistol: { dmg: 0, mag: 0, reload: 0 } }, weapon: 'pistol', loaded: false };
+  var PV = (location.search.match(/[?&]pv=(pistol|shotgun|rifle|sniper)/) || [])[1];
+  function pvApply() { if (PV && WEAPONS[PV]) { GUN.owned[PV] = true; GUN.weapon = PV; } }
   function gunStat(id) {
     var w = WEAPONS[id], u = (GUN.up[id] || { dmg: 0, mag: 0, reload: 0 });
     return {
@@ -436,6 +452,7 @@
     try { window.Malomaa.fs.set('players/' + window.Malomaa.uid() + '/zombie/weapons', { owned: GUN.owned, up: GUN.up, weapon: GUN.weapon }); } catch (e) {}
   }
   function applyWeapon() {
+    pvApply();
     var g = gunStat(GUN.weapon);
     P.magSize = g.mag; P.mag = Math.min(P.mag, g.mag);
     if (P.reserve <= 0) P.reserve = 32;
