@@ -738,5 +738,31 @@
 })();
 </script>
 <script type="module" src="lb.js?v=7"></script>
+
+<script>
+(function () {
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = 'خروج من الشاشة الكاملة';
+  btn.style.cssText = 'display:none;position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9999;background:#ff5252;color:#fff;border:0;padding:8px 14px;border-radius:999px;font-weight:800;font-size:13px;font-family:inherit';
+  document.body.appendChild(btn);
+  function go() {
+    var el = document.documentElement;
+    var fn = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    if (!fn) return;
+    try { var p = fn.call(el, { navigationUI: 'hide' }); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (!t) return;
+    var txt = (t.textContent || '').trim();
+    if (/ابدأ|العب|موجة/.test(txt) && !document.fullscreenElement) go();
+  }, true);
+  btn.onclick = function () { if (document.exitFullscreen) { try { document.exitFullscreen(); } catch (e) {} } };
+  document.addEventListener('fullscreenchange', function () {
+    btn.style.display = document.fullscreenElement ? 'block' : 'none';
+  });
+})();
+</script>
 </body>
 </html>
