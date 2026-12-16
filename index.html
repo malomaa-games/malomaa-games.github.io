@@ -1,1 +1,193 @@
-<!doctype html><meta charset="utf-8"><title>الألعاب</title><script>location.replace("/index%20%282%29.html")</script>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f4ef">
+<title>ألعاب معلومة</title>
+<style>
+  .stage .bar .sw{overflow-x:auto;flex-wrap:nowrap}
+  :root{--ink:#221436;--ink2:#5a4a72;--paper:#f7f4ef;--card:#fff;--line:#e4dbf3;--purple:#4c1d95;--deep:#2b1055;--gold:#ffd23f;--gold2:#e8b100}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font-family:Tahoma,"Noto Sans Arabic",system-ui,sans-serif}
+  body{display:flex;flex-direction:column;min-height:100svh}
+  .head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--deep);color:#fff;position:sticky;top:0;z-index:20}
+  .brand{font-weight:800;font-size:16px;flex:1}
+  .acct{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:#ffd23f}
+  .acct button{font:inherit;font-size:13px;font-weight:800;padding:8px 11px;border-radius:999px;border:0;background:#ffd23f;color:#2b1055;cursor:pointer}
+  .tabs{display:flex;gap:6px;padding:10px 12px 0;background:var(--deep);position:sticky;top:52px;z-index:19}
+  .tabs button{flex:1;font:inherit;font-size:14px;font-weight:800;padding:11px 6px;border:0;border-radius:12px 12px 0 0;background:rgba(255,255,255,.12);color:#e8dffa;cursor:pointer}
+  .tabs button.on{background:var(--paper);color:var(--purple)}
+  main{flex:1;padding:14px 12px 28px;max-width:760px;width:100%;margin:0 auto}
+  section{display:none}
+  section.on{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+  .game-row{display:flex;align-items:center;gap:12px}
+  .game-row .ic{font-size:30px}
+  .game-row h3{margin:0 0 4px;font-size:16px}
+  .game-row p{margin:0;color:var(--ink2);font-size:13px;line-height:1.6}
+  .game-row button{font:inherit;font-weight:800;font-size:14px;padding:11px 14px;border-radius:12px;border:0;background:var(--gold);color:var(--deep);box-shadow:0 2px 0 var(--gold2);cursor:pointer;white-space:nowrap}
+  .stage{position:fixed;inset:0;background:var(--paper);z-index:40;display:none;flex-direction:column}
+  .stage.on{display:flex}
+  .stage .bar{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--deep);color:#fff}
+  .stage .bar button{font:inherit;font-size:14px;font-weight:800;padding:8px 12px;border-radius:10px;border:0;background:rgba(255,255,255,.15);color:#fff;cursor:pointer}
+  .stage .bar .sw{display:flex;gap:6px;margin-inline-start:auto}
+  .stage .bar .sw button.on{background:var(--gold);color:var(--deep)}
+  .stage iframe{flex:1;width:100%;border:0;background:var(--paper)}
+  .note{color:var(--ink2);font-size:12px;text-align:center;margin:8px 0}
+
+  /* ---- embedded shop + world ---- */
+  #shop-app .card,#world-app .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+  #shop-app .note,#world-app .note{font-size:12px;color:var(--ink2);text-align:center;margin:6px 0 10px}
+  #shop-app .item,#world-app .item{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;margin-bottom:7px;background:#fff}
+  #shop-app .item .ic,#world-app .item .ic{font-size:18px;width:22px;text-align:center}
+  #shop-app .item .nm,#world-app .item .nm{flex:1;font-weight:800;font-size:13px}
+  #shop-app .item .pr,#world-app .item .pr{font-size:11px;color:var(--ink2);font-weight:700}
+  #shop-app .item button,#world-app .item button{font:inherit;font-size:12px;font-weight:800;padding:7px 10px;border-radius:9px;border:0;background:var(--purple);color:#fff;cursor:pointer}
+  #shop-app .item button.alt{background:var(--gold);color:var(--deep)}
+  #shop-app .item button:disabled{background:#e9e2f5;color:#8b7aa8}
+  #shop-app .btn,#world-app .btn{display:block;width:100%;font:inherit;font-size:15px;font-weight:800;padding:12px;border-radius:12px;border:0;background:var(--gold);color:var(--deep);box-shadow:0 2px 0 var(--gold2);cursor:pointer;margin-bottom:8px}
+  #shop-app .btn.ghost{background:#fff;color:var(--purple);border:1.5px solid var(--line);box-shadow:none}
+  #shop-app .err,#world-app .err{color:#b3263c;font-size:12px;font-weight:700;margin:6px 0}
+  #shop-app input.txt,#world-app input.txt{width:100%;font:inherit;font-size:15px;padding:11px;border-radius:11px;border:1.5px solid var(--line);margin:6px 0}
+  #shop-app h3,#world-app h3{font-size:15px;margin:14px 0 6px}
+  #world-app .char{font-size:48px;text-align:center;line-height:1;margin:4px 0 6px}
+  #world-app .lvl{text-align:center;font-weight:800;font-size:14px}
+  #world-app .bar{height:9px;background:#f2ecfb;border-radius:999px;overflow:hidden;margin:8px 0 4px}
+  #world-app .bar span{display:block;height:100%;background:linear-gradient(90deg,#c8901a,#e8b100)}
+  #world-app .tiny{font-size:11px;color:var(--ink2);text-align:center}
+  #world-app .chips{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:10px}
+  #world-app .chips button{font-size:22px;padding:6px 0;border-radius:11px;border:1.5px solid var(--line);background:#fff;cursor:pointer}
+  #world-app .chips button.on{border-color:var(--gold);box-shadow:0 0 0 2px #c8901a33}
+  #world-app .house{font-size:40px;text-align:center}
+  #world-app .stage{text-align:center;font-weight:800;margin:4px 0 10px;font-size:14px}
+  #world-app button.act{font:inherit;font-size:14px;font-weight:800;padding:11px;border-radius:11px;border:0;background:#c8901a;color:#fff;cursor:pointer;width:100%}
+  #world-app button.act:disabled{background:#d8cbb3;color:#8b7a63}
+  #world-app .decor{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+  #world-app .decor .item{font-size:12px;margin:0}
+  #world-app .decor .item.owned{opacity:.7}
+  #world-app .decor .item button.ghost{background:#fff;color:#6b5c4d;border:1px solid var(--line)}
+  #world-app .plots{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+  #world-app .plot{background:#fff;border:1px solid var(--line);border-radius:13px;padding:9px;min-height:110px;display:flex;flex-direction:column;gap:5px;align-items:center;justify-content:center;text-align:center}
+  #world-app .plot .em{font-size:26px}
+  #world-app .plot .t{font-size:12px;font-weight:800}
+  #world-app .plot .s{font-size:11px;color:var(--ink2)}
+  #world-app .plot button{font:inherit;font-size:11px;font-weight:800;padding:6px 8px;border-radius:8px;border:0;background:#c8901a;color:#fff;cursor:pointer}
+  #world-app .plot button.ghost{background:#fff;color:#6b5c4d;border:1px solid var(--line)}
+  #world-app .plot button:disabled{opacity:.45}
+
+</style>
+</head>
+<body>
+<header class="head">
+  <div class="brand">ألعاب معلومة</div>
+  <div class="acct"><span id="acctName">…</span><span id="acctCoins"></span><button id="acctBtn" type="button">حسابي</button></div>
+</header>
+<nav class="tabs">
+  <button type="button" data-tab="games" class="on">الألعاب</button>
+  <button type="button" data-tab="shop">المتجر</button>
+  <button type="button" data-tab="home">بيتي</button>
+  <button type="button" data-tab="cash">اكسب فلوس</button>
+  <button type="button" data-tab="board">الليدربورد</button>
+</nav>
+<main>
+  <section id="tab-games" class="on">
+    <div class="card game-row">
+      <div class="ic">❓</div>
+      <div style="flex:1"><h3>معلومة على الماشي</h3><p>٥١ سؤال، جولة ١٠ أسئلة و٢٠ ثانية للسؤال.</p></div>
+      <button type="button" data-play="trivia">العب</button>
+    </div>
+    <div class="card game-row">
+      <div class="ic">♜</div>
+      <div style="flex:1"><h3>حصن المعبد</h3><p>دافع عن الحصن ورا الأسوار ضد الموجات.</p></div>
+      <button type="button" data-play="tower">العب</button>
+    </div>
+    <div class="card game-row">
+      <div class="ic"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><path d="M14 6h12l4 5v8l-3 4 2 3v8h-6v-6h-6v6H9v-9l3-3-2-4V11z" fill="#7fa03a" stroke="#22320f" stroke-width="2.4" stroke-linejoin="round"/><circle cx="16" cy="16" r="3.1" fill="#c62828"/><circle cx="24" cy="16" r="3.1" fill="#c62828"/><circle cx="16" cy="16" r="1.2" fill="#ff5252"/><circle cx="24" cy="16" r="1.2" fill="#ff5252"/><path d="M15 25h10l-1 4h-8z" fill="#3b0d0d" stroke="#22320f" stroke-width="1.8"/><path d="M16 25v4M19 25v4M22 25v4" stroke="#e8e3d0" stroke-width="1.6"/><path d="M12 9l4 3M28 9l-4 3" stroke="#22320f" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <div style="flex:1"><h3>زومبي</h3><p>شوتر منظور أول: انزل المبنى المظلم، جهّز سلاحك من الترسانة، واقاوم الموجات.</p></div>
+      <button type="button" data-play="zombie">العب</button>
+    </div>
+    <div class="card game-row">
+      <div class="ic">🏃</div>
+      <div style="flex:1"><h3>جري المعبد</h3><p>اجري في المعبد واقفز فوق العقبات، المسافة هي نقطك.</p></div>
+      <button type="button" data-play="runner">العب</button>
+    </div>
+    <div class="card game-row">
+      <div class="ic">🧩</div>
+      <div style="flex:1"><h3>بازل المعبد</h3><p>طابق الصور المتشابهة قبل ما الوقت يخلص.</p></div>
+      <button type="button" data-play="puzzle">العب</button>
+    </div>
+    <div class="card game-row">
+      <div class="ic">🔤</div>
+      <div style="flex:1"><h3>كلمات المعبد</h3><p>كوّن كلمات عربية من الحروف قبل الوقت.</p></div>
+      <button type="button" data-play="words">العب</button>
+    </div>
+    <p class="note">النقط بتتجمّع في نفس المحفظة من كل الألعاب، وبتتصرف في المتجر وفي بيتك.</p>
+  </section>
+  <section id="tab-shop"><div id="shop-app"></div></section>
+  <section id="tab-home"><div id="world-app"></div></section>
+  <section id="tab-cash"><div id="cash-app"></div></section>
+  <section id="tab-board"><div class="card"><p class="note">الليدربورد بيتفتح من هنا.</p><button id="openBoard" type="button" style="font:inherit;font-weight:800;padding:12px;border-radius:12px;border:0;background:#ffd23f;color:#2b1055;width:100%;cursor:pointer">افتح الليدربورد</button></div></section>
+</main>
+
+<div class="stage" id="stage">
+  <div class="bar">
+    <button type="button" id="backBtn">→ رجوع</button>
+    <div class="sw">
+      <button type="button" data-sw="trivia" id="swTrivia">أسئلة</button>
+      <button type="button" data-sw="tower" id="swTower">دفاع</button>
+      <button type="button" data-sw="zombie" id="swZombie">زومبي</button>
+      <button type="button" data-sw="runner" id="swRunner">جري</button>
+      <button type="button" data-sw="puzzle" id="swPuzzle">بازل</button>
+      <button type="button" data-sw="words" id="swWords">كلمات</button>
+    </div>
+  </div>
+  <iframe id="frame" title="لعبة" allow="autoplay"></iframe>
+</div>
+
+<script type="module" src="lb.js?v=30"></script>
+<script type="module" src="world.js?v=24"></script>
+<script type="module">
+  const tabs = document.querySelectorAll('.tabs button');
+  const sections = { games: document.getElementById('tab-games'), shop: document.getElementById('tab-shop'), home: document.getElementById('tab-home'), cash: document.getElementById('tab-cash'), board: document.getElementById('tab-board') };
+  function showTab(id) {
+    tabs.forEach(b => b.classList.toggle('on', b.dataset.tab === id));
+    Object.keys(sections).forEach(k => sections[k].classList.toggle('on', k === id));
+    if (id === 'shop' && window.Malomaa && window.Malomaa.renderShopInto) window.Malomaa.renderShopInto(document.getElementById('shop-app'));
+    if (id === 'cash' && window.Malomaa && window.Malomaa.renderCashInto) window.Malomaa.renderCashInto(document.getElementById('cash-app'));
+    if (id === 'board' && window.Malomaa) window.Malomaa.open('board');
+    refreshAccount();
+  }
+  tabs.forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  document.getElementById('openBoard').onclick = () => window.Malomaa.open('board');
+  document.getElementById('acctBtn').onclick = () => window.Malomaa.open('me');
+
+  const stage = document.getElementById('stage'), frame = document.getElementById('frame');
+  function play(game) {
+    frame.src = '/' + game + '.html?v=32';
+    stage.classList.add('on');
+    document.getElementById('swTrivia').classList.toggle('on', game === 'trivia');
+    document.getElementById('swTower').classList.toggle('on', game === 'tower');
+    document.getElementById('swZombie').classList.toggle('on', game === 'zombie');
+    document.getElementById('swRunner').classList.toggle('on', game === 'runner');
+    document.getElementById('swPuzzle').classList.toggle('on', game === 'puzzle');
+    document.getElementById('swWords').classList.toggle('on', game === 'words');
+  }
+  document.querySelectorAll('[data-play]').forEach(b => b.onclick = () => play(b.dataset.play));
+  document.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => play(b.dataset.sw));
+  document.getElementById('backBtn').onclick = () => { stage.classList.remove('on'); frame.src = 'about:blank'; refreshAccount(); };
+
+  function refreshAccount() {
+    const p = window.Malomaa && window.Malomaa.profile();
+    const name = p ? p.nick : 'زائر';
+    document.getElementById('acctName').textContent = '👤 ' + name;
+    document.getElementById('acctCoins').textContent = p ? '🪙 ' + new Intl.NumberFormat('ar-EG').format(p.coins || 0) : '';
+  }
+  window.addEventListener('mm:ready', refreshAccount);
+  window.addEventListener('mm:ready', () => { const c = document.getElementById('tab-cash'); if (c && c.classList.contains('on') && window.Malomaa.renderCashInto) window.Malomaa.renderCashInto(document.getElementById('cash-app')); });
+  setInterval(refreshAccount, 8000);
+  refreshAccount();
+</script>
+<script data-goatcounter="https://malomaa-games.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
