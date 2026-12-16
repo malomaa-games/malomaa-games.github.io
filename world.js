@@ -111,11 +111,11 @@ const SCENE_CSS = `
 .room .d.lamp:before{content:"";position:absolute;left:50%;top:-14px;width:1px;height:14px;background:#8a7a5e}
 .room .d.clock{right:5%;top:12%;font-size:17px}
 .room .d.painting{left:34%;top:10%;font-size:18px}
-.room .d.rug{left:32%;bottom:7%;font-size:26px}
-.room .d.chair{right:16%;bottom:9%;font-size:20px}
-.room .d.table{right:30%;bottom:13%;font-size:19px}
-.room .d.bed{left:12%;bottom:8%;font-size:22px}
-.room .d.plant{left:5%;bottom:10%;font-size:18px}
+.room .d.rug{left:34%;bottom:10%;font-size:28px}
+.room .d.chair{right:13%;bottom:16%;font-size:21px}
+.room .d.table{right:26%;bottom:26%;font-size:20px}
+.room .d.bed{left:9%;bottom:14%;font-size:24px}
+.room .d.plant{left:4%;bottom:22%;font-size:19px}
 .room .tag{position:absolute;top:8px;left:9px;background:#2b1055cc;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;z-index:5}
 @media (max-width:420px){.room{aspect-ratio:16/12}.room .hero{font-size:34px}.room .d.rug{font-size:22px}}
 `;
@@ -148,16 +148,16 @@ function roomHTML() {
   const ch = W.chars.find(c => c.id === world.char) || W.chars[0];
   const outfit = W.outfits.find(o => o.id === (world.outfit || 'plain')) || W.outfits[0];
   const owned = id => !!(world.decor && world.decor[id]);
-  const inside = ['clock', 'painting', 'lamp', 'mat', 'table', 'chair', 'bed', 'plant']
-    .filter(owned)
-    .map(id => {
-      const d = W.decor.find(x => x.id === id) || { emoji: '', ar: '' };
-      const cls = id === 'mat' ? 'rug' : id;
-      return `<span class="d ${cls}" title="${esc(d.ar)}">${d.emoji}</span>`;
-    }).join('');
+  const item = id => {
+    const d = W.decor.find(x => x.id === id) || { emoji: '', ar: '' };
+    const cls = id === 'mat' ? 'rug' : id;
+    return `<span class="d ${cls}" title="${esc(d.ar)}">${d.emoji}</span>`;
+  };
+  const wallDecor = ['lamp', 'clock', 'painting'].filter(owned).map(item).join('');
+  const floorDecor = ['mat', 'table', 'chair', 'bed', 'plant'].filter(owned).map(item).join('');
   return `<div class="room s${world.house || 0}">
-    <div class="wall"><div class="win"></div><div class="door"></div>${inside}</div>
-    <div class="floor"></div>
+    <div class="wall"><div class="win"></div><div class="door"></div>${wallDecor}</div>
+    <div class="floor">${floorDecor}</div>
     <div class="glow"></div>
     <div class="tag">${esc(house.ar)}</div>
     <div class="hero">${ch.emoji}<span class="fit">${outfit.emoji}</span></div>
