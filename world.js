@@ -86,14 +86,14 @@ async function save(paths, xpAdd) {
 
 /* ---------- visual scene ---------- */
 const SCENE_CSS = `
-.scene{position:relative;width:100%;aspect-ratio:16/11;border-radius:18px;overflow:hidden;background:linear-gradient(#bfe3ff,#e8f6ff 55%,#dff0d8 55%,#cfe8c2);margin-bottom:12px}
+.scene{position:relative;width:100%;aspect-ratio:16/10;border-radius:18px;overflow:hidden;background:linear-gradient(#bfe3ff,#e8f6ff 55%,#dff0d8 55%,#cfe8c2);margin-bottom:12px}
 .scene .sun{position:absolute;top:6%;left:8%;width:12%;aspect-ratio:1;border-radius:50%;background:#ffd23f;box-shadow:0 0 18px #ffd23f88}
-.scene .house{position:absolute;left:50%;transform:translateX(-50%);bottom:26%;width:58%}
-.scene .roof{width:100%;height:0;padding-bottom:34%;background:#7c3aed;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.scene .house{position:absolute;left:50%;transform:translateX(-50%);bottom:24%;width:52%}
+.scene .roof{width:114%;margin-left:-7%;height:0;padding-bottom:32%;background:#7c3aed;clip-path:polygon(50% 0,100% 100%,0 100%)}
 .scene .walls{position:relative;width:86%;margin:0 auto;height:86px;background:#fff7ec;border:2px solid #d9c7ad;border-top:0;border-radius:0 0 10px 10px;display:flex;align-items:flex-end;justify-content:center}
 .scene .window{position:absolute;top:12px;right:12%;width:22px;height:20px;background:#bfe3ff;border:2px solid #d9c7ad;border-radius:3px}
-.scene .door{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:26px;height:38px;background:#c8901a;border-radius:5px 5px 0 0}
-.scene .hero{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);font-size:30px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.15))}
+.scene .door{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:26px;height:40px;background:#c8901a;border-radius:5px 5px 0 0;z-index:1;opacity:.85}
+.scene .hero{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);font-size:34px;z-index:3;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.15))}
 .scene .hero .fit{font-size:16px;vertical-align:top}
 .scene .d{position:absolute;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.12))}
 .scene .d.rug{left:12%;bottom:3px;font-size:20px}
@@ -105,8 +105,8 @@ const SCENE_CSS = `
 .scene .out{position:absolute;line-height:1}
 .scene .out.pool{left:4%;bottom:4%;font-size:22px}
 .scene .out.fountain{right:4%;bottom:4%;font-size:22px}
-.scene .yard{position:absolute;left:0;right:0;bottom:0;height:26%;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px 6px}
-.scene .yard .p{position:relative;display:flex;align-items:center;justify-content:center;background:#a9744f;border-radius:6px;font-size:20px;box-shadow:inset 0 -2px 0 #8a5c3d}
+.scene .yard{position:absolute;left:0;right:0;bottom:0;height:22%;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px 6px}
+.scene .yard .p{position:relative;display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(180deg,#a9744f,#a9744f 6px,#9d6a46 6px,#9d6a46 12px);border-radius:8px;font-size:20px;box-shadow:inset 0 -3px 0 #7f5334}
 .scene .yard .p.g1{font-size:16px}
 .scene .yard .p.g2{font-size:20px}
 .scene .yard .p.ready{background:#8fbf6a;animation:pulse 1.6s ease-in-out infinite}
