@@ -58,6 +58,7 @@ const T = {
   ar: {
     bar: 'الليدربورد', signin: 'سجّل بجوجل', thisWeek: 'الأسبوع', lastWeek: 'الأسبوع اللي فات',
     empty: 'مفيش نتايج لسه — كن أول واحد', points: 'نقطة', price: 'السعر', buy: 'اشتري',
+    yourPlace: 'مكانك', notPlayed: 'لسه ما لعبتش اللعبة دي الأسبوع ده',
     owned: 'معاك', equip: 'فعّل', equipped: 'مفعّل', notEnough: 'نقطك مش كفاية',
     signinFirst: 'سجّل بجوجل الأول', pickName: 'اختار اسمك على الليدربورد',
     pickNameHint: 'ده اللي هيظهر للناس — من ٢ لـ ١٦ حرف', save: 'احفظ',
@@ -71,6 +72,7 @@ const T = {
   en: {
     bar: 'Leaderboard', signin: 'Sign in with Google', thisWeek: 'This week', lastWeek: 'Last week',
     empty: 'No scores yet — be the first', points: 'pts', price: 'Price', buy: 'Buy',
+    yourPlace: 'Your place', notPlayed: 'Not played this week yet',
     owned: 'owned', equip: 'Equip', equipped: 'Equipped', notEnough: 'Not enough coins',
     signinFirst: 'Sign in with Google first', pickName: 'Pick your leaderboard name',
     pickNameHint: 'This is what everyone sees — 2 to 16 characters', save: 'Save',
@@ -86,9 +88,10 @@ const T = {
 const lang = () => (document.documentElement.lang === 'en' ? 'en' : 'ar');
 const t = k => (T[lang()] && T[lang()][k]) || T.ar[k];
 const L = o => (o && (o[lang()] || o.ar)) || '';
-const GAME_NAME = { trivia: { ar: 'معلومة على الماشي', en: 'Trivia' }, tower: { ar: 'حصن المعبد', en: 'Temple fort' } };
+const GAME_NAME = { trivia: { ar: 'معلومة على الماشي', en: 'Trivia' }, tower: { ar: 'حصن المعبد', en: 'Temple fort' }, zombie: { ar: 'زومبي', en: 'Zombie' } };
+const GAMES = ['trivia', 'tower', 'zombie'];
 const WORLD_CHARS = [{id:'farmer',emoji:'🧑‍🌾'},{id:'wizard',emoji:'🧙'},{id:'archer',emoji:'🏹'},{id:'camel',emoji:'🐪'},{id:'eagle',emoji:'🦅'},{id:'cat',emoji:'🐈'}];
-const PAGE_GAME = /tower/i.test(location.pathname) ? 'tower' : 'trivia';
+const PAGE_GAME = /tower/i.test(location.pathname) ? 'tower' : (/zombie/i.test(location.pathname) ? 'zombie' : 'trivia');
 
 /* ---------- seasons (Cairo time) ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -123,7 +126,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 
 /* ---------- state ---------- */
 let app, auth, db, user = null, profile = null;
-const state = { tab: 'board', game: PAGE_GAME, season: seasonOf(), rows: [], unsub: null, err: '', busy: false, nick: '' };
+const state = { tab: 'board', game: PAGE_GAME, season: seasonOf(), rows: [], all: [], me: null, unsub: null, err: '', busy: false, nick: '' };
 
 /* ---------- shadow UI ---------- */
 const host = document.createElement('div');
@@ -160,6 +163,12 @@ root.innerHTML = `
 .sub{font-size:12px;color:#8b7aa8;margin-top:2px}
 .val{font-weight:900;color:#4c1d95;font-size:14px;white-space:nowrap}
 .badge{display:inline-block;font-size:11px;font-weight:800;color:#2b1055;background:#ffe9a3;border-radius:999px;padding:2px 7px;margin-inline-start:5px}
+.emptybox{text-align:center;padding:26px 10px 18px}.emptybox .big{font-size:44px;line-height:1}
+.emptybox p{margin:8px 0 0;font-size:15px;font-weight:800;color:#4c1d95}
+.mycard{display:flex;align-items:center;gap:10px;margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:linear-gradient(160deg,#2b1055,#4c1d95);color:#fff}
+.mycard .t{font-size:12px;font-weight:800;opacity:.8}
+.mycard b{font-size:20px;color:#ffd23f}
+.mycard .s{margin-inline-start:auto;font-size:12px;font-weight:800;color:#ffe9a3;text-align:end}
 .podium{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:end;margin:6px 0 12px}
 .pod{border-radius:14px;padding:10px 6px;text-align:center;background:#f6f2fc;border:1px solid #e7ddf8}
 .pod.p1{background:linear-gradient(160deg,#fff3cf,#ffe08a);border-color:#e8b100;padding-top:16px}
@@ -260,7 +269,7 @@ function openPanel(tab) {
   if (tab) state.tab = tab;
   headTitle.textContent = '🏆 ' + t('bar');
   veil.classList.add('on');
-  paintTabs(); paintBody();
+  paintTabs(); if (state.tab === 'board') subscribe(); paintBody();
 }
 function closePanel() { veil.classList.remove('on'); }
 function paintBody() {
@@ -275,18 +284,38 @@ function paintBody() {
 /* ---------- leaderboard ---------- */
 function subscribe() {
   if (state.unsub) { state.unsub(); state.unsub = null; }
+  state.me = null; state.all = []; state.rows = [];
   if (!db) return;
   const q = query(ref(db, 'scores/' + state.game + '/' + state.season), orderByChild('score'), limitToLast(50));
   state.unsub = onValue(q, snap => {
     const rows = [];
     snap.forEach(c => { const v = c.val() || {}; rows.push(Object.assign({ uid: c.key, game: state.game }, v)); });
     rows.sort((a, b) => (b.score || 0) - (a.score || 0) || (a.at || 0) - (b.at || 0));
-    state.rows = rows.slice(0, 30); state.err = '';
+    state.all = rows; state.rows = rows.slice(0, 30); state.err = '';
+    const mine = user ? rows.findIndex(r => r.uid === user.uid) : -1;
+    if (mine >= 0) state.me = { rank: mine + 1, row: rows[mine], out: false };
     if (state.tab === 'board') paintBody();
+    if (user && mine < 0) fetchMine();
   }, () => { state.err = t('offline'); if (state.tab === 'board') paintBody(); });
 }
+async function fetchMine() {
+  if (!user || !db) return;
+  try {
+    const snap = await get(ref(db, 'scores/' + state.game + '/' + state.season + '/' + user.uid));
+    if (!snap.exists()) state.me = { none: true };
+    else state.me = { row: Object.assign({ uid: user.uid, game: state.game }, snap.val()), out: true };
+  } catch (e) { state.me = { none: true }; }
+  if (state.tab === 'board') paintBody();
+}
 function scoreText(r) {
-  if (r.cleared !== undefined && r.cleared !== null) {
+  const g = r.game || state.game;
+  if (g === 'zombie') {
+    const w = (r.cleared === undefined || r.cleared === null) ? null : (r.cleared + 1);
+    return lang() === 'ar'
+      ? `${num(r.score)} نقطة` + (w ? ` · موجة ${num(w)}` : '')
+      : `${num(r.score)} pts` + (w ? ` · wave ${num(w)}` : '');
+  }
+  if (g === 'tower' && r.cleared !== undefined && r.cleared !== null) {
     return lang() === 'ar'
       ? `${num(r.cleared)} من ${num(r.waves || 8)} موجة · ${num(r.lives)} قلب`
       : `${num(r.cleared)}/${num(r.waves || 8)} waves · ${num(r.lives)} lives`;
@@ -302,7 +331,7 @@ function nameCell(r, uid) {
 function paintBoard() {
   const isLast = state.season !== seasonOf();
   let h = `<div class="chips">` +
-    ['trivia', 'tower'].map(g => `<button type="button" data-game="${g}" class="${state.game === g ? 'on' : ''}">${esc(L(GAME_NAME[g]))}</button>`).join('') +
+    GAMES.map(g => `<button type="button" data-game="${g}" class="${state.game === g ? 'on' : ''}">${esc(L(GAME_NAME[g]))}</button>`).join('') +
     `</div><div class="chips">` +
     `<button type="button" data-week="now" class="${!isLast ? 'on' : ''}">${esc(t('thisWeek'))}</button>` +
     `<button type="button" data-week="last" class="${isLast ? 'on' : ''}">${esc(t('lastWeek'))}</button>` +
@@ -313,8 +342,9 @@ function paintBoard() {
   if (!user) h += `<button class="btn gsi2" type="button">${esc(t('signin'))}</button><p class="note">${esc(t('retryHint'))}</p><p class="note">${esc(t('earnHint'))}</p>`;
 
   const rows = state.rows;
-  if (!rows.length) h += `<p class="note">${esc(t('empty'))}</p>`;
-  else {
+  if (!rows.length) {
+    h += `<div class="emptybox"><div class="big">🏆</div><p>${esc(t('empty'))}</p><p class="note">${esc(L(GAME_NAME[state.game]))} · ${esc(rangeLabel(state.season))}</p></div>`;
+  } else {
     const top = rows.slice(0, 3);
     const order = [1, 0, 2];
     h += `<div class="podium">` + order.map(i => {
@@ -323,12 +353,17 @@ function paintBoard() {
         <div class="n"${r.color ? ` style="color:${esc(r.color)}"` : ''}>${esc(r.nick || '—')}</div>
         <div class="v">${esc(scoreText(r))}</div></div>`;
     }).join('') + `</div>`;
-    h += rows.map((r, i) => `<div class="row${user && r.uid === user.uid ? ' me' : ''}"${r.frame ? ` style="border-color:${esc(r.frame)};box-shadow:0 0 0 2px ${esc(r.frame)}33"` : ''}>
-      <div class="rk">${['🥇', '🥈', '🥉'][i] || num(i + 1)}</div>
+    const rest = rows.slice(3);
+    if (rest.length) h += rest.map((r, i) => `<div class="row${user && r.uid === user.uid ? ' me' : ''}"${r.frame ? ` style="border-color:${esc(r.frame)};box-shadow:0 0 0 2px ${esc(r.frame)}33"` : ''}>
+      <div class="rk">${num(i + 4)}</div>
       <div class="who2">${nameCell(r)}<div class="sub">${esc(fmtAt(r.at || Date.now()))}</div></div>
       <div class="val">${esc(scoreText(r))}</div></div>`).join('');
-    const mine = rows.findIndex(r => user && r.uid === user.uid);
-    if (mine >= 0) h += `<p class="note">${esc(t('rankNow'))}${num(mine + 1)} ${esc(t('inWeek'))}</p>`;
+  }
+  const me = state.me;
+  if (user && me && me.row) {
+    h += `<div class="mycard"><span class="t">${esc(t('yourPlace'))}</span><b>${me.out ? '—' : '#' + num(me.rank)}</b><span class="s">${esc(scoreText(me.row))}</span></div>`;
+  } else if (user && me && me.none) {
+    h += `<div class="mycard"><span class="t">${esc(t('yourPlace'))}</span><b>—</b><span class="s">${esc(t('notPlayed'))}</span></div>`;
   }
   bodyEl.innerHTML = h;
   bodyEl.querySelectorAll('[data-game]').forEach(b => { b.onclick = () => { state.game = b.dataset.game; subscribe(); paintBody(); }; });
@@ -665,7 +700,7 @@ function paintMe() {
   bodyEl.innerHTML = `<div class="row"><div class="rk">👤</div><div class="who2"><div class="nick"${profile.color ? ` style="color:${esc(profile.color)}"` : ''}>${esc(profile.nick)}${profile.title ? `<span class="badge">${esc(profile.title)}</span>` : ''}</div>
       <div class="sub">${esc(t('since'))} ${esc(fmtAt(profile.createdAt || Date.now()))}</div></div></div>
     <p class="note">${ART.coin} ${esc(t('coins'))}: <b>${num(profile ? profile.coins : 0)}</b></p>
-    <p class="note">${esc(t('best'))}: ${esc(L(GAME_NAME.trivia))} ${num(best.trivia || 0)} · ${esc(L(GAME_NAME.tower))} ${num(best.tower || 0)}</p>
+    <p class="note">${esc(t('best'))}: ${esc(L(GAME_NAME.trivia))} ${num(best.trivia || 0)} · ${esc(L(GAME_NAME.tower))} ${num(best.tower || 0)} · ${esc(L(GAME_NAME.zombie))} ${num(best.zombie || 0)}</p>
     ${invList ? `<h3 style="margin:12px 0 8px;font-size:15px">${esc(t('inv'))}</h3>${invList}` : ''}
     <h3 style="margin:14px 0 6px;font-size:15px">${esc(t('renameTitle'))}</h3>
     <p class="note" style="text-align:start">${esc(t('pickNameHint'))}</p>
