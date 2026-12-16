@@ -197,6 +197,46 @@ function seedSVG(id, size) {
   for (let i = 0; i < leaves; i++) l += `<path d="M0 -4 Q${-6 - i * 2} ${-10 - i * 2} ${-3 - i} ${-14 - i * 2} Q2 ${-11 - i * 2} 0 -5" fill="${tone}" stroke="#4a3527" stroke-width="1.2"/>`;
   return `<svg class="thumb" viewBox="-14 -18 28 30" xmlns="http://www.w3.org/2000/svg"><path d="M-9 4 L9 4 L6 12 L-6 12 Z" fill="#c8a06a" stroke="#4a3527" stroke-width="2"/>${l}<line x1="0" y1="4" x2="0" y2="-4" stroke="#4a3527" stroke-width="1.6"/></svg>`;
 }
+function baseSVG(room, c) {
+  const x = c.x, y = c.y, w = c.w, h = c.h;
+  const S = 'stroke="#4a3527" stroke-linejoin="round"';
+  if (room === 'bath') {
+    return `<rect x="${x + 6}" y="${y + h - 26}" width="${w - 12}" height="20" fill="#bfe3f7" ${S} stroke-width="1.6"/>
+      <line x1="${x + 6}" y1="${y + h - 16}" x2="${x + w - 6}" y2="${y + h - 16}" stroke="#8fc7e3" stroke-width="1.4"/>
+      <rect x="${x + w * 0.5 - 12}" y="${y + 22}" width="24" height="17" rx="3" fill="#e3f6ff" ${S} stroke-width="2"/>
+      <line x1="${x + w * 0.5 - 14}" y1="${y + 41}" x2="${x + w * 0.5 + 14}" y2="${y + 41}" stroke="#4a3527" stroke-width="2"/>
+      <rect x="${x + w - 20}" y="${y + 48}" width="9" height="20" rx="2" fill="#ff8a80" ${S} stroke-width="1.6"/>`;
+  }
+  if (room === 'kitchen') {
+    return `<rect x="${x + 6}" y="${y + h - 30}" width="${w - 12}" height="16" rx="2" fill="#d7ccc8" ${S} stroke-width="2"/>
+      <line x1="${x + 6}" y1="${y + h - 22}" x2="${x + w - 6}" y2="${y + h - 22}" stroke="#8d6e63" stroke-width="1.4"/>
+      <circle cx="${x + 22}" cy="${y + h - 34}" r="5" fill="#b0bec5" ${S} stroke-width="1.6"/>
+      <circle cx="${x + 36}" cy="${y + h - 34}" r="4" fill="#90a4ae" ${S} stroke-width="1.4"/>
+      <line x1="${x + 8}" y1="${y + 26}" x2="${x + w - 8}" y2="${y + 26}" stroke="#4a3527" stroke-width="2.4"/>
+      <rect x="${x + 14}" y="${y + 14}" width="7" height="12" rx="1.5" fill="#ffcc80" ${S} stroke-width="1.4"/>
+      <rect x="${x + 26}" y="${y + 16}" width="7" height="10" rx="1.5" fill="#a5d6a7" ${S} stroke-width="1.4"/>`;
+  }
+  if (room === 'laundry') {
+    return `<line x1="${x + 10}" y1="${y + 30}" x2="${x + w - 10}" y2="${y + 30}" stroke="#4a3527" stroke-width="2"/>
+      <line x1="${x + 10}" y1="${y + 18}" x2="${x + 10}" y2="${y + 34}" stroke="#4a3527" stroke-width="2"/>
+      <line x1="${x + w - 10}" y1="${y + 18}" x2="${x + w - 10}" y2="${y + 34}" stroke="#4a3527" stroke-width="2"/>
+      <path d="M${x + 20} ${y + 30} L${x + 20} ${y + 44} Q${x + 26} ${y + 50} ${x + 32} ${y + 44} L${x + 32} ${y + 30} Z" fill="#90caf9" ${S} stroke-width="1.6"/>
+      <path d="M${x + 40} ${y + 30} L${x + 40} ${y + 46} L${x + 54} ${y + 46} L${x + 54} ${y + 30} Z" fill="#ce93d8" ${S} stroke-width="1.6"/>
+      <path d="M${x + w * 0.5 - 14} ${y + h - 22} L${x + w * 0.5 + 14} ${y + h - 22} L${x + w * 0.5 + 10} ${y + h - 8} L${x + w * 0.5 - 10} ${y + h - 8} Z" fill="#c8a06a" ${S} stroke-width="2"/>`;
+  }
+  if (room === 'bed') {
+    return `<ellipse cx="${x + w * 0.55}" cy="${y + h - 22}" rx="${w * 0.28}" ry="12" fill="#f7c9c2" ${S} stroke-width="1.6"/>
+      <rect x="${x + 8}" y="${y + h - 46}" width="20" height="22" rx="2" fill="#d7a06a" ${S} stroke-width="2"/>
+      <line x1="${x + 8}" y1="${y + h - 34}" x2="${x + 28}" y2="${y + h - 34}" stroke="#4a3527" stroke-width="1.4"/>
+      <path d="M${x + 18} ${y + h - 46} L${x + 12} ${y + h - 56} L${x + 24} ${y + h - 56} Z" fill="#ffe082" ${S} stroke-width="1.4"/>`;
+  }
+  return `<rect x="${x + 10}" y="${y + 20}" width="26" height="22" rx="2" fill="#cfe9ff" ${S} stroke-width="2"/>
+    <line x1="${x + 23}" y1="${y + 20}" x2="${x + 23}" y2="${y + 42}" stroke="#4a3527" stroke-width="1.6"/>
+    <line x1="${x + 10}" y1="${y + 31}" x2="${x + 36}" y2="${y + 31}" stroke="#4a3527" stroke-width="1.6"/>
+    <line x1="${x + w - 8}" y1="${y + 24}" x2="${x + w - 34}" y2="${y + 24}" stroke="#4a3527" stroke-width="2.4"/>
+    <rect x="${x + w - 32}" y="${y + 12}" width="6" height="12" rx="1" fill="#ef9a9a" ${S} stroke-width="1.2"/>
+    <rect x="${x + w - 24}" y="${y + 14}" width="6" height="10" rx="1" fill="#81c784" ${S} stroke-width="1.2"/>`;
+}
 function houseSVG() {
   const stage = world.house || 0;
   const house = W.houses[stage] || W.houses[0];
@@ -230,17 +270,19 @@ function houseSVG() {
       if (c.id === 'stairs') {
         out += `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" fill="#efe3d0" stroke="#4a3527" stroke-width="4"/>`;
         out += `<path d="M${c.x + 12} ${c.y + c.h - 8} L${c.x + c.w - 12} ${c.y + c.h - 8} L${c.x + c.w - 12} ${c.y + 10} L${c.x + c.w - 34} ${c.y + 10} L${c.x + c.w - 34} ${c.y + 34} L${c.x + c.w - 56} ${c.y + 34} L${c.x + c.w - 56} ${c.y + 58} L${c.x + c.w - 78} ${c.y + 58} L${c.x + c.w - 78} ${c.y + 82} L${c.x + 12} ${c.y + 82} Z" fill="#c8a06a" stroke="#4a3527" stroke-width="2.5"/>`;
-        out += `<text x="${c.x + c.w / 2}" y="${c.y + c.h - 4}" font-size="9" font-weight="700" fill="#4a3527" text-anchor="middle">سلم</text>`;
+        out += `<text x="${c.x + c.w / 2}" y="${c.y + c.h - 4}" font-size="9" font-weight="700" fill="#4a3527" text-anchor="middle" direction="rtl">سلم</text>`;
         return;
       }
       const open = stage >= meta.stage;
       out += `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" fill="${open ? meta.color : '#ded7cc'}" stroke="#4a3527" stroke-width="4"/>`;
-      out += `<text x="${c.x + 7}" y="${c.y + 14}" font-size="9.5" font-weight="700" fill="#4a3527">${esc(meta.ar)}</text>`;
+      out += `<rect x="${c.x + c.w / 2 - 26}" y="${c.y + 5}" width="52" height="15" rx="7" fill="#ffffffcc" stroke="#4a3527" stroke-width="1"/>
+      <text x="${c.x + c.w / 2}" y="${c.y + 16}" font-size="9" font-weight="700" fill="#4a3527" text-anchor="middle" direction="rtl">${esc(meta.ar)}</text>`;
       if (!open) {
         out += `<g transform="translate(${c.x + c.w / 2},${c.y + c.h / 2 - 4})"><rect x="-7" y="-2" width="14" height="11" rx="2" fill="#b0a696" stroke="#4a3527" stroke-width="2"/><path d="M-4 -2 L-4 -6 Q0 -11 4 -6 L4 -2" fill="none" stroke="#4a3527" stroke-width="2"/></g>`;
-        out += `<text x="${c.x + c.w / 2}" y="${c.y + c.h / 2 + 22}" font-size="9" fill="#6d6152" text-anchor="middle">مرحلة ${num(meta.stage)}</text>`;
+        out += `<text x="${c.x + c.w / 2}" y="${c.y + c.h / 2 + 22}" font-size="9" fill="#6d6152" text-anchor="middle" direction="rtl">مرحلة ${num(meta.stage)}</text>`;
         return;
       }
+      out += baseSVG(c.id, c);
       W.decor.filter(d => d.room === c.id && world.decor && world.decor[d.id]).forEach(d => {
         const fx = c.x + c.w * d.x / 100, fy = c.y + c.h * d.y / 100;
         const sc = (d.size || 18) / 22;
@@ -252,7 +294,7 @@ function houseSVG() {
       }
     });
   });
-  out += `<text x="10" y="22" font-size="11" font-weight="800" fill="#2b1055">${esc(house.ar)}</text></svg>`;
+  out += `<text x="34" y="26" font-size="10" font-weight="800" fill="#2b1055" text-anchor="middle" direction="rtl">${esc(house.ar)}</text></svg>`;
   return out;
 }
 function yardSVG() {
