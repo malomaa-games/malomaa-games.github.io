@@ -152,7 +152,8 @@ function roomHTML() {
     .filter(owned)
     .map(id => {
       const d = W.decor.find(x => x.id === id) || { emoji: '', ar: '' };
-      return `<span class="d ${id}" title="${esc(d.ar)}">${d.emoji}</span>`;
+      const cls = id === 'mat' ? 'rug' : id;
+      return `<span class="d ${cls}" title="${esc(d.ar)}">${d.emoji}</span>`;
     }).join('');
   return `<div class="room s${world.house || 0}">
     <div class="wall"><div class="win"></div><div class="door"></div>${inside}</div>
