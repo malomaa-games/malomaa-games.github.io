@@ -421,7 +421,7 @@ function endGame(won) {
   try {
     if (window.Malomaa && window.Malomaa.submit && !window.__mmDone) {
       window.__mmDone = 1;
-      window.Malomaa.submit('tower', { cleared: won ? 8 : Math.round(cleared / NW * 8), waves: 8, lives: S.lives });
+      window.Malomaa.submit('tower', { cleared: cleared, waves: NW, lives: S.lives });
     }
   } catch (e) {}
   renderSheet(); renderHud();
@@ -650,6 +650,6 @@ window.__td = { S: function () { return S; }, build: build, startWave: startWave
   });
 })();
 </script>
-<script type="module" src="lb.js?v=26"></script>
+<script type="module" src="lb.js?v=27"></script>
 </body>
 </html>
