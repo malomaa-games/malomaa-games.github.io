@@ -1007,7 +1007,7 @@ function flushQueue(){
           return Store.put(clone(rec));
         }).catch(function(e){
           var tries=((rec.sync&&rec.sync.tries)||0)+1;
-          rec.sync={state:'pending',at:null,tries:tries,error:(e&&e.message)||'فشل'};
+          rec.sync={state:tries>=8?'failed':'pending',at:null,tries:tries,error:(e&&e.message)||'فشل'};
           return Store.put(clone(rec));
         });
       });
@@ -1021,12 +1021,14 @@ function flushQueue(){
 function syncLabel(r){
   var st=r.sync && r.sync.state;
   if(st==='sent') return 'وصل للمكتب ✓';
+  if(st==='failed') return 'الرفع وقف — اضغط ارفع';
   if(st==='pending') return (r.sync.tries?'لسه مرفوعش — هيحاول تاني':'مستني يترفع');
   return 'مش مرفوع';
 }
 function syncClass(r){
   var st=r.sync && r.sync.state;
   if(st==='sent') return 'sent';
+  if(st==='failed') return 'failed';
   if(st==='pending') return 'pending';
   return 'off';
 }
@@ -1051,6 +1053,9 @@ function renderSyncStatus(){
     if(s.office) html+='الكود متسجل: <b dir="ltr">'+esc(s.office.slice(0,6))+'…'+esc(s.office.slice(-4))+'</b>';
     else html+='<b>لسه مفيش كود مكتب</b> — الرفع التلقائي مقفول.';
     html+='<br>وصل للمكتب: '+arNum(sent)+' · مستني: '+arNum(pend)+' · مش داخل الرفع: '+arNum(off);
+    var lastErr=null;
+    items.forEach(function(r){ if(r.sync&&r.sync.error) lastErr=r.sync.error; });
+    if(lastErr) html+='<br>آخر رسالة من المحاولة: <b>'+esc(lastErr)+'</b>';
     if(!navigator.onLine) html+='<br>النت واقف دلوقتي — هيترفع أول ما يرجع.';
     el.innerHTML=html;
   });
