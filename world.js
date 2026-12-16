@@ -237,13 +237,39 @@ function baseSVG(room, c) {
     <rect x="${x + w - 32}" y="${y + 12}" width="6" height="12" rx="1" fill="#ef9a9a" ${S} stroke-width="1.2"/>
     <rect x="${x + w - 24}" y="${y + 14}" width="6" height="10" rx="1" fill="#81c784" ${S} stroke-width="1.2"/>`;
 }
+function poolThumbSVG() {
+  return `<svg class="thumb" viewBox="-16 -12 32 24" xmlns="http://www.w3.org/2000/svg"><rect x="-14" y="-8" width="28" height="16" rx="6" fill="#4fc3e8" stroke="#4a3527" stroke-width="2"/><line x1="-9" y1="-4" x2="-9" y2="4" stroke="#ffffffcc" stroke-width="1.8"/><ellipse cx="4" cy="0" rx="5" ry="1.6" fill="#ffffff88"/></svg>`;
+}
+function poolSVG(cx, cy, w, h, tier) {
+  const x = cx - w / 2, y = cy - h / 2;
+  let steps = '';
+  for (let i = 0; i < 3; i++) steps += `<line x1="${x + 8 + i * 7}" y1="${y + h - 5}" x2="${x + 8 + i * 7}" y2="${y + h - 5 - (3 - i) * 3}" stroke="#ffffffcc" stroke-width="2"/>`;
+  const spark = `<ellipse cx="${x + w * 0.66}" cy="${y + h * 0.4}" rx="${w * 0.16}" ry="1.8" fill="#ffffff88"/><ellipse cx="${x + w * 0.36}" cy="${y + h * 0.66}" rx="${w * 0.1}" ry="1.4" fill="#ffffff66"/>`;
+  const ladder = `<line x1="${x + w - 10}" y1="${y + 3}" x2="${x + w - 10}" y2="${y + h - 3}" stroke="#e0e0e0" stroke-width="2"/><line x1="${x + w - 6}" y1="${y + 3}" x2="${x + w - 6}" y2="${y + h - 3}" stroke="#e0e0e0" stroke-width="2"/>`;
+  const ring = tier >= 2 ? `<ellipse cx="${cx}" cy="${cy}" rx="${w / 2 + 6}" ry="${h / 2 + 5}" fill="none" stroke="#f0d9a8" stroke-width="3"/>` : '';
+  return `${ring}<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2.4}" fill="url(#mmWater)" stroke="#4a3527" stroke-width="2.6"/>
+    <rect x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}" rx="${h / 2.6}" fill="none" stroke="#ffffffaa" stroke-width="1.4"/>
+    ${steps}${ladder}${spark}`;
+}
+function yardBandSVG(stage, y0, h) {
+  const tier = Math.max(0, stage - 2) + ((world.pool || 0));
+  const t = Math.min(3, tier);
+  const pw = 62 + t * 20, ph = 22 + t * 7;
+  const palm = (px, sc) => `<g transform="translate(${px},${y0 + h - 10}) scale(${sc})"><line x1="0" y1="0" x2="0" y2="-22" stroke="#8d6e63" stroke-width="3.4" stroke-linecap="round"/><path d="M0 -22 Q-12 -28 -16 -20 Q-8 -22 0 -19" fill="#66bb6a" stroke="#4a3527" stroke-width="1.4"/><path d="M0 -22 Q12 -28 16 -20 Q8 -22 0 -19" fill="#81c784" stroke="#4a3527" stroke-width="1.4"/><path d="M0 -24 Q-6 -32 -12 -30 Q-6 -26 0 -22" fill="#4caf50" stroke="#4a3527" stroke-width="1.4"/></g>`;
+  return `<rect x="4" y="${y0}" width="312" height="${h}" rx="6" fill="#d7eec0" stroke="#4a3527" stroke-width="4"/>
+    <path d="M4 ${y0 + h * 0.62} Q80 ${y0 + h * 0.5} 160 ${y0 + h * 0.64} T316 ${y0 + h * 0.58}" fill="none" stroke="#c2dda6" stroke-width="3"/>
+    ${palm(34, 0.9)}${palm(288, 0.8)}
+    ${poolSVG(160, y0 + h / 2 + 2, pw, ph, t)}
+    <text x="160" y="${y0 + 13}" font-size="8.5" font-weight="700" fill="#3f5b2a" text-anchor="middle" direction="rtl">الحوش والبسين</text>`;
+}
 function houseSVG() {
   const stage = world.house || 0;
   const house = W.houses[stage] || W.houses[0];
   const ch = world.char || 'farmer';
   const outfit = world.outfit || 'plain';
   const activeRoom = world.room && roomUnlocked(world.room, stage) ? world.room : 'living';
-  const VW = 320, VH = 300, TOP = 66, BOT = 286;
+  const yardH = stage >= 4 ? 84 : stage === 3 ? 70 : stage === 2 ? 58 : 0;
+  const VW = 320, TOP = 66, BOT = 286, VH = BOT + (yardH ? yardH + 8 : 14);
   const cellsOf = (ids, x, y, w, h) => ids.map((id, i) => {
     const cw = w / ids.length;
     return { id: id, x: x + i * cw, y: y, w: cw, h: h };
@@ -263,7 +289,9 @@ function houseSVG() {
     <line x1="56" y1="45" x2="94" y2="45" stroke="#4a3527" stroke-width="2"/>
     <rect x="226" y="30" width="38" height="30" rx="3" fill="#cfe9ff" stroke="#4a3527" stroke-width="3"/>
     <line x1="245" y1="30" x2="245" y2="60" stroke="#4a3527" stroke-width="2"/>
-    <line x1="226" y1="45" x2="264" y2="45" stroke="#4a3527" stroke-width="2"/>`;
+    <line x1="226" y1="45" x2="264" y2="45" stroke="#4a3527" stroke-width="2"/>
+    <defs><linearGradient id="mmWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fe9ff"/><stop offset="0.55" stop-color="#4fc3e8"/><stop offset="1" stop-color="#1a7fa8"/></linearGradient></defs>
+    ${yardH ? yardBandSVG(stage, BOT + 4, yardH) : ''}`;
   rows.forEach(row => {
     row.forEach(c => {
       const meta = W.rooms[c.id];
@@ -365,6 +393,8 @@ function render() {
   h += `<div class="card">
     <div class="stage">${esc(house.ar)}${nextHouse ? ' — المرحلة الجاية: ' + esc(nextHouse.ar) : ''}</div>
     ${nextHouse ? `<button class="act" type="button" data-house="${nextHouse.stage}" ${coins < nextHouse.cost ? 'disabled' : ''}>ترقية البيت · ${num(nextHouse.cost)} نقطة</button>` : '<button class="act" type="button" disabled>وصلت لأعلى مرحلة</button>'}
+    ${(world.house || 0) >= 2 ? `<div class="item${(world.pool || 0) >= 2 ? ' owned' : ''}"><span class="ic">${poolThumbSVG()}</span><b class="grow">تطوير البسين<span class="tiny"> · الحوش</span></b>
+      ${(world.pool || 0) >= 2 ? '<span class="tiny">معاك</span>' : `<button type="button" data-pool="1" ${coins < 600 ? 'disabled' : ''}>${num(600)}</button>`}</div>` : ''}
     <div class="decor">${W.decor.map(d => {
       const owned = !!(world.decor && world.decor[d.id]);
       const locked = (world.house || 0) < d.stage;
@@ -378,7 +408,7 @@ function render() {
   for (let i = 0; i < 4; i++) {
     const pl = world.plots['p' + i];
     if (!pl) {
-      farmRows += `<div class="item"><span class="ic">🟫</span><span class="nm">قطعة ${num(i + 1)} فاضية</span><span class="pr">${W.seeds.map(sd => `<button type="button" data-plant="${i}:${sd.id}" ${coins < sd.cost ? 'disabled' : ''}>${seedSVG(sd.id)} ${num(sd.cost)}</button>`).join(' ')}</span></div>`;
+      farmRows += `<div class="item"><span class="ic"><svg class="thumb" viewBox="-14 -14 28 28" xmlns="http://www.w3.org/2000/svg"><path d="M-11 0 L11 0 L8 9 L-8 9 Z" fill="#a9744f" stroke="#4a3527" stroke-width="2"/><line x1="-6" y1="4" x2="6" y2="4" stroke="#8a5c3d" stroke-width="1.6"/></svg></span><span class="nm">قطعة ${num(i + 1)} فاضية</span><span class="pr">${W.seeds.map(sd => `<button type="button" data-plant="${i}:${sd.id}" ${coins < sd.cost ? 'disabled' : ''}>${seedSVG(sd.id)} ${num(sd.cost)}</button>`).join(' ')}</span></div>`;
       continue;
     }
     const sd = W.seeds.find(x => x.id === pl.seed) || W.seeds[0];
@@ -397,6 +427,7 @@ function render() {
   app.querySelectorAll('[data-char]').forEach(b => { b.onclick = () => pickChar(b.dataset.char); });
   const hb = app.querySelector('[data-house]'); if (hb) hb.onclick = () => buyHouse(Number(hb.dataset.house));
   app.querySelectorAll('[data-decor]').forEach(b => { b.onclick = () => buyDecor(b.dataset.decor); });
+  app.querySelectorAll('[data-pool]').forEach(b => { b.onclick = () => buyPool(); });
   app.querySelectorAll('[data-outfit]').forEach(b => { b.onclick = () => buyOutfit(b.dataset.outfit); });
   app.querySelectorAll('[data-wear]').forEach(b => { b.onclick = () => wearOutfit(b.dataset.wear); });
   app.querySelectorAll('[data-plant]').forEach(b => {
@@ -438,6 +469,16 @@ async function buyDecor(id) {
     ['players/' + uid + '/world/decor/' + id]: true
   }, Math.round(d.cost * W.xpPerPoint));
   toast('اشتريت ' + d.ar);
+}
+
+async function buyPool() {
+  if (coins < 600 || (world.pool || 0) >= 2) return;
+  world.pool = Math.min(2, (world.pool || 0) + 1);
+  await save({
+    ['players/' + uid + '/coins']: coins - 600,
+    ['players/' + uid + '/world/pool']: world.pool
+  }, Math.round(600 * W.xpPerPoint));
+  toast('البسين اتطوّر');
 }
 
 async function buyOutfit(id) {
