@@ -1376,12 +1376,9 @@ class Sfx {
     if (!fn) return;
     try { var p = fn.call(el, { navigationUI: 'hide' }); if (p && p.catch) p.catch(function () {}); } catch (e) {}
   }
-  document.addEventListener('click', function (e) {
-    var t = e.target && e.target.closest ? e.target.closest('button') : null;
-    if (!t) return;
-    var txt = (t.textContent || '').trim();
-    if (/ابدأ|العب|موجة/.test(txt) && !document.fullscreenElement) go();
-  }, true);
+  function onceGo() { if (!document.fullscreenElement) go(); }
+  document.addEventListener('pointerdown', onceGo, { once: true, capture: true });
+  document.addEventListener('click', onceGo, { once: true, capture: true });
   btn.onclick = function () { if (document.exitFullscreen) { try { document.exitFullscreen(); } catch (e) {} } };
   document.addEventListener('fullscreenchange', function () {
     btn.style.display = document.fullscreenElement ? 'block' : 'none';
