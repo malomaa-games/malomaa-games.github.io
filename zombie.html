@@ -767,7 +767,7 @@
       var Spx = S1px / perp;
       var lineH = Math.min(H * 3.2, WALL_H * Spx);
       var shade = Math.max(0.25, 1 - perp / 12) * (side === 0 ? 1 : 0.78);
-      var c = Math.round(120 * shade), c2 = Math.round(150 * shade), c3 = Math.round(90 * shade);
+      var c = Math.round(134 * shade), c2 = Math.round(130 * shade), c3 = Math.round(124 * shade);
       ctx.fillStyle = 'rgb(' + c + ',' + c2 + ',' + c3 + ')';
       var wtop = horizon + EYE * Spx - lineH;
       ctx.fillRect(x + shakeX, wtop, step + 1, lineH);
@@ -775,14 +775,14 @@
       var wX = side === 0 ? (P.y + perp * dy) : (P.x + perp * dx);
       var frac = wX - Math.floor(wX);
       if (lineH > 14) {
-        if (frac * 4 - Math.floor(frac * 4) < 0.055) {
-          ctx.fillStyle = 'rgba(0,0,0,0.20)';
+        if (frac * 4 - Math.floor(frac * 4) < 0.075) {
+          ctx.fillStyle = 'rgba(0,0,0,0.34)';
           ctx.fillRect(x + shakeX, wtop, step + 1, lineH);
         }
         if (lineH > 46) {
-          ctx.fillStyle = 'rgba(0,0,0,0.16)';
-          ctx.fillRect(x + shakeX, wtop + lineH * 0.33, step + 1, Math.max(1, lineH * 0.012));
-          ctx.fillRect(x + shakeX, wtop + lineH * 0.66, step + 1, Math.max(1, lineH * 0.012));
+          ctx.fillStyle = 'rgba(0,0,0,0.26)';
+          ctx.fillRect(x + shakeX, wtop + lineH * 0.33, step + 1, Math.max(1, lineH * 0.016));
+          ctx.fillRect(x + shakeX, wtop + lineH * 0.66, step + 1, Math.max(1, lineH * 0.016));
           ctx.fillStyle = 'rgba(255,255,255,0.06)';
           ctx.fillRect(x + shakeX, wtop + lineH * 0.02, step + 1, Math.max(1, lineH * 0.02));
         }
