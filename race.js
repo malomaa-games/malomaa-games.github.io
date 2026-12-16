@@ -1125,7 +1125,8 @@ window.Kornish = {
   buy: buyCar, pick: pickCar, select: selectCar, refresh: paintGarage,
   boost: (on) => { if (G.state === 'play') G.boosting = !!on && G.nitro > 0.02; },
   state: () => ({ state: G.state, dist: Math.round(G.dist), speed: Math.round(G.speed * 3.6), nitro: +G.nitro.toFixed(2), passed: G.passed, ready: G.ready }),
-  setCar: (id) => { picked = id; playerCarId = id; }
+  setCar: (id) => { picked = id; playerCarId = id; },
+  traffic: () => traffic.map((t) => ({ s: Math.round(t.s), lane: t.lane }))
 };
 
 /* ---------- boot ---------- */
