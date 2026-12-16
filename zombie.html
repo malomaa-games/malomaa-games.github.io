@@ -575,15 +575,15 @@
     ctx.save();
     /* soft shadow cast by the weapon */
     ctx.save();
-    ctx.translate(W * 0.50 + bobX, H * 0.93 + bobY + rec * 22);
-    ctx.rotate(0.15); ctx.scale(0.86, 0.75);
-    ctx.beginPath(); ctx.ellipse(W * 0.02, -H * 0.10, W * 0.20, H * 0.24, 0.16, 0, 7);
-    ctx.fillStyle = 'rgba(0,0,0,0.34)'; ctx.fill();
+    ctx.translate(W * 0.50 + bobX, H * 0.88 + bobY + rec * 22);
+    ctx.rotate(0.15); ctx.scale(1.0, 0.92);
+    ctx.beginPath(); ctx.ellipse(W * 0.02, -H * 0.08, W * 0.16, H * 0.19, 0.16, 0, 7);
+    ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.fill();
     ctx.restore();
 
-    ctx.translate(W * 0.50 + bobX, H * 0.93 + bobY + rec * 22);
+    ctx.translate(W * 0.50 + bobX, H * 0.88 + bobY + rec * 22);
     ctx.rotate(0.15);
-    ctx.scale(0.86, 0.75);
+    ctx.scale(1.0, 0.92);
 
     var sw = W * 0.185;
     var STEEL = '#4a5561', DARK = '#232a31', WOOD = '#6b4a30';
@@ -625,7 +625,7 @@
     }
 
     if (id === 'pistol') {
-      var gl = H * 0.30;                      /* overall length on screen */
+      var gl = H * 0.34;                      /* overall length on screen */
       var slideH = gl * 0.42, slideY = -gl;
       /* grip, angled ~110 degrees from the barrel */
       ctx.save();
