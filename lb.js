@@ -50,6 +50,8 @@ const SHOP = [
   { id: 'theme_sunset', kind: 'theme', price: 350, ar: 'ثيم الغروب', en: 'Sunset theme' },
   { id: 'frame_gold',   kind: 'frame', price: 600, ar: 'إطار دهبي', en: 'Gold frame', value: '#c8901a' },
   { id: 'frame_neon',   kind: 'frame', price: 400, ar: 'إطار نيون', en: 'Neon frame', value: '#7c3aed' },
+  { id: 'frame_vip', kind: 'frame', price: 0, vipOnly: true, ar: 'إطار VIP', en: 'VIP frame', value: '#ffd23f' },
+  { id: 'title_vip', kind: 'title', price: 0, vipOnly: true, ar: 'تاج VIP', en: 'VIP crown' },
   { id: 'power_fifty', kind: 'power', price: 80, ar: 'شيل اختيارين غلط', en: 'Remove 2 wrong answers', game: 'trivia', icon: '✂️' },
   { id: 'power_time',  kind: 'power', price: 50, ar: 'وقت زيادة ١٠ ثواني', en: '+10 seconds', game: 'trivia', icon: '⏱️' }
 ];
@@ -385,12 +387,15 @@ function paintShop() {
     if (!items.length) return;
     h += items.map(i => {
       const has = !!owned[i.id] || inv[i.id] > 0;
+      const locked = !!i.vipOnly && !isVip();
       const equipped = profile && ((kind === 'title' && profile.title === L(i)) || (kind === 'color' && profile.color === i.value) || (kind === 'frame' && profile.frame === i.value) || (kind === 'theme' && profile.theme === i.id));
       let btn;
-      if (kind === 'power') btn = `<button type="button" data-buy="${i.id}" ${(pr.coins || 0) < i.price ? 'disabled' : ''}>${esc(t('buy'))} · ${num(i.price)}</button>`;
+      if (locked) btn = `<button type="button" disabled>👑 VIP</button>`;
+      else if (kind === 'power') btn = `<button type="button" data-buy="${i.id}" ${(pr.coins || 0) < i.price ? 'disabled' : ''}>${esc(t('buy'))} · ${num(i.price)}</button>`;
       else if (equipped) btn = `<button type="button" disabled>${esc(t('equipped'))}</button>`;
       else if (has) btn = `<button type="button" class="alt" data-equip="${i.id}">${esc(t('equip'))}</button>`;
-      else btn = `<button type="button" data-buy="${i.id}" ${(pr.coins || 0) < i.price ? 'disabled' : ''}>${esc(t('buy'))} · ${num(i.price)}</button>`;
+      else btn = i.vipOnly ? `<button type="button" data-buy="${i.id}">${esc(t('equip'))} · ${lang() === 'ar' ? 'مجاني' : 'free'}</button>`
+        : `<button type="button" data-buy="${i.id}" ${(pr.coins || 0) < i.price ? 'disabled' : ''}>${esc(t('buy'))} · ${num(i.price)}</button>`;
       const count = kind === 'power' && inv[i.id] ? ` ×${num(inv[i.id])}` : '';
       return `<div class="item"><div class="ic">${itemArt(i)}</div><div><div class="nm">${esc(L(i))}${count}</div>
         <div class="pr">${esc(t('price'))}: ${num(i.price)} ${esc(t('points'))}</div></div>${btn}</div>`;
@@ -420,6 +425,17 @@ const VIP = {
 const PAY = { number: '01133685791', wallet: { ar: 'اتصالات كاش', en: 'e& cash' } };
 
 const isVip = () => !!(profile && profile.vipUntil && profile.vipUntil > Date.now());
+/* anything beyond ~10 years is treated as permanent (the console sets 2100-01-01) */
+const isVipForever = () => !!(profile && profile.vipUntil && profile.vipUntil > Date.now() + 10 * 365 * 86400000);
+const VIP_PERKS = {
+  points: 2,            /* points multiplier */
+  towerSpeedMax: 4,     /* non-VIP tops out at 2x */
+  towerExtraLives: 2,   /* extra starting lives */
+  towerExtraMoney: 150, /* extra starting money */
+  zombieExtraHp: 25,    /* extra starting health */
+  zombieArmor: 0.75     /* damage taken multiplier */
+};
+const vipPerks = () => (isVip() ? VIP_PERKS : { points: 1, towerSpeedMax: 2, towerExtraLives: 0, towerExtraMoney: 0, zombieExtraHp: 0, zombieArmor: 1 });
 
 function adButtonHTML() {
   if (!ADS_ENABLED) return '';
@@ -458,10 +474,11 @@ function vipHTML() {
   const plans = VIP.plans.map(p => `<div class="item"><div class="ic">👑</div><div class="nm">${esc(L(p))}</div>
     <div class="pr">${num(p.price)} EGP · ${num(p.days)} ${lang() === 'ar' ? 'يوم' : 'days'}</div>
     <button type="button" data-plan="${p.id}">${lang() === 'ar' ? 'اطلب' : 'Order'}</button></div>`).join('');
-  return `<h3 style="margin:18px 0 8px;font-size:15px">👑 VIP ${vip ? (lang() === 'ar' ? '— مفعّل لحد ' + fmtAt(profile.vipUntil) : '— active until ' + fmtAt(profile.vipUntil)) : ''}</h3>
+  const forever = isVipForever();
+  return `<h3 style="margin:18px 0 8px;font-size:15px">👑 VIP ${vip ? (forever ? (lang() === 'ar' ? '— دائم' : '— lifetime') : (lang() === 'ar' ? '— مفعّل لحد ' + fmtAt(profile.vipUntil) : '— active until ' + fmtAt(profile.vipUntil))) : ''}</h3>
     <p class="note" style="text-align:start">${lang() === 'ar'
-      ? 'نقط مضاعفة + لقب VIP على الليدربورد. التحويل على ' + L(PAY.wallet) + ' على الرقم ' + PAY.number + '، وبعدها اكتب رقم العملية. الطلب بيتحول لمراجعة يدوية وبيتفعّل بعد التأكيد.'
-      : 'Double points + a VIP title on the leaderboard. Transfer via ' + L(PAY.wallet) + ' to ' + PAY.number + ', then enter the transaction ID. Requests are reviewed manually.'}</p>
+      ? 'مميزات VIP: نقط مضاعفة ×٢ · سرعة اللعبة في الحصن لحد ×٤ · ٢ قلب زيادة و١٥٠ نقطة بداية في الحصن · ٢٥ صحة زيادة وضرر أقل في الزومبي · إطار وتاج VIP. التحويل على ' + L(PAY.wallet) + ' على الرقم ' + PAY.number + '، وبعدها اكتب رقم العملية. الطلب بيتحول لمراجعة يدوية وبيتفعّل بعد التأكيد.'
+      : 'VIP perks: 2x points · tower speed up to 4x · +2 lives and +150 starting money in the tower · +25 health and less damage in zombie · VIP frame and crown. Transfer via ' + L(PAY.wallet) + ' to ' + PAY.number + ', then enter the transaction ID. Requests are reviewed manually.'}</p>
     ${plans}
     <input class="txt txn" placeholder="${lang() === 'ar' ? 'رقم العملية' : 'Transaction ID'}" aria-label="txn">
     ${state.err ? `<p class="err">${esc(state.err)}</p>` : ''}`;
@@ -871,17 +888,25 @@ async function equipItem(id) {
   if (it.kind === 'color') { ops['players/' + user.uid + '/color'] = it.value; profile.color = it.value; }
   if (it.kind === 'frame') { ops['players/' + user.uid + '/frame'] = it.value; profile.frame = it.value; }
   if (it.kind === 'theme') { ops['players/' + user.uid + '/theme'] = it.id; profile.theme = it.id; applyTheme(it.id); }
-  const season = seasonOf();
+  if (!Object.keys(ops).length) return;
+  /* the equip itself: this must land, so it is written on its own */
+  try { await update(ref(db), ops); }
+  catch (e) { toast(t('offline')); return; }
+  paintBody();
+  /* leaderboard rows only accept a write when this week's row already exists, so this
+     mirror is best-effort and never blocks the equip */
   if (profile.nick) {
-    ops['scores/trivia/' + season + '/' + user.uid + '/title'] = profile.title || null;
-    ops['scores/tower/' + season + '/' + user.uid + '/title'] = profile.title || null;
-    ops['scores/trivia/' + season + '/' + user.uid + '/color'] = profile.color || null;
-    ops['scores/tower/' + season + '/' + user.uid + '/color'] = profile.color || null;
-    ops['scores/trivia/' + season + '/' + user.uid + '/frame'] = profile.frame || null;
-    ops['scores/tower/' + season + '/' + user.uid + '/frame'] = profile.frame || null;
+    try {
+      const season = seasonOf(), mirror = {};
+      GAMES.forEach(g => {
+        mirror['scores/' + g + '/' + season + '/' + user.uid + '/title'] = profile.title || null;
+        mirror['scores/' + g + '/' + season + '/' + user.uid + '/color'] = profile.color || null;
+        mirror['scores/' + g + '/' + season + '/' + user.uid + '/frame'] = profile.frame || null;
+      });
+      await update(ref(db), mirror);
+    } catch (e2) { /* no score row this week — the equipped item still applies */ }
   }
-  try { await update(ref(db), ops); paintBody(); }
-  catch (e) { toast(t('offline')); }
+  window.dispatchEvent(new CustomEvent('mm:equip', { detail: { profile: profile } }));
 }
 async function usePower(id) {
   if (!profile || !user || !(profile.inv && profile.inv[id] > 0)) { toast(t('powerNone')); return false; }
@@ -900,7 +925,9 @@ try {
     await loadProfile();
     await loadAdmin();
     document.documentElement.dataset.mmReady = '1';
-    window.dispatchEvent(new CustomEvent('mm:ready', { detail: { uid: user && user.uid, profile: profile } }));
+    window.__mmPerks = vipPerks();
+    window.__mmProfile = profile;
+    window.dispatchEvent(new CustomEvent('mm:ready', { detail: { uid: user && user.uid, profile: profile, perks: vipPerks(), vip: isVip() } }));
     if (user && !profile) { state.tab = 'me'; openPanel('me'); }
     else { paintBar(); if (veil.classList.contains('on')) paintBody(); }
   });
@@ -930,6 +957,9 @@ window.Malomaa = {
   renderShopInto: (node) => { paintTarget = node; state.tab = 'shop'; paintShop(); },
   renderCashInto: (node) => { paintCash(node); },
   debug: () => ({ uid: auth && auth.currentUser ? auth.currentUser.uid : null, email: auth && auth.currentUser ? auth.currentUser.email : null, profile: profile ? profile.nick : null }),
-  season: () => seasonOf()
+  season: () => seasonOf(),
+  vip: () => isVip(),
+  vipForever: () => isVipForever(),
+  perks: () => vipPerks()
 };
 

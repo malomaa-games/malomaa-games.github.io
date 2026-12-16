@@ -200,8 +200,10 @@ var canBuild = {}; BUILDABLE.forEach(function (b) { canBuild[key(b.c, b.r)] = 1;
 
 /* ================= state ================= */
 var S;
+function perks() { try { return (window.MM && MM.perks) ? MM.perks() : { points: 1, towerSpeedMax: 2, towerExtraLives: 0, towerExtraMoney: 0, zombieExtraHp: 0, zombieArmor: 1 }; } catch (e) { return { points: 1, towerSpeedMax: 2, towerExtraLives: 0, towerExtraMoney: 0, zombieExtraHp: 0, zombieArmor: 1 }; } }
 function fresh() {
-  return { money: START_MONEY, lives: START_LIVES, wave: 0, phase: 'idle', towers: [], enemies: [], proj: [], parts: [], texts: [], bolts: [], rings: [],
+  var pk = perks();
+  return { money: START_MONEY + (pk.towerExtraMoney || 0), lives: START_LIVES + (pk.towerExtraLives || 0), wave: 0, phase: 'idle', towers: [], enemies: [], proj: [], parts: [], texts: [], bolts: [], rings: [],
     spawnQ: [], spawnT: 0, between: 0, speed: 1, shake: 0, flashRed: 0, sel: null, sunMode: false, sunCd: 0, killed: 0, over: false, built: 0, time: 0, best: Number(localStorage.getItem('mm_tower_best') || 0) };
 }
 S = fresh();
@@ -593,7 +595,11 @@ cv.addEventListener('pointerdown', function (e) {
   renderSheet();
 });
 $('td-go').onclick = function () { ac(); startWave(); };
-$('td-spd').onclick = function () { S.speed = S.speed === 1 ? 2 : 1; renderHud(); };
+$('td-spd').onclick = function () {
+  var top = Math.max(2, (perks().towerSpeedMax || 2));
+  S.speed = S.speed >= top ? 1 : (S.speed === 1 ? 2 : top);
+  renderHud();
+};
 $('td-snd').onclick = function () { muted = !muted; $('td-snd').textContent = muted ? '🔇' : '🔊'; $('td-snd').classList.toggle('on', !muted); if (!muted) sfx('ice'); };
 $('td-sun').onclick = function () { if (S.over) return; if (S.sunCd > 0) { toast('ضربة الشمس لسه بتشحن'); return; } if (S.phase === 'idle') { toast('استنى لحد ما الموجة تبدأ'); return; } S.sunMode = !S.sunMode; S.sel = null; renderSheet(); renderHud(); };
 $('td-again').onclick = function () { reset(); };
@@ -650,6 +656,6 @@ window.__td = { S: function () { return S; }, build: build, startWave: startWave
   });
 })();
 </script>
-<script type="module" src="lb.js?v=27"></script>
+<script type="module" src="lb.js?v=28"></script>
 </body>
 </html>

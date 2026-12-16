@@ -89,7 +89,7 @@
   <p class="hint">ديسكتوب: WASD/الأسهم للحركة · حرّك الماوس للبص · كليك للضرب · R لإعادة التحميل<br>موبايل: الجويستيك للحركة · اسحب على الشاشة للبص · زرار الضرب</p>
 </div>
 <script data-goatcounter="https://malomaa-games.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
-<script type="module" src="./lb.js?v=27"></script>
+<script type="module" src="./lb.js?v=28"></script>
 <script>
 (function () {
   'use strict';
@@ -209,6 +209,7 @@
   }
 
   function reset() {
+    P.maxHp = 100 + (((window.__mmPerks && window.__mmPerks.zombieExtraHp) || 0));
     P.x = START.x; P.y = START.y; P.a = START.a; P.pitch = 0; P.hp = P.maxHp; applyWeapon(); P.mag = P.magSize; P.reserve = 64; P.reload = 0; P.fireCd = 0;
     S.run = true; S.over = false; S.score = 0; S.kills = 0; S.wave = 1; S.spawnLeft = 6; S.spawnCd = 0.4; S.between = 0; S.hitFlash = 0; S.shake = 0;
     zombies = [];
@@ -751,7 +752,7 @@
         if (!wallAt(z.x, z.y + vy)) z.y += vy;
       } else {
         z.atk -= dt;
-        if (z.atk <= 0) { z.atk = 0.72; P.hp -= z.dmg; S.hitFlash = 0.3; S.shake = 0.25; sfxHurt(); bloodDrops.push({ x: rnd(0, W), y: rnd(0, H), r: rnd(12, 34), a: 1 }); if (P.hp <= 0) { P.hp = 0; gameOver(); return; } }
+        if (z.atk <= 0) { z.atk = 0.72; P.hp -= z.dmg * ((window.__mmPerks && window.__mmPerks.zombieArmor) || 1); S.hitFlash = 0.3; S.shake = 0.25; sfxHurt(); bloodDrops.push({ x: rnd(0, W), y: rnd(0, H), r: rnd(12, 34), a: 1 }); if (P.hp <= 0) { P.hp = 0; gameOver(); return; } }
       }
     }
 
