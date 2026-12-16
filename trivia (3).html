@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4c1d95">
+<title>معلومة على الماشي — اللعبة</title>
+<meta name="description" content="لعبة أسئلة من معلومات قناة معلومة على الماشي: عشر أسئلة في كل جولة، وعشرين ثانية للسؤال.">
+<style>
+    :root {
+        --purple: #4c1d95;
+        --purple-deep: #2b1055;
+        --purple-soft: #efe7ff;
+        --purple-line: #e4dbf3;
+        --yellow: #ffd23f;
+        --yellow-deep: #e8b100;
+        --ink: #221436;
+        --ink-2: #5a4a72;
+        --ok: #2f8f74;
+        --ok-soft: #e7f5f0;
+        --bad: #d93b52;
+        --bad-soft: #fdecef;
+        --font: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Noto Sans Arabic", "Geeza Pro", system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+        margin: 0;
+        padding: 0;
+        background: #f7f4ff;
+        color: var(--ink);
+        font-family: var(--font);
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body { min-height: 100%; padding: 14px 14px 32px; }
+
+    .wrap { max-width: 520px; margin: 0 auto; }
+
+    button, a { font-family: inherit; }
+
+    /* ---------- top bar ---------- */
+    .topbar { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .pill {
+        display: inline-flex; align-items: center; gap: 7px;
+        min-height: 40px; padding: 8px 14px;
+        border: 1.5px solid var(--purple-line); border-radius: 999px;
+        background: #fff; color: var(--ink-2);
+        font-size: 13px; font-weight: 600; cursor: pointer;
+        transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+    }
+    .pill:hover { background: var(--purple-soft); color: var(--purple); }
+    .pill:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+    .pill.is-muted { border-color: var(--yellow-deep); background: #fff6d6; color: #8a6100; }
+    .pill-lang { font-weight: 700; letter-spacing: .02em; }
+    .spacer { flex: 1 1 auto; }
+
+    /* ---------- hero ---------- */
+    .hero {
+        padding: 26px 20px 24px; border-radius: 20px; text-align: center; color: #fff;
+        background: linear-gradient(160deg, #5b21b6 0%, #2b1055 100%);
+    }
+    .badge {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 56px; height: 56px; margin-bottom: 14px; border-radius: 50%;
+        background: var(--yellow); color: var(--purple-deep);
+        font-size: 30px; font-weight: 700; line-height: 1;
+    }
+    .kicker { margin: 0 0 6px; color: var(--yellow); font-size: 13px; font-weight: 600; }
+    .hero h1 { margin: 0 0 8px; font-size: 23px; font-weight: 700; line-height: 1.45; }
+    .hero p.sub { margin: 0; color: #ded3f5; font-size: 15px; line-height: 1.6; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+    .chips li {
+        padding: 9px 12px; border-radius: 999px; background: var(--purple-soft);
+        color: var(--purple); font-size: 13px; font-weight: 600; line-height: 1;
+    }
+
+    /* ---------- buttons ---------- */
+    .btn {
+        display: block; width: 100%; min-height: 54px; margin-top: 16px; padding: 14px 18px;
+        border: 1.5px solid transparent; border-radius: 14px;
+        font-size: 17px; font-weight: 700; line-height: 1.3; text-align: center;
+        text-decoration: none; cursor: pointer;
+        transition: background-color .12s ease, transform .12s ease;
+    }
+    .btn:active { transform: scale(.99); }
+    .btn:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+    .btn-primary { background: var(--yellow); color: var(--purple-deep); box-shadow: 0 2px 0 var(--yellow-deep); }
+    .btn-primary:hover { background: #ffdd6b; }
+    .btn-ghost { background: #fff; color: var(--purple); border-color: var(--purple-line); }
+    .btn-ghost:hover { background: var(--purple-soft); }
+
+    .btn-channel {
+        display: flex; align-items: center; justify-content: center; gap: 10px;
+        width: 100%; min-height: 54px; margin-top: 10px; padding: 13px 18px;
+        border: 1.5px solid var(--purple-line); border-radius: 14px; background: #fff;
+        color: var(--purple); font-size: 15px; font-weight: 700; text-decoration: none;
+        transition: background-color .12s ease;
+    }
+    .btn-channel:hover { background: var(--purple-soft); }
+    .btn-channel:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+    .btn-channel svg { flex: none; }
+
+    .hint { margin: 12px 0 0; color: var(--ink-2); font-size: 13px; line-height: 1.6; text-align: center; }
+
+    /* ---------- play ---------- */
+    .hud { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 600; }
+    .hud-count { color: var(--ink-2); }
+    .hud-score { padding: 6px 12px; border-radius: 999px; background: var(--purple-soft); color: var(--purple); }
+
+    .timer { height: 8px; margin-top: 12px; border-radius: 999px; background: #ece5f9; overflow: hidden; }
+    .timer-fill {
+        display: block; height: 100%; border-radius: 999px;
+        background: linear-gradient(90deg, #7c3aed, #a855f7);
+        transition: width .9s linear, background-color .2s ease;
+    }
+    .timer-fill.low { background: var(--bad); }
+    .seconds { margin: 8px 0 0; color: var(--ink-2); font-size: 13px; }
+    .seconds.low { color: var(--bad); font-weight: 700; }
+
+    .question {
+        margin: 14px 0 0; padding: 18px 16px; border-radius: 16px;
+        background: #fff; border: 1px solid var(--purple-line);
+        font-size: 21px; font-weight: 700; line-height: 1.6;
+    }
+
+    .options { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .opt {
+        display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px;
+        padding: 12px 14px; text-align: start;
+        background: #fff; color: var(--ink);
+        border: 1.5px solid var(--purple-line); border-radius: 14px;
+        font-size: 16px; font-weight: 600; line-height: 1.5; cursor: pointer;
+        transition: background-color .12s ease, border-color .12s ease, opacity .12s ease;
+    }
+    .opt:not(:disabled):hover { border-color: #b9a3e6; background: #fbf8ff; }
+    .opt:disabled { cursor: default; }
+    .opt:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+    .letter {
+        flex: none; display: inline-flex; align-items: center; justify-content: center;
+        width: 30px; height: 30px; border-radius: 50%;
+        background: var(--purple-soft); color: var(--purple);
+        font-size: 15px; font-weight: 700;
+    }
+    .opt-text { flex: 1 1 auto; }
+    .opt.correct { border-color: var(--ok); background: var(--ok-soft); }
+    .opt.correct .letter { background: var(--ok); color: #fff; }
+    .opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
+    .opt.wrong .letter { background: var(--bad); color: #fff; }
+    .opt.dim { opacity: .5; }
+
+    .reveal {
+        display: flex; flex-direction: column; gap: 12px; margin-top: 12px; padding: 16px;
+        border: 1px solid #f3e3a8; border-radius: 16px; background: #fffaeb;
+    }
+    .reveal-head {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        margin: 0; color: var(--purple-deep); font-size: 16px; font-weight: 700;
+    }
+    .part { padding: 5px 10px; border: 1px solid #ecdcae; border-radius: 999px; background: #fff; color: var(--ink-2); font-size: 12px; font-weight: 600; }
+    .reveal-answer { margin: 0; color: var(--ok); font-size: 15px; font-weight: 600; line-height: 1.6; }
+    .reveal-note { margin: 0; color: #4a3b63; font-size: 14px; line-height: 1.7; }
+    .reveal .btn { margin-top: 0; }
+
+    /* ---------- result ---------- */
+    .result-hero {
+        padding: 26px 20px; border-radius: 20px; text-align: center; color: #fff;
+        background: linear-gradient(160deg, #5b21b6 0%, #2b1055 100%);
+    }
+    .result-label { margin: 0 0 6px; color: var(--yellow); font-size: 13px; font-weight: 600; }
+    .result-score { margin: 0 0 10px; color: #ded3f5; font-size: 18px; font-weight: 600; line-height: 1.3; }
+    .result-score strong { color: #fff; font-size: 52px; font-weight: 700; }
+    .result-verdict { margin: 0; font-size: 15px; line-height: 1.6; }
+
+    .misses { margin-top: 18px; }
+    .misses-title { margin: 0 0 10px; font-size: 15px; font-weight: 700; }
+    .miss-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+    .miss { padding: 12px 14px; border: 1px solid var(--purple-line); border-radius: 12px; background: #fff; }
+    .miss-q { margin: 0 0 4px; font-size: 14px; line-height: 1.6; }
+    .miss-a { margin: 0; color: var(--ok); font-size: 13px; font-weight: 600; }
+
+    @media (min-width: 640px) {
+        body { padding: 28px 20px 48px; }
+        .hero { padding: 36px 28px; }
+        .hero h1 { font-size: 28px; }
+        .options { display: grid; grid-template-columns: 1fr 1fr; }
+        .btn, .btn-channel { width: auto; min-width: 240px; margin-inline: auto; }
+        .btn-channel { margin-top: 10px; }
+        .reveal .btn { margin-inline: 0; }
+        .result-hero { padding: 34px 28px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; }
+    }
+</style>
+</head>
+<body>
+<div class="wrap">
+    <div class="topbar">
+        <button type="button" class="pill" id="soundBtn" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 9.5h3L12 5v14l-5-4.5H4z"></path>
+                <path id="soundWaves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"></path>
+            </svg>
+            <span id="soundLabel"></span>
+        </button>
+        <button type="button" class="pill pill-lang" id="langBtn"></button>
+        <span class="spacer"></span>
+    </div>
+
+    <main id="app"></main>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    var CHANNEL_URL = 'https://www.youtube.com/@malomaalamashi';
+    var ROUND_SIZE = 10;
+    var SECONDS = 20;
+    var TICK_FROM = 5;
+    var PARTS = 16;
+
+    var QUESTIONS = [ { "p": 1, "q": "البرق أحر من سطح الشمس بكام مرة؟", "o": [ "٥ مرات", "٢ مرتين", "١٠ مرات", "٥٠ مرة" ], "a": 0, "n": "الهوا حوالين البرق بيسخن لحوالي ٥٠ ألف درجة فهرنهايت، يعني أحر من سطح الشمس بحوالي ٥ مرات." }, { "p": 2, "q": "أعمق نقطة في المحيط أعمق من قمة إيفرست بكام؟", "o": [ "كيلومترين", "٢٠٠ متر", "٥ كيلومتر", "نص كيلو" ], "a": 0, "n": "أعمق نقطة حوالي ١١ كيلومتر، وإيفرست ٨٬٨٤٩ متر، يعني الجبل كان هيغرق بكيلومترين." }, { "p": 2, "q": "قمة إيفرست ارتفاعها كام متر؟", "o": [ "٨٬٨٤٩ متر", "٧٬٨٤٩ متر", "٩٬٨٤٩ متر", "٦٬٨٤٩ متر" ], "a": 0 }, { "p": 2, "q": "المخ كام في المية من وزن جسمك؟", "o": [ "٢٪", "١٠٪", "٢٠٪", "٥٪" ], "a": 0, "n": "المخ ٢٪ من وزنك بس، وبيسحب ٢٠٪ من أكسجين جسمك." }, { "p": 2, "q": "المخ بيسحب كام من أكسجين جسمك؟", "o": [ "٢٠٪", "٢٪", "٥٠٪", "٨٠٪" ], "a": 0 }, { "p": 3, "q": "أول رسالة SMS في التاريخ كانت مكتوب فيها إيه؟", "o": [ "ميري كريسماس", "كل سنة وأنت طيب", "مرحبا", "أول رسالة" ], "a": 0, "n": "اتبعتت ٣ ديسمبر ١٩٩٢ من كمبيوتر لموبايل." }, { "p": 3, "q": "أول رسالة SMS اتبعتت سنة كام؟", "o": [ "١٩٩٢", "١٩٨٥", "١٩٩٩", "٢٠٠٢" ], "a": 0 }, { "p": 3, "q": "كام في المية من مية الأرض في المحيطات؟", "o": [ "٩٧٪", "٧٠٪", "٨٥٪", "٥٠٪" ], "a": 0, "n": "والمية العذبة ٢٫٥٪ بس، وأغلبها متجمدة." }, { "p": 3, "q": "والمية العذبة كام في المية من مية الأرض؟", "o": [ "٢٫٥٪", "١٠٪", "٥٪", "١٥٪" ], "a": 0 }, { "p": 4, "q": "كام في المية من سكان العالم عايشين في مدن سنة ٢٠٢٣؟", "o": [ "٥٧٪", "٤٥٪", "٧٥٪", "٣٠٪" ], "a": 0, "n": "والنسبة بتزيد كل سنة." }, { "p": 4, "q": "منظمة الصحة العالمية بتوصي بكام دقيقة حركة في الأسبوع؟", "o": [ "١٥٠ دقيقة", "٦٠ دقيقة", "٣٠٠ دقيقة", "٤٥ دقيقة" ], "a": 0 }, { "p": 4, "q": "١٥٠ دقيقة حركة في الأسبوع تساوي إيه؟", "o": [ "نص ساعة مشي ٥ أيام", "ساعتين مرة في الأسبوع", "١٠ دقايق كل يوم", "ساعة كل يوم" ], "a": 0 }, { "p": 5, "q": "على كوكب الزهرة، اليوم بكام يوم أرضي؟", "o": [ "٢٤٣ يوم", "٢٢٥ يوم", "٣٦٥ يوم", "١٢٠ يوم" ], "a": 0, "n": "والسنة على الزهرة ٢٢٥ يوم بس، يعني اليوم أطول من السنة." }, { "p": 5, "q": "السنة على كوكب الزهرة كام يوم أرضي؟", "o": [ "٢٢٥ يوم", "٢٤٣ يوم", "٣٦٥ يوم", "٦٨٧ يوم" ], "a": 0 }, { "p": 5, "q": "الأخطبوط عنده كام قلب؟", "o": [ "٣ قلوب", "قلب واحد", "٢ قلبين", "٨ قلوب" ], "a": 0, "n": "اتنين بيضخوا الدم للخياشيم وواحد للجسم كله." }, { "p": 5, "q": "ليه دم الأخطبوط أزرق؟", "o": [ "لأن فيه نحاس بدل الحديد", "لأنه مافيهوش أكسجين", "لأنه بيتجمد في المية", "لأنه بيعكس لون البحر" ], "a": 0 }, { "p": 6, "q": "الهرم الأكبر اتبنى قبل ميلاد كليوباترا بكام سنة؟", "o": [ "٢٥٠٠ سنة", "٥٠٠ سنة", "١٠٠٠ سنة", "٥٠٠٠ سنة" ], "a": 0, "n": "يعني كليوباترا أقرب لعصرنا من الهرم." }, { "p": 6, "q": "كليوباترا ماتت قبل ما الإنسان يمشي على القمر بكام سنة؟", "o": [ "٢٠٠٠ سنة", "٢٠٠ سنة", "٥٠٠ سنة", "٢٠ سنة" ], "a": 0 }, { "p": 6, "q": "جسمك بيصنع كام خلية دم حمراء كل ثانية؟", "o": [ "٢ مليون", "٢٠٠ ألف", "٢٠ مليون", "٢٠٠٠" ], "a": 0, "n": "أكتر من ١٧٠ مليار خلية في اليوم." }, { "p": 6, "q": "خلية الدم الحمراء بتعيش كام يوم؟", "o": [ "١٢٠ يوم", "٣٠ يوم", "٣٦٥ يوم", "٧ أيام" ], "a": 0 }, { "p": 7, "q": "لتر مية بحر واحد فيه كام فيروس تقريباً؟", "o": [ "١٠ مليار", "١٠ مليون", "مليون", "١٠ تريليون" ], "a": 0, "n": "وأغلبهم بيصيب البكتيريا مش الإنسان." }, { "p": 7, "q": "وكام بكتيريا في لتر مية البحر؟", "o": [ "مليار", "١٠ مليار", "مليون", "تريليون" ], "a": 0 }, { "p": 7, "q": "ليه الصوت مش بينتقل في الفضاء؟", "o": [ "مفيش هوا يشيل الموجات الصوتية", "الجاذبية بتمنعه", "الصوت أبطأ من الضوء", "المسافات كبيرة أوي" ], "a": 0, "n": "الصوت محتاج وسط زي الهوا أو المية عشان ينتقل." }, { "p": 8, "q": "لو تلج القطب الجنوبي داب كله، مستوى البحر هيعلى كام؟", "o": [ "٥٨ متر", "٥ متر", "٢٠٠ متر", "١٠ متر" ], "a": 0 }, { "p": 8, "q": "تلج القطب الجنوبي فيه كام من مية الأرض العذبة؟", "o": [ "أكتر من ٦٨٪", "٢٥٪", "٩٠٪", "١٠٪" ], "a": 0 }, { "p": 8, "q": "كام طن تراب من الصحرا الكبرى بيوصل حوض الأمازون كل سنة؟", "o": [ "٢٧٫٧ مليون طن", "٢٧٧ ألف طن", "٢٫٧ مليار طن", "٧٧٠ ألف طن" ], "a": 0 }, { "p": 8, "q": "ومعاهم كام طن فسفور بيغذي غابة الأمازون؟", "o": [ "٢٢ ألف طن", "٢٢٠ طن", "٢٢ مليون طن", "٢٢٠ ألف طن" ], "a": 0 }, { "p": 9, "q": "حرارة قلب الأرض بتوصل كام درجة مئوية؟", "o": [ "٥٤٠٠", "٥٤٠", "٥٤ ألف", "٥٠٠" ], "a": 0, "n": "قريبة من حرارة سطح الشمس." }, { "p": 9, "q": "جسمك فيه كام بكتيريا تقريباً؟", "o": [ "٣٨ تريليون", "٣٠ تريليون", "٣٨ مليار", "٨ تريليون" ], "a": 0 }, { "p": 9, "q": "وكام خلية بشرية في جسمك؟", "o": [ "٣٠ تريليون", "٣٨ تريليون", "٣٧ مليار", "١٠٠ تريليون" ], "a": 0, "n": "يعني البكتيريا اللي جواك أكتر من خلايا جسمك." }, { "p": 10, "q": "الحوت الأزرق بيوصل وزنه كام طن؟", "o": [ "١٥٠ طن", "٥٠ طن", "٣٠٠ طن", "١٥ طن" ], "a": 0 }, { "p": 10, "q": "وطول الحوت الأزرق كام متر؟", "o": [ "٣٣ متر", "٢٠ متر", "٥٠ متر", "١٢ متر" ], "a": 0 }, { "p": 10, "q": "الحوت الأزرق بياكل لحد كام كريل في اليوم؟", "o": [ "٦ طن", "٦٠٠ كيلو", "٦ كيلو", "٦٠ طن" ], "a": 0 }, { "p": 10, "q": "كليتك بتفلتر كام لتر دم في اليوم؟", "o": [ "١٤٠ لتر", "١٤ لتر", "١٤٠٠ لتر", "٤٠ لتر" ], "a": 0, "n": "والبول اللي بيطلع في الآخر لتر أو لترين بس." }, { "p": 10, "q": "والبول اللي بيطلع في الآخر كام؟", "o": [ "لتر أو لترين", "١٤٠ لتر", "١٠ لتر", "نص لتر" ], "a": 0 }, { "p": 11, "q": "كام نملة على الأرض تقريباً؟", "o": [ "٢٠ كوادرليون", "٢٠ تريليون", "٢ مليون", "٢٠ مليار" ], "a": 0, "n": "٢٠ كوادرليون يعني عشرين ألف تريليون نملة." }, { "p": 11, "q": "وزن كل النمل ده مقارنة بإيه؟", "o": [ "أكتر من وزن كل الطيور والحيوانات البرية مجتمعة", "أقل من وزن الطيور", "نفس وزن البشر", "نص وزن الحشرات" ], "a": 0 }, { "p": 11, "q": "رئتك بتاخد كام نفس في اليوم؟", "o": [ "١٧ ألف نفس", "١٧٠٠ نفس", "١٧٠ ألف نفس", "٢٠٠ نفس" ], "a": 0, "n": "يعني أكتر من ألفين جالون هوا." }, { "p": 12, "q": "القمر بعيد عن الأرض كام كيلومتر؟", "o": [ "٣٨٤٬٤٠٠ كم", "٣٨٬٤٠٠ كم", "٤٨٤٬٤٠٠ كم", "٣٬٨٤٤ كم" ], "a": 0 }, { "p": 12, "q": "المسافة دي تساوي كام أرض مرصوصة؟", "o": [ "٣٠ أرض", "١٠ أرض", "١٠٠ أرض", "٣٠٠ أرض" ], "a": 0 }, { "p": 12, "q": "الشمس فيها كام من وزن المجموعة الشمسية؟", "o": [ "٩٩٫٨٪", "٩٠٪", "٧٥٪", "٥٠٪" ], "a": 0, "n": "كل الكواكب والأقمار والغبار مايعملوش غير ١٪." }, { "p": 13, "q": "أنهي كوكب كثافته أقل من كثافة المية، يعني كان ممكن يعوم في حوض كبير؟", "o": [ "زحل", "المشتري", "نبتون", "أورانوس" ], "a": 0 }, { "p": 13, "q": "الطبيعي إنك تخسر كام شعرة في اليوم؟", "o": [ "من ٥٠ لـ ١٠٠", "من ١٠ لـ ٢٠", "من ٣٠٠ لـ ٤٠٠", "أكتر من ٥٠٠" ], "a": 0, "n": "اللي أكتر من كده اسمه تساقط زايد، وغالباً بيوقف لوحده." }, { "p": 14, "q": "الهوا حوالين البرق بيسخن لحوالي كام درجة فهرنهايت؟", "o": [ "٥٠ ألف", "٥ آلاف", "٥٠٠ ألف", "٥٠٠" ], "a": 0 }, { "p": 14, "q": "إدارة الغذاء والدواء الأمريكية بتقول كام كافيين في اليوم مش مرتبط بأضرار لمعظم البالغين؟", "o": [ "٤٠٠ ملليجرام", "٤٠ ملليجرام", "٤٠٠٠ ملليجرام", "١٠٠٠ ملليجرام" ], "a": 0, "n": "يعني حوالي ٢ لـ ٣ فناجين قهوة." }, { "p": 15, "q": "حوالي نص أكسجين الأرض مصدره إيه؟", "o": [ "المحيطات", "الغابات الاستوائية", "البراكين", "الصحرا" ], "a": 0, "n": "بيتولد من الكائنات الصغيرة اللي عايشة على سطح المية." }, { "p": 15, "q": "نور الشمس بياخد كام عشان يوصل الأرض؟", "o": [ "٨ دقايق", "٨ ثواني", "٨ ساعات", "٨٠ دقيقة" ], "a": 0, "n": "يعني لو الشمس اختفت، هتفضل شايفها ٨ دقايق كمان." }, { "p": 16, "q": "حرارة قلب الشمس حوالي كام؟", "o": [ "١٥ مليون درجة مئوية", "١٥ ألف درجة", "٥٤٠٠ درجة", "١٥ مليار درجة" ], "a": 0 }, { "p": 16, "q": "اللي بيحصل في قلب الشمس اسمه إيه؟", "o": [ "اندماج نووي بيحوّل الهيدروجين لهيليوم", "احتراق كيميائي", "انشطار يورانيوم", "تبريد تدريجي" ], "a": 0, "n": "ده مش لهب، ده اندماج نووي." }, { "p": 16, "q": "جسمك كام في المية مية؟", "o": [ "٦٠٪", "٩٠٪", "٣٠٪", "٨٣٪" ], "a": 0 }, { "p": 16, "q": "والرئة لوحدها كام في المية منها مية؟", "o": [ "٨٣٪", "٦٠٪", "٩٥٪", "٧٣٪" ], "a": 0 } ];
+
+    var TEXT = {
+        ar: {
+            docTitle: 'معلومة على الماشي — اللعبة',
+            kicker: 'معلومة على الماشي',
+            heroTitle: 'قد إيه فاكر اللي سمعته؟',
+            heroSub: 'أسئلة من الشورتس اللي نزلت على القناة.',
+            chipRound: function (n) { return n + ' أسئلة في الجولة'; },
+            chipSeconds: function (n) { return n + ' ثانية للسؤال'; },
+            chipBank: function (n) { return n + ' سؤال في البنك'; },
+            start: 'يلا نبدأ',
+            hint: 'الأسئلة وترتيب الاختيارات بيتغيروا في كل جولة.',
+            channel: 'قناة معلومة على الماشي على يوتيوب',
+            soundOn: 'الصوت شغال',
+            soundOff: 'الصوت مكتوم',
+            langButton: 'EN',
+            questionOf: function (i, n) { return 'سؤال ' + i + ' من ' + n; },
+            score: function (n) { return 'صح: ' + n; },
+            secondsLeft: function (n) { return 'فاضل ' + n + ' ثانية'; },
+            correct: 'صح عليك',
+            wrong: 'غلط',
+            timeout: 'الوقت خلص',
+            part: function (n) { return 'الجزء ' + n; },
+            rightAnswerPrefix: 'الإجابة الصح: ',
+            next: 'السؤال اللي بعده',
+            seeResult: 'شوف النتيجة',
+            resultLabel: 'نتيجتك',
+            ofTotal: function (n) { return 'من ' + n; },
+            verdicts: [
+                'يلا نجرب تاني. الأسئلة بتتغير كل جولة.',
+                'مش وحش، بس في معلومات فاتت عليك.',
+                'جامد. فاضل شوية وتقفلها كلها.',
+                'كامل! إنت بتسمع القناة بتركيز.'
+            ],
+            missesTitle: function (n) { return 'اللي فاتك (' + n + ')'; },
+            answerPrefix: 'الصح: ',
+            playAgain: 'العب تاني',
+            backHome: 'رجوع للبداية'
+        },
+        en: {
+            docTitle: 'Malomaa Al-Mashi — The Game',
+            kicker: 'Malomaa Al-Mashi',
+            heroTitle: 'How much do you remember?',
+            heroSub: 'Questions built from the channel shorts.',
+            chipRound: function (n) { return n + ' questions a round'; },
+            chipSeconds: function (n) { return n + ' seconds each'; },
+            chipBank: function (n) { return n + ' questions in the bank'; },
+            start: 'Start playing',
+            hint: 'Questions and answer order change every round.',
+            channel: 'The channel on YouTube',
+            soundOn: 'Sound on',
+            soundOff: 'Sound off',
+            langButton: 'ع',
+            questionOf: function (i, n) { return 'Question ' + i + ' of ' + n; },
+            score: function (n) { return 'Score: ' + n; },
+            secondsLeft: function (n) { return n + 's left'; },
+            correct: 'Correct',
+            wrong: 'Wrong',
+            timeout: "Time's up",
+            part: function (n) { return 'Part ' + n; },
+            rightAnswerPrefix: 'Answer: ',
+            next: 'Next question',
+            seeResult: 'See result',
+            resultLabel: 'Your score',
+            ofTotal: function (n) { return 'of ' + n; },
+            verdicts: [
+                'Try again. The questions change every round.',
+                'Not bad, but a few facts slipped by.',
+                'Strong. Almost all of them.',
+                'Perfect. You really listen.'
+            ],
+            missesTitle: function (n) { return 'Missed (' + n + ')'; },
+            answerPrefix: 'Answer: ',
+            playAgain: 'Play again',
+            backHome: 'Back to start'
+        }
+    };
+
+    var LETTERS = { ar: ['أ', 'ب', 'ج', 'د'], en: ['A', 'B', 'C', 'D'] };
+    var AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+    var state = {
+        lang: 'ar',
+        screen: 'start',
+        round: [],
+        index: 0,
+        chosen: null,
+        timedOut: false,
+        score: 0,
+        misses: [],
+        timeLeft: SECONDS,
+        muted: false
+    };
+
+    var timerId = null;
+    var app = document.getElementById('app');
+    var soundBtn = document.getElementById('soundBtn');
+    var soundLabel = document.getElementById('soundLabel');
+    var soundWaves = document.getElementById('soundWaves');
+    var langBtn = document.getElementById('langBtn');
+
+    function t() { return TEXT[state.lang]; }
+
+    function num(value) {
+        var text = String(value);
+        if (state.lang !== 'ar') return text;
+        return text.replace(/[0-9]/g, function (digit) { return AR_DIGITS[Number(digit)]; });
+    }
+
+    function escapeHtml(value) {
+        return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    /* ---------- الأصوات: مولّدة في المتصفح، مفيش ملفات صوت ---------- */
+    var audioContext = null;
+
+    function getAudio() {
+        var Ctor = window.AudioContext || window.webkitAudioContext;
+        if (!Ctor) return null;
+        if (!audioContext) {
+            try { audioContext = new Ctor(); } catch (error) { return null; }
+        }
+        if (audioContext.state === 'suspended') { audioContext.resume(); }
+        return audioContext;
+    }
+
+    function tone(context, frequency, startsIn, duration, wave, volume) {
+        var start = context.currentTime + startsIn;
+        var oscillator = context.createOscillator();
+        var gain = context.createGain();
+        oscillator.type = wave;
+        oscillator.frequency.setValueAtTime(frequency, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(volume, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(start);
+        oscillator.stop(start + duration + 0.03);
+    }
+
+    function playSound(name) {
+        if (state.muted) return;
+        var context = getAudio();
+        if (!context) return;
+        if (name === 'correct') {
+            tone(context, 660, 0, 0.13, 'sine', 0.16);
+            tone(context, 990, 0.11, 0.17, 'sine', 0.16);
+        } else if (name === 'wrong') {
+            tone(context, 210, 0, 0.16, 'square', 0.1);
+            tone(context, 150, 0.13, 0.22, 'square', 0.1);
+        } else if (name === 'tick') {
+            tone(context, 1180, 0, 0.05, 'sine', 0.09);
+        } else if (name === 'win') {
+            [523, 659, 784, 1047].forEach(function (frequency, index) {
+                tone(context, frequency, index * 0.11, 0.18, 'triangle', 0.15);
+            });
+        } else {
+            [392, 330, 262].forEach(function (frequency, index) {
+                tone(context, frequency, index * 0.14, 0.22, 'triangle', 0.13);
+            });
+        }
+    }
+
+    /* ---------- اللعبة ---------- */
+    function shuffle(items) {
+        var copy = items.slice();
+        for (var i = copy.length - 1; i > 0; i -= 1) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var swap = copy[i];
+            copy[i] = copy[j];
+            copy[j] = swap;
+        }
+        return copy;
+    }
+
+    function buildRound() {
+        return shuffle(QUESTIONS).slice(0, ROUND_SIZE).map(function (item) {
+            var order = shuffle(item.o.map(function (_, index) { return index; }));
+            return {
+                q: item.q,
+                n: item.n,
+                p: item.p,
+                options: order.map(function (index) { return item.o[index]; }),
+                answer: order.indexOf(item.a)
+            };
+        });
+    }
+
+    function verdictFor(score) {
+        var verdicts = t().verdicts;
+        if (score >= ROUND_SIZE) return verdicts[3];
+        if (score >= 8) return verdicts[2];
+        if (score >= 5) return verdicts[1];
+        return verdicts[0];
+    }
+
+    function channelButton() {
+        return '<a class="btn-channel" href="' + CHANNEL_URL + '" target="_blank" rel="noopener noreferrer">'
+            + '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#e11d2e" d="M23 12s0-3.4-.43-5.03a2.6 2.6 0 0 0-1.83-1.84C19.11 4.7 12 4.7 12 4.7s-7.11 0-8.74.43A2.6 2.6 0 0 0 1.43 6.97C1 8.6 1 12 1 12s0 3.4.43 5.03a2.6 2.6 0 0 0 1.83 1.84c1.63.43 8.74.43 8.74.43s7.11 0 8.74-.43a2.6 2.6 0 0 0 1.83-1.84C23 15.4 23 12 23 12z"></path><path fill="#fff" d="M9.75 15.27 15.5 12 9.75 8.73z"></path></svg>'
+            + '<span>' + escapeHtml(t().channel) + '</span></a>';
+    }
+
+    function startScreen() {
+        return '<section>'
+            + '<div class="hero">'
+            + '<span class="badge" aria-hidden="true">؟</span>'
+            + '<p class="kicker">' + escapeHtml(t().kicker) + '</p>'
+            + '<h1>' + escapeHtml(t().heroTitle) + '</h1>'
+            + '<p class="sub">' + escapeHtml(t().heroSub) + '</p>'
+            + '</div>'
+            + '<ul class="chips">'
+            + '<li>' + escapeHtml(t().chipRound(num(ROUND_SIZE))) + '</li>'
+            + '<li>' + escapeHtml(t().chipSeconds(num(SECONDS))) + '</li>'
+            + '<li>' + escapeHtml(t().chipBank(num(QUESTIONS.length))) + '</li>'
+            + '</ul>'
+            + '<button type="button" class="btn btn-primary" id="startBtn">' + escapeHtml(t().start) + '</button>'
+            + channelButton()
+            + '<p class="hint">' + escapeHtml(t().hint) + '</p>'
+            + '</section>';
+    }
+
+    function contentDir() { return state.lang === 'ar' ? 'rtl' : 'ltr'; }
+
+    function playScreen() {
+        var current = state.round[state.index];
+        var dir = contentDir();
+        var revealed = state.chosen !== null || state.timedOut;
+        var isLast = state.index + 1 >= state.round.length;
+        var letters = LETTERS[state.lang];
+        var low = state.timeLeft <= TICK_FROM && !revealed;
+
+        var options = current.options.map(function (option, position) {
+            var classes = ['opt'];
+            if (revealed && position === current.answer) classes.push('correct');
+            if (revealed && state.chosen === position && position !== current.answer) classes.push('wrong');
+            if (revealed && position !== current.answer && state.chosen !== position) classes.push('dim');
+            return '<button type="button" class="' + classes.join(' ') + '" data-option="' + position + '"'
+                + (revealed ? ' disabled' : '') + '>'
+                + '<span class="letter">' + letters[position] + '</span>'
+                + '<span class="opt-text" dir="rtl" lang="ar">' + escapeHtml(option) + '</span>'
+                + '</button>';
+        }).join('');
+
+        var reveal = '';
+        if (revealed) {
+            var head = state.chosen === current.answer ? t().correct : (state.timedOut ? t().timeout : t().wrong);
+            reveal = '<div class="reveal">'
+                + '<p class="reveal-head"><span>' + escapeHtml(head) + '</span>'
+                + '<span class="part">' + escapeHtml(t().part(num(current.p))) + '</span></p>'
+                + (state.chosen === current.answer ? '' : '<p class="reveal-answer" dir="' + dir + '">'
+                    + escapeHtml(t().rightAnswerPrefix)
+                    + '<bdi dir="rtl" lang="ar">' + escapeHtml(current.options[current.answer]) + '</bdi></p>')
+                + (current.n ? '<p class="reveal-note" dir="rtl" lang="ar">' + escapeHtml(current.n) + '</p>' : '')
+                + '<button type="button" class="btn btn-primary" id="nextBtn">' + escapeHtml(isLast ? t().seeResult : t().next) + '</button>'
+                + '</div>';
+        }
+
+        return '<section>'
+            + '<div class="hud">'
+            + '<span class="hud-count">' + escapeHtml(t().questionOf(num(state.index + 1), num(state.round.length))) + '</span>'
+            + '<span class="hud-score">' + escapeHtml(t().score(num(state.score))) + '</span>'
+            + '</div>'
+            + '<div class="timer" aria-hidden="true"><span class="timer-fill' + (low ? ' low' : '') + '" id="timerFill" style="width:' + Math.max(0, Math.round((state.timeLeft / SECONDS) * 100)) + '%"></span></div>'
+            + (revealed ? '' : '<p class="seconds' + (low ? ' low' : '') + '" id="seconds">' + escapeHtml(t().secondsLeft(num(state.timeLeft))) + '</p>')
+            + '<p class="question" dir="rtl" lang="ar">' + escapeHtml(current.q) + '</p>'
+            + '<div class="options">' + options + '</div>'
+            + reveal
+            + '</section>';
+    }
+
+    function resultScreen() {
+        var dir = contentDir();
+        var misses = state.misses.length
+            ? '<div class="misses"><p class="misses-title">' + escapeHtml(t().missesTitle(num(state.misses.length))) + '</p>'
+                + '<ul class="miss-list">' + state.misses.map(function (miss) {
+                    return '<li class="miss">'
+                        + '<p class="miss-q" dir="rtl" lang="ar">' + escapeHtml(miss.q) + '</p>'
+                        + '<p class="miss-a" dir="' + dir + '">' + escapeHtml(t().answerPrefix) + '<bdi dir="rtl" lang="ar">' + escapeHtml(miss.correct) + '</bdi></p>'
+                        + '</li>';
+                }).join('') + '</ul></div>'
+            : '';
+
+        return '<section>'
+            + '<div class="result-hero">'
+            + '<p class="result-label">' + escapeHtml(t().resultLabel) + '</p>'
+            + '<p class="result-score"><strong>' + escapeHtml(num(state.score)) + '</strong> ' + escapeHtml(t().ofTotal(num(state.round.length))) + '</p>'
+            + '<p class="result-verdict">' + escapeHtml(verdictFor(state.score)) + '</p>'
+            + '</div>'
+            + misses
+            + '<button type="button" class="btn btn-primary" id="againBtn">' + escapeHtml(t().playAgain) + '</button>'
+            + channelButton()
+            + '<button type="button" class="btn btn-ghost" id="homeBtn">' + escapeHtml(t().backHome) + '</button>'
+            + '</section>';
+    }
+
+    function paintChrome() {
+        soundLabel.textContent = state.muted ? t().soundOff : t().soundOn;
+        soundBtn.setAttribute('aria-pressed', state.muted ? 'true' : 'false');
+        soundBtn.setAttribute('title', state.muted ? t().soundOn : t().soundOff);
+        soundBtn.classList.toggle('is-muted', state.muted);
+        soundWaves.setAttribute('d', state.muted
+            ? 'M16.5 9.5l4 5M20.5 9.5l-4 5'
+            : 'M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11');
+        langBtn.textContent = t().langButton;
+        langBtn.setAttribute('aria-label', state.lang === 'ar' ? 'English' : 'العربية');
+    }
+
+    function render() {
+        document.documentElement.lang = state.lang;
+        document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+        document.title = t().docTitle;
+        paintChrome();
+
+        if (state.screen === 'start') app.innerHTML = startScreen();
+        else if (state.screen === 'play') app.innerHTML = playScreen();
+        else app.innerHTML = resultScreen();
+
+        var startBtn = document.getElementById('startBtn');
+        if (startBtn) startBtn.addEventListener('click', startRound);
+        var nextBtn = document.getElementById('nextBtn');
+        if (nextBtn) nextBtn.addEventListener('click', nextQuestion);
+        var againBtn = document.getElementById('againBtn');
+        if (againBtn) againBtn.addEventListener('click', startRound);
+        var homeBtn = document.getElementById('homeBtn');
+        if (homeBtn) homeBtn.addEventListener('click', goHome);
+
+        Array.prototype.forEach.call(app.querySelectorAll('[data-option]'), function (button) {
+            button.addEventListener('click', function () {
+                choose(Number(button.getAttribute('data-option')));
+            });
+        });
+    }
+
+    function paintTimer() {
+        var fill = document.getElementById('timerFill');
+        var seconds = document.getElementById('seconds');
+        var low = state.timeLeft <= TICK_FROM;
+        if (fill) {
+            fill.style.width = Math.max(0, Math.round((state.timeLeft / SECONDS) * 100)) + '%';
+            fill.classList.toggle('low', low);
+        }
+        if (seconds) {
+            seconds.textContent = t().secondsLeft(num(state.timeLeft));
+            seconds.classList.toggle('low', low);
+        }
+    }
+
+    function stopTimer() {
+        if (timerId) {
+            clearInterval(timerId);
+            timerId = null;
+        }
+    }
+
+    function runTimer() {
+        stopTimer();
+        timerId = setInterval(function () {
+            if (state.chosen !== null || state.timedOut) { stopTimer(); return; }
+            state.timeLeft -= 1;
+            if (state.timeLeft <= TICK_FROM && state.timeLeft > 0) playSound('tick');
+            paintTimer();
+            if (state.timeLeft <= 0) {
+                stopTimer();
+                state.timedOut = true;
+                var current = state.round[state.index];
+                state.misses.push({ q: current.q, correct: current.options[current.answer] });
+                playSound('wrong');
+                render();
+            }
+        }, 1000);
+    }
+
+    function startRound() {
+        getAudio();
+        state.round = buildRound();
+        state.index = 0;
+        state.chosen = null;
+        state.timedOut = false;
+        state.score = 0;
+        state.misses = [];
+        state.timeLeft = SECONDS;
+        state.screen = 'play';
+        render();
+        runTimer();
+    }
+
+    function choose(position) {
+        var current = state.round[state.index];
+        if (!current || state.chosen !== null || state.timedOut) return;
+        state.chosen = position;
+        if (position === current.answer) {
+            state.score += 1;
+            playSound('correct');
+        } else {
+            state.misses.push({ q: current.q, correct: current.options[current.answer] });
+            playSound('wrong');
+        }
+        stopTimer();
+        render();
+    }
+
+    function nextQuestion() {
+        if (state.index + 1 >= state.round.length) {
+            playSound(state.score >= 7 ? 'win' : 'lose');
+            state.screen = 'result';
+            stopTimer();
+            render();
+            return;
+        }
+        state.index += 1;
+        state.chosen = null;
+        state.timedOut = false;
+        state.timeLeft = SECONDS;
+        render();
+        runTimer();
+    }
+
+    function goHome() {
+        stopTimer();
+        state.screen = 'start';
+        state.round = [];
+        state.index = 0;
+        state.chosen = null;
+        state.timedOut = false;
+        state.score = 0;
+        state.misses = [];
+        state.timeLeft = SECONDS;
+        render();
+    }
+
+    soundBtn.addEventListener('click', function () {
+        state.muted = !state.muted;
+        if (!state.muted) {
+            getAudio();
+            playSound('tick');
+        }
+        paintChrome();
+    });
+
+    langBtn.addEventListener('click', function () {
+        state.lang = state.lang === 'ar' ? 'en' : 'ar';
+        render();
+        if (state.screen === 'play' && state.chosen === null && !state.timedOut) paintTimer();
+    });
+
+    render();
+})();
+</script>
+<script data-goatcounter="https://malomaa-games.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script>
+(function(){
+  var sent=false;
+  function fire(){
+    if(sent) return; sent=true;
+    try{
+      if(window.goatcounter && window.goatcounter.count){
+        window.goatcounter.count({path:'/start/trivia', title:'بدأ لعبة الأسئلة'});
+      }
+    }catch(e){}
+  }
+  ['pointerdown','keydown','touchstart'].forEach(function(ev){
+    document.addEventListener(ev, fire, {once:true, capture:true, passive:true});
+  });
+})();
+</script>
+</body>
+</html>
