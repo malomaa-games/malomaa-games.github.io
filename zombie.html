@@ -121,30 +121,30 @@
   var PTS_PER_KILL = 2;
   var MAP = [
     '11111111111111111111111111',
-    '111111111111..111111111111',
-    '11........11..11........11',
-    '11........11..11........11',
-    '11........11..11........11',
-    '11........11..11........11',
-    '11........11..11........11',
-    '11........11..11111111.111',
-    '11........11..11........11',
-    '11........11..11........11',
-    '11111.111111..111.1.111111',
-    '11111.111111..111.1.111111',
+    '1.......1..1.......1111111',
+    '1.......1..1.......1111111',
+    '1..................1111111',
+    '1..................1111111',
+    '1.......1..1.......1111111',
+    '1.......1..1.......1111111',
+    '1.......1..1.......1111111',
+    '111..1111..111..1111111111',
     '1........................1',
     '1........................1',
-    '11111.111111..111.1.111111',
-    '11111.111111..111.1.111111',
-    '11........11..11........11',
-    '11........11..11........11',
-    '11........11..11........11',
-    '11........11..11........11',
-    '11........11..11111111.111',
-    '11........11..11........11',
-    '11........11..11........11',
-    '11........11..11........11',
-    '111111111111..111111111111',
+    '111..1111..111..1111111111',
+    '1.......1..1.......1111111',
+    '1.......1..1.......1111111',
+    '1.......1..1.......1111111',
+    '1..................1111111',
+    '1..................1111111',
+    '1.......1..1.......1111111',
+    '1.......1..1.......1111111',
+    '111111111..11..11111111111',
+    '111111111..11..11111111111',
+    '111111111..1....1111111111',
+    '111111111..1....1111111111',
+    '111111111..1....1111111111',
+    '111111111..1....1111111111',
     '11111111111111111111111111'
   ];
   var MW = 26, MH = 26;
@@ -157,7 +157,7 @@
     return MAP[y | 0].charAt(x | 0) === '1' ? 1 : 0;
   }
 
-  var DARK_ROOMS = [[2, 2, 9, 9], [16, 21, 23, 23], [16, 8, 23, 9]];
+  var DARK_ROOMS = [[12, 1, 18, 7], [12, 21, 15, 24]];
   function inDark(x, y) {
     for (var i = 0; i < DARK_ROOMS.length; i++) {
       var d = DARK_ROOMS[i];
@@ -165,8 +165,8 @@
     }
     return false;
   }
-  var START = { x: 4.5, y: 20.5, a: -Math.PI / 2 };
-  var P = { x: 4.5, y: 20.5, a: -Math.PI / 2, hp: 100, maxHp: 100, mag: 8, magSize: 8, reserve: 64, reload: 0, fireCd: 0 };
+  var START = { x: 4.5, y: 15.5, a: -Math.PI / 2 };
+  var P = { x: 4.5, y: 15.5, a: -Math.PI / 2, hp: 100, maxHp: 100, mag: 8, magSize: 8, reserve: 64, reload: 0, fireCd: 0 };
   var S = { run: false, over: false, score: 0, kills: 0, wave: 1, spawnLeft: 0, spawnCd: 0, between: 0, hitFlash: 0, shake: 0, bob: 0 };
   var zombies = [];
   var keys = {}, firing = false, lookDrag = null, joy = { on: false, dx: 0, dy: 0, id: null };
@@ -668,14 +668,15 @@
   /* render */
   /* ---- textured ceiling / floor (perspective tile rows) ---- */
   var FOV = Math.PI / 3;
-  var K_CAM = 0.34;
+  var EYE = 1.5, WALL_H = 3.0;   /* room height 3 units, eye at 1.5 */
+  function unitPx() { return (W / 2) / Math.tan(FOV / 2); }
   var LAMPS = null;
   function drawPlane(img, horizon, dir) {
     ctx.fillStyle = dir < 0 ? '#150d28' : '#120b1f';
     ctx.fillRect(0, dir < 0 ? 0 : horizon, W, dir < 0 ? horizon : H - horizon);
     if (!img || !img.complete || !img.naturalWidth) return;
     var tanHalf = Math.tan(FOV / 2);
-    var K = K_CAM * H;
+    var K = EYE * (W / 2) / tanHalf;
     var rx = Math.cos(P.a + Math.PI / 2), ry = Math.sin(P.a + Math.PI / 2);
     var pxOff = (P.x * rx + P.y * ry);
     var dNear = 0.30, dFar = 13, rows = 13, ratio = dFar / dNear;
@@ -709,7 +710,7 @@
   }
   function drawLamps(horizon) {
     if (!LAMPS) buildLamps();
-    var tanHalf = Math.tan(FOV / 2), K = K_CAM * H;
+    var tanHalf = Math.tan(FOV / 2), K = EYE * (W / 2) / tanHalf;
     var now = performance.now();
     for (var i = 0; i < LAMPS.length; i++) {
       var L = LAMPS[i], lrx = L.x - P.x, lry = L.y - P.y, ld = Math.hypot(lrx, lry);
@@ -745,6 +746,7 @@
     drawPlane(IMG.floor, horizon, 1);
     drawLamps(horizon);
 
+    var S1px = (W / 2) / Math.tan(FOV / 2);
     var step = 2;
     for (var x = 0; x < W; x += step) {
       var rayA = P.a - FOV / 2 + (x / W) * FOV;
@@ -762,11 +764,12 @@
       var dist = side === 0 ? (sdx - ddx) : (sdy - ddy);
       dist = Math.max(0.05, dist);
       var perp = dist * Math.cos(rayA - P.a);
-      var lineH = Math.min(H * 1.6, (H / perp) * 0.62);
+      var Spx = S1px / perp;
+      var lineH = Math.min(H * 3.2, WALL_H * Spx);
       var shade = Math.max(0.25, 1 - perp / 12) * (side === 0 ? 1 : 0.78);
       var c = Math.round(120 * shade), c2 = Math.round(150 * shade), c3 = Math.round(90 * shade);
       ctx.fillStyle = 'rgb(' + c + ',' + c2 + ',' + c3 + ')';
-      var wtop = horizon - lineH / 2;
+      var wtop = horizon + EYE * Spx - lineH;
       ctx.fillRect(x + shakeX, wtop, step + 1, lineH);
       /* ---- wall detail: tiles, mortar, baseboard, cracks ---- */
       var wX = side === 0 ? (P.y + perp * dy) : (P.x + perp * dx);
@@ -801,7 +804,8 @@
     var list = zombies.slice().sort(function (a, b) {
       return Math.hypot(b.x - P.x, b.y - P.y) - Math.hypot(a.x - P.x, a.y - P.y);
     });
-    var tanHalf = Math.tan(FOV / 2), K = K_CAM * H;
+    var tanHalf = Math.tan(FOV / 2), K = EYE * (W / 2) / tanHalf, S1 = (W / 2) / tanHalf;
+    var ZH = { normal: 1.80, fast: 1.70, tank: 2.15 };
     for (var i = 0; i < list.length; i++) {
       var z = list[i];
       var rx = z.x - P.x, ry = z.y - P.y;
@@ -809,7 +813,7 @@
       var ang = norm(Math.atan2(ry, rx) - P.a);
       if (Math.abs(ang) > FOV / 2 + 0.4) continue;
       var sx = W / 2 + (ang / (FOV / 2)) * (W / 2);
-      var sh = Math.min(H * 1.55, (H / Math.max(0.5, d)) * 0.95 * (z.r / 0.30));
+      var sh = Math.min(H * 2.4, (ZH[z.kind] || 1.8) * (S1 / Math.max(0.5, d)));
       var sw = sh * 0.667;
       var groundY = horizon + (K / Math.max(0.5, d));
       var top = groundY - sh;
