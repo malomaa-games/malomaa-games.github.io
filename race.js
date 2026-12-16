@@ -541,10 +541,7 @@ function loadCar(id) {
       const size = box.getSize(new THREE.Vector3());
       root.position.sub(box.getCenter(new THREE.Vector3()));
       if (size.x > size.z) root.rotation.y = -Math.PI / 2;
-      /* every model in this pack exports facing +Z; the chase camera sits behind
-         the car looking down -Z, so the model needs a half turn or the player
-         sees the bonnet instead of the boot. CAR_FLIP[id] === false opts out. */
-      if (CAR_FLIP[id] !== false) root.rotation.y += Math.PI;
+      if (CAR_FLIP[id]) root.rotation.y += Math.PI;
       const wrap = new THREE.Group();
       wrap.add(root);
       wrap.updateMatrixWorld(true);
@@ -684,7 +681,10 @@ function frame(now) {
   }
   if (playerCar) {
     playerCar.position.x = G.lateral;
-    playerCar.rotation.y = -G.lateral * 0.055 + (G.lateralV || 0) * 0.02;
+    /* the models load nose-toward +Z; the chase camera looks down -Z, so the
+       car has to be turned to show its back. The per-frame steer angle is added
+       to this base instead of replacing it. */
+    playerCar.rotation.y = Math.PI - G.lateral * 0.055 + (G.lateralV || 0) * 0.02;
     playerCar.rotation.z = -G.lateral * 0.02;
   }
   renderer.render(scene, camera);
@@ -771,7 +771,19 @@ function crash() {
 }
 
 /* ---------- start / restart ---------- */
+function applyPicked() {
+  if (!picked || picked === playerCarId) return;
+  playerCarId = picked;
+  loadCar(picked).then((m) => {
+    if (!m) return;
+    if (playerCar) scene.remove(playerCar);
+    playerCar = m; playerCar.position.set(G.lateral, 0, -7.4);
+    playerCar.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    scene.add(playerCar);
+  });
+}
 function startRun() {
+  applyPicked();
   G.state = 'play'; G.speed = 6; G.top = 0; G.lateral = 0; G.lateralV = 0;
   G.dist = 0; G.passed = 0; G.nitro = 1; G.boosting = false; G.crash = false;
   G.shake = 0;
@@ -1078,7 +1090,7 @@ function loadGarage() {
       paintGarage();
     }).catch(() => { });
     MM.fs.get('players/' + uid + '/picked').then((s) => {
-      if (s && s.exists()) { picked = s.val() || picked; selected = picked; migrateGarage(); paintGarage(); }
+      if (s && s.exists()) { picked = s.val() || picked; selected = picked; migrateGarage(); paintGarage(); applyPicked(); }
     }).catch(() => { });
   }
 }
@@ -1175,7 +1187,7 @@ function buyCar() {
 }
 function pickCar() {
   if (!owned[selected]) return;
-  picked = selected; saveGarage(); paintGarage();
+  picked = selected; playerCarId = picked; saveGarage(); paintGarage();
   if (playerCar) { scene.remove(playerCar); }
   loadCar(picked).then((m) => {
     if (!m) return;
