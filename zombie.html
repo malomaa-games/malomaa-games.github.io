@@ -572,12 +572,9 @@
     var vh = Math.min(H * 0.80, W * 1.38) * (WS[GUN.weapon] || 1);
     if (im && im.complete && im.naturalWidth) {
       var vw = vh * im.naturalWidth / im.naturalHeight;
-      var gx = W * 0.72 + bobX * 0.5 + rec * 7;
-      var rightEdge = gx + vw * 0.40;
-      if (rightEdge > W * 1.03) gx = W * 1.03 - vw * 0.40;
-      if (gx - vw * 0.60 > W * 0.06) gx = W * 0.06 + vw * 0.60;
+      var gx = W * 0.5 + vw * 0.15 - vh * 0.03 + bobX * 0.5 + rec * 7;
       var gy = H + bobY * 0.7 + rec * 16;
-      var ang = 0.075 + rec * 0.025;
+      var ang = 0.03 + rec * 0.02;
       var x0 = -vw * 0.60, y0 = -vh * 0.985;
       ctx.save();
       ctx.translate(gx, gy);
