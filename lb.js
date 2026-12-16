@@ -346,9 +346,9 @@ function paintBoard() {
     h += `<div class="emptybox"><div class="big">🏆</div><p>${esc(t('empty'))}</p><p class="note">${esc(L(GAME_NAME[state.game]))} · ${esc(rangeLabel(state.season))}</p></div>`;
   } else {
     const top = rows.slice(0, 3);
-    const order = [1, 0, 2];
+    const order = [1, 0, 2].filter(i => top[i]);
     h += `<div class="podium">` + order.map(i => {
-      const r = top[i]; if (!r) return `<div class="pod"></div>`;
+      const r = top[i]; if (!r) return '';
       return `<div class="pod p${i + 1}"><div class="m">${['🥇', '🥈', '🥉'][i]}</div>
         <div class="n"${r.color ? ` style="color:${esc(r.color)}"` : ''}>${esc(r.nick || '—')}</div>
         <div class="v">${esc(scoreText(r))}</div></div>`;
@@ -786,7 +786,11 @@ async function changeNick(raw) {
 
 /* ---------- scores, wallet ---------- */
 async function submit(game, data) {
-  if (game === 'tower') data = Object.assign({}, data, { score: (data.cleared || 0) * 100 + (data.lives || 0) });
+  if (game === 'tower') {
+    // score stays on the 8-wave scale (rules cap 820) while cleared/waves keep the real numbers for display
+    const tc = Math.max(0, Number(data.cleared) || 0), tw = Math.max(1, Number(data.waves) || 8);
+    data = Object.assign({}, data, { score: Math.round(tc / tw * 8) * 100 + Math.max(0, Number(data.lives) || 0) });
+  }
   if (game === 'zombie') data = Object.assign({}, data, { score: Math.min(EARN.zombie.maxScore, Math.max(0, Number(data.score) || 0)), cleared: Math.max(0, (Number(data.wave) || 1) - 1) });
   const payload = {
     score: Math.max(0, Math.round(Number(data.score) || 0)),
@@ -801,7 +805,7 @@ async function submit(game, data) {
   const earned = game === 'zombie'
     ? Math.min(800, Math.round((payload.score * EARN.zombie.perPoint + ((payload.cleared || 0) >= EARN.zombie.clearWaves ? EARN.zombie.bonus : 0)) * vipMul))
     : (game === 'tower'
-    ? (payload.cleared || 0) * EARN.tower.perWave + (payload.lives || 0) * EARN.tower.perLife + ((payload.cleared || 0) >= (payload.waves || 8) ? EARN.tower.winBonus : 0)
+    ? Math.round((payload.cleared || 0) / (payload.waves || 8) * 8) * EARN.tower.perWave + (payload.lives || 0) * EARN.tower.perLife + (payload.cleared >= (payload.waves || 8) ? EARN.tower.winBonus : 0)
     : payload.score * EARN.trivia.perCorrect + (payload.score >= EARN.trivia.bonusAt ? EARN.trivia.bonus : 0)) * vipMul;
   try {
     const sref = ref(db, 'scores/' + game + '/' + season + '/' + user.uid);
