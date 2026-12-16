@@ -89,7 +89,7 @@
   <p class="hint">ديسكتوب: WASD/الأسهم للحركة · حرّك الماوس للبص · كليك للضرب · R لإعادة التحميل<br>موبايل: الجويستيك للحركة · اسحب على الشاشة للبص · زرار الضرب</p>
 </div>
 <script data-goatcounter="https://malomaa-games.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
-<script src="./lb.js?v=25"></script>
+<script type="module" src="./lb.js?v=25"></script>
 <script>
 (function () {
   'use strict';
@@ -185,6 +185,7 @@
     var c = (window.Malomaa && window.Malomaa.coins) ? window.Malomaa.coins() : null;
     coinsEl.textContent = '🪙 ' + (c == null ? '—' : c.toLocaleString('ar-EG'));
   }
+  window.addEventListener('mm:ready', function () { paintCoins(); try { loadGuns(); } catch (e) {} });
   if (window.Malomaa && window.Malomaa.onReady) window.Malomaa.onReady(paintCoins); else setTimeout(paintCoins, 700);
 
   function hud() {
