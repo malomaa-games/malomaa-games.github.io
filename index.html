@@ -122,6 +122,11 @@
       <div style="flex:1"><h3>كلمات المعبد</h3><p>كوّن كلمات عربية من الحروف قبل الوقت.</p></div>
       <button type="button" data-play="words">العب</button>
     </div>
+    <div class="card game-row">
+      <div class="ic">🚗</div>
+      <div style="flex:1"><h3>كورنيش</h3><p>اجري على الكورنيش بعربيتك</p></div>
+      <button type="button" data-play="race">العب</button>
+    </div>
     <p class="note">النقط بتتجمّع في نفس المحفظة من كل الألعاب، وبتتصرف في المتجر وفي بيتك.</p>
   </section>
   <section id="tab-shop"><div id="shop-app"></div></section>
@@ -140,12 +145,13 @@
       <button type="button" data-sw="runner" id="swRunner">جري</button>
       <button type="button" data-sw="puzzle" id="swPuzzle">بازل</button>
       <button type="button" data-sw="words" id="swWords">كلمات</button>
+      <button type="button" data-sw="race" id="swRace">كورنيش</button>
     </div>
   </div>
   <iframe id="frame" title="لعبة" allow="autoplay"></iframe>
 </div>
 
-<script type="module" src="lb.js?v=31"></script>
+<script type="module" src="lb.js?v=30"></script>
 <script type="module" src="world.js?v=24"></script>
 <script type="module">
   const tabs = document.querySelectorAll('.tabs button');
@@ -164,7 +170,7 @@
 
   const stage = document.getElementById('stage'), frame = document.getElementById('frame');
   function play(game) {
-    frame.src = '/' + game + '.html?v=32';
+    frame.src = '/' + game + '.html?v=33';
     stage.classList.add('on');
     document.getElementById('swTrivia').classList.toggle('on', game === 'trivia');
     document.getElementById('swTower').classList.toggle('on', game === 'tower');
@@ -172,6 +178,7 @@
     document.getElementById('swRunner').classList.toggle('on', game === 'runner');
     document.getElementById('swPuzzle').classList.toggle('on', game === 'puzzle');
     document.getElementById('swWords').classList.toggle('on', game === 'words');
+    document.getElementById('swRace').classList.toggle('on', game === 'race');
   }
   document.querySelectorAll('[data-play]').forEach(b => b.onclick = () => play(b.dataset.play));
   document.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => play(b.dataset.sw));

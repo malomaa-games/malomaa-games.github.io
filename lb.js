@@ -19,18 +19,14 @@ const TZ = 'Africa/Cairo';
 const WEEK_START = 6;                  // 0=Sun .. 6=Sat
 const PRIZE = { ar: 'اسكنة نادرة + لقب لأول ٣', en: 'Rare skin + title for the top 3' };
 const CASH = { perPound: 1000, minPounds: 50 };   // 1000 points = 1 EGP, minimum payout 50 EGP (manual)
-const DAILY = { cap: 4000 };          // points per account per Cairo day; the database rules enforce this
-const REF = { bonus: 1000, max: 20 }; // referral: 1000 points to each side, at most 20 credited invites
-/* start of the current Cairo day, in ms (Cairo is UTC+2 in winter; the rules use the same fixed offset) */
-const dayStart = (ms = Date.now()) => { const t = ms + 7200000; return t - (t % 86400000); };
-const todayEarned = () => (profile && profile.earned && profile.earned.d === dayStart()) ? (profile.earned.n || 0) : 0;
 const EARN = {
   trivia: { perCorrect: 10, bonusAt: 7, bonus: 100 },
   tower:  { perWave: 50, perLife: 10, winBonus: 100 },
   zombie: { perPoint: 1, clearWaves: 5, bonus: 100, maxScore: 700 },  // 1 point per score point, +100 for clearing 5 waves
   runner: { perMeter: 0.25, max: 600 },
   puzzle: { perScore: 0.35, max: 700 },
-  words:  { perScore: 0.40, max: 700 }
+  words:  { perScore: 0.40, max: 700 },
+  race:   { perMeter: 0.20, max: 700 }
 };
 const THEMES = [
   { id: 'theme_night', price: 400, ar: 'ثيم الليل', en: 'Night theme',
@@ -104,15 +100,17 @@ const GAME_NAME = {
   zombie: { ar: 'زومبي', en: 'Zombie' },
   runner: { ar: 'جري المعبد', en: 'Temple run' },
   puzzle: { ar: 'بازل المعبد', en: 'Temple puzzle' },
-  words:  { ar: 'كلمات المعبد', en: 'Temple words' }
+  words:  { ar: 'كلمات المعبد', en: 'Temple words' },
+  race:   { ar: 'كورنيش', en: 'Corniche' }
 };
-const GAMES = ['trivia', 'tower', 'zombie', 'runner', 'puzzle', 'words'];
+const GAMES = ['trivia', 'tower', 'zombie', 'runner', 'puzzle', 'words', 'race'];
 const WORLD_CHARS = [{id:'farmer',emoji:'🧑‍🌾'},{id:'wizard',emoji:'🧙'},{id:'archer',emoji:'🏹'},{id:'camel',emoji:'🐪'},{id:'eagle',emoji:'🦅'},{id:'cat',emoji:'🐈'}];
 const PAGE_GAME = /tower/i.test(location.pathname) ? 'tower'
   : (/zombie/i.test(location.pathname) ? 'zombie'
   : (/runner/i.test(location.pathname) ? 'runner'
   : (/puzzle/i.test(location.pathname) ? 'puzzle'
-  : (/words/i.test(location.pathname) ? 'words' : 'trivia'))));
+  : (/words/i.test(location.pathname) ? 'words'
+  : (/race/i.test(location.pathname) ? 'race' : 'trivia')))));
 
 /* ---------- seasons (Cairo time) ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -330,7 +328,7 @@ async function fetchMine() {
 }
 function scoreText(r) {
   const g = r.game || state.game;
-  if (g === 'runner') return lang() === 'ar' ? `${num(r.score)} متر` : `${num(r.score)} m`;
+  if (g === 'runner' || g === 'race') return lang() === 'ar' ? `${num(r.score)} متر` : `${num(r.score)} m`;
   if (g === 'puzzle' || g === 'words') return `${num(r.score)} ${lang() === 'ar' ? 'نقطة' : 'pts'}`;
   if (g === 'zombie') {
     const w = (r.cleared === undefined || r.cleared === null) ? null : (r.cleared + 1);
@@ -474,17 +472,14 @@ async function watchAd() {
   toast(lang() === 'ar' ? 'الإعلان هيتوصل قريب — دي تجربة' : 'Ad network coming soon — test view');
   await new Promise(r => setTimeout(r, 1200));
   const id = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const d0 = dayStart(), todayN = todayEarned();
-  const pts = Math.max(0, Math.min(ADS.pointsPerView, DAILY.cap - todayN));
+  const pts = ADS.pointsPerView;
   const ops = {};
   ops['adviews/' + user.uid + '/' + id] = { at: Date.now(), game: PAGE_GAME, points: pts, day: new Date().toISOString().slice(0, 10) };
   ops['players/' + user.uid + '/coins'] = (profile.coins || 0) + pts;
-  ops['players/' + user.uid + '/earned'] = { d: d0, n: todayN + pts };
   ops['players/' + user.uid + '/lastAd'] = Date.now();
   try {
     await update(ref(db), ops);
     profile.coins = (profile.coins || 0) + pts;
-    profile.earned = { d: d0, n: todayN + pts };
     profile.lastAd = Date.now();
     paintBar();
     if (state.tab === 'shop') paintShop();
@@ -610,14 +605,12 @@ async function paintCash(node) {
   const card = 'background:#fff;border:1px solid #e4dbf3;border-radius:18px;padding:14px;margin-bottom:12px';
   let h = `<div style="${card}"><h3 style="margin:0 0 6px;font-size:17px">اكسب فلوس 💵</h3>
     <p style="margin:0;font-size:13px;line-height:1.8;color:#5a4a72">العب واجمع نقط، وكل <b>${num(CASH.perPound)} نقطة = ١ جنيه</b>. أقل سحب <b>${num(CASH.minPounds)} جنيه</b> (${num(minPts)} نقطة).</p>
-    <p style="margin:8px 0 0;font-size:12px;line-height:1.7;color:#9a3412;background:#fff4e5;border-radius:10px;padding:8px 10px">التحويل يدوي مش فوري: صاحب اللعبة بيراجع الطلب ويحوّل على محفظتك في خلال أيام.</p>
-    <p style="margin:6px 0 0;font-size:12px;line-height:1.7;color:#5a4a72">حد الكسب ${num(DAILY.cap)} نقطة لكل حساب في اليوم، وبيتصفّر كل يوم ١٢ بالليل.</p></div>`;
+    <p style="margin:8px 0 0;font-size:12px;line-height:1.7;color:#9a3412;background:#fff4e5;border-radius:10px;padding:8px 10px">التحويل يدوي مش فوري: صاحب اللعبة بيراجع الطلب ويحوّل على محفظتك في خلال أيام.</p></div>`;
   h += `<div style="${card}"><div style="font-size:13px;color:#5a4a72">نقطك</div>
     <div style="font-size:26px;font-weight:800;margin:2px 0">🪙 ${num(coins)}</div>
     <div style="font-size:15px;font-weight:800;color:#1f7a5c">= ${num(pounds)} جنيه</div>
     <div style="height:9px;background:#efe9fa;border-radius:99px;margin:10px 0 4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#ffd23f"></div></div>
-    <div style="font-size:12px;color:#5a4a72;margin-top:2px">كسبت النهاردة ${num(todayEarned())} من ${num(DAILY.cap)}</div>
-    <div style="font-size:12px;color:#5a4a72">${coins >= minPts ? 'تقدر تسحب دلوقتي — السحب مفتوح من ' + num(CASH.minPounds) + ' جنيه' : 'فاضل ' + num(minPts - coins) + ' نقطة على ' + num(minPts) + ' — السحب بيفتح عند ' + num(CASH.minPounds) + ' جنيه (' + num(minPts) + ' نقطة)'}</div></div>`;
+    <div style="font-size:12px;color:#5a4a72">${coins >= minPts ? 'تقدر تسحب دلوقتي' : 'فاضل ' + num(minPts - coins) + ' نقطة على أقل سحب'}</div></div>`;
   h += `<div style="${card}"><h3 style="margin:0 0 8px;font-size:15px">إزاي تكسب نقط</h3>
     <ul style="margin:0;padding-inline-start:20px;font-size:13px;line-height:2;color:#221436">
       <li>معلومة على الماشي: ${num(EARN.trivia.perCorrect)} نقط لكل إجابة صح، و+${num(EARN.trivia.bonus)} لو جبت ${num(EARN.trivia.bonusAt)} أو أكتر في الجولة.</li>
@@ -641,28 +634,10 @@ async function paintCash(node) {
     <p class="cash-err" style="margin:0 0 8px;font-size:13px;color:#b3263c"></p>
     <button type="button" class="cash-go" ${can ? '' : 'disabled'} style="font:inherit;font-weight:800;padding:12px;border-radius:12px;border:0;background:${can ? '#1f7a5c' : '#cfc7e0'};color:#fff;width:100%;cursor:${can ? 'pointer' : 'not-allowed'}">${can ? 'اطلب سحب' : 'السحب مقفول تحت ' + num(CASH.minPounds) + ' جنيه (' + num(minPts) + ' نقطة)'}</button>
     <p style="margin:8px 0 0;font-size:12px;color:#5a4a72">النقط بتتخصم أول ما تبعت الطلب، وترجع لو اترفض.</p></div>`;
-  const refLink = location.origin + '/?ref=' + user.uid;
-  h += `<div style="${card}"><h3 style="margin:0 0 6px;font-size:15px">🤝 اعزم صاحبك</h3>
-    <p style="margin:0 0 8px;font-size:13px;line-height:1.8;color:#5a4a72">ابعت اللينك ده لصاحبك. لما يسجّل ويلعب جولة واحدة، انت وهو تاخدوا <b>${num(REF.bonus)} نقطة</b> لكل واحد. الحد ${num(REF.max)} دعوة ناجحة.</p>
-    <input class="ref-link" readonly value="${esc(refLink)}" style="font:inherit;width:100%;padding:10px;border:1px solid #d8d2f7;border-radius:11px;margin:0 0 8px;direction:ltr;text-align:left;font-size:12px">
-    <button type="button" class="ref-copy" style="font:inherit;font-weight:800;padding:10px;border-radius:11px;border:0;background:#2b1055;color:#fff;width:100%;cursor:pointer;margin-bottom:8px">انسخ اللينك</button>
-    <div class="ref-stats" style="font-size:13px;line-height:1.8;color:#5a4a72">…</div></div>`;
   h += `<div style="${card}"><h3 style="margin:0 0 8px;font-size:15px">طلباتي</h3><div class="cash-log"><p style="margin:0;font-size:13px;color:#5a4a72">${esc(t('loading'))}</p></div></div>`;
   if (isAdmin) h += `<button type="button" class="cash-admin" style="font:inherit;font-weight:800;padding:12px;border-radius:12px;border:0;background:#2b1055;color:#fff;width:100%;cursor:pointer;margin-bottom:12px">لوحة الطلبات (للمالك)</button>`;
   node.innerHTML = h;
   const go = node.querySelector('.cash-go'); if (go && can) go.onclick = () => requestCash(node);
-  const rc = node.querySelector('.ref-copy');
-  if (rc) rc.onclick = () => { const el = node.querySelector('.ref-link'); if (el) { el.select(); try { document.execCommand('copy'); toast(lang() === 'ar' ? 'اتنسخ' : 'Copied'); } catch (e) { /* ignore */ } } };
-  (async () => {
-    try {
-      const rs = await get(ref(db, 'refs/' + user.uid));
-      const all = rs.val() || {};
-      const landed = Object.keys(all).filter(k => all[k] && all[k].played).length;
-      const paid = profile.refCount || 0;
-      const st = node.querySelector('.ref-stats');
-      if (st) st.innerHTML = 'دعوات وصلت: <b>' + num(landed) + '</b> · محسوبة: <b>' + num(paid) + '</b> · نقطك من الدعوات: <b>' + num(paid * REF.bonus) + '</b>' + (paid >= REF.max ? ' · وصلت للحد الأقصى' : '');
-    } catch (e) { /* ignore */ }
-  })();
   const ab = node.querySelector('.cash-admin'); if (ab) ab.onclick = () => openPanel('reqs');
   try {
     const sn = await get(ref(db, 'cashrequests/' + user.uid));
@@ -683,15 +658,6 @@ async function requestCash(node) {
   if (!(amt >= CASH.minPounds)) { fail('أقل سحب ' + num(CASH.minPounds) + ' جنيه'); return; }
   if ((profile.coins || 0) < points) { fail('نقطك مش كفاية للمبلغ ده'); return; }
   if (!/^01[0-9]{9}$/.test(phone)) { fail('اكتب رقم محفظة مصري صحيح (11 رقم بيبدأ بـ 01)'); return; }
-  try {
-    const season = seasonOf();
-    let played = false;
-    for (const g of ['trivia', 'tower', 'zombie', 'runner', 'puzzle', 'words']) {
-      const s = await get(ref(db, 'scores/' + g + '/' + season + '/' + user.uid));
-      if (s.exists()) { played = true; break; }
-    }
-    if (!played) { fail('لازم تلعب جولة واحدة على الأقل الأسبوع ده قبل ما تطلب سحب'); return; }
-  } catch (e) { fail('مقدرناش نتأكد من نتايجك، حاول تاني'); return; }
   if (!window.confirm('تأكيد طلب سحب ' + amt + ' جنيه؟ هيتخصم ' + points + ' نقطة، والتحويل يدوي في خلال أيام.')) return;
   fail('');
   const id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -824,11 +790,8 @@ async function saveNick(raw) {
     const snap = await get(ref(db, 'nicks/' + lower));
     if (snap.exists() && snap.val() !== user.uid) { state.err = t('taken'); paintMe(); return; }
     if (!snap.exists()) await set(ref(db, 'nicks/' + lower), user.uid);
-    const refUid = new URLSearchParams(location.search).get('ref');
     const data = { nick: nick, nickLower: lower, createdAt: Date.now(), coins: 0, owned: {}, inv: {}, best: {} };
-    if (refUid && refUid !== user.uid) data.refBy = refUid;
     await set(ref(db, 'players/' + user.uid), data);
-    if (data.refBy) { try { await set(ref(db, 'refs/' + data.refBy + '/' + user.uid), { at: Date.now() }); } catch (e) { /* ignore */ } }
     profile = data; state.err = ''; state.nick = nick;
     paintBar(); paintBody();
     if (pending) { const p = pending; pending = null; submit(p.game, p.data); }
@@ -875,8 +838,6 @@ async function submit(game, data) {
   if (!user || !profile) { pending = { game: game, data: data }; toast(t('signinFirst')); openPanel(user ? 'me' : 'me'); return; }
   const season = seasonOf();
   const vipMul = isVip() ? VIP.multiplier : 1;
-  const d0 = dayStart();
-  const todayN = todayEarned();
   let earned;
   if (game === 'zombie') {
     earned = Math.min(800, Math.round((payload.score * EARN.zombie.perPoint + ((payload.cleared || 0) >= EARN.zombie.clearWaves ? EARN.zombie.bonus : 0)) * vipMul));
@@ -884,6 +845,8 @@ async function submit(game, data) {
     earned = Math.round((payload.cleared || 0) / (payload.waves || 8) * 8) * EARN.tower.perWave + (payload.lives || 0) * EARN.tower.perLife + (payload.cleared >= (payload.waves || 8) ? EARN.tower.winBonus : 0);
   } else if (game === 'runner') {
     earned = Math.min(EARN.runner.max, Math.round(payload.score * EARN.runner.perMeter * vipMul));
+  } else if (game === 'race') {
+    earned = Math.min(EARN.race.max, Math.round(payload.score * EARN.race.perMeter * vipMul));
   } else if (game === 'puzzle' || game === 'words') {
     earned = Math.min(EARN[game].max, Math.round(payload.score * EARN[game].perScore * vipMul));
   } else {
@@ -902,9 +865,7 @@ async function submit(game, data) {
     const bestBefore = (profile.best && profile.best[game]) || 0;
     const ops = {};
     if (payload.score > prev) ops['scores/' + game + '/' + season + '/' + user.uid] = entry;
-    const award = Math.max(0, Math.min(earned, DAILY.cap - todayN));
-    ops['players/' + user.uid + '/coins'] = (profile.coins || 0) + award;
-    ops['players/' + user.uid + '/earned'] = { d: d0, n: todayN + award };
+    ops['players/' + user.uid + '/coins'] = (profile.coins || 0) + earned;
     ops['players/' + user.uid + '/best/' + game] = Math.max(bestBefore, payload.score);
     ops['players/' + user.uid + '/lastPlayed'] = Date.now();
     const xpNext = (profile.xp || 0) + 10;
@@ -915,16 +876,12 @@ async function submit(game, data) {
       const lid = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       await set(ref(db, 'ledger/' + user.uid + '/' + lid), { kind: 'score', game: game, season: season, score: payload.score, coins: earned, at: Date.now() });
     } catch (e) { /* ignore */ }
-    profile.coins = (profile.coins || 0) + award;
-    profile.earned = { d: d0, n: todayN + award };
+    profile.coins = (profile.coins || 0) + earned;
     profile.best = Object.assign({}, profile.best, {});
     profile.best[game] = Math.max(bestBefore, payload.score);
     profile.xp = xpNext;
     paintBar();
-    if (award < earned) toast(lang() === 'ar' ? 'وصلت لحد النقط النهاردة (' + num(DAILY.cap) + ') — كمّل بكرة' : 'Daily points limit reached (' + num(DAILY.cap) + ') — back tomorrow');
-    else toast(t('saved') + (award ? ' · +' + num(award) + ' 🪙' : ''));
-    if (profile.refBy) { try { await set(ref(db, 'refs/' + profile.refBy + '/' + user.uid + '/played'), true); } catch (e) { /* already set */ } }
-    claimRefs();
+    toast(t('saved') + (earned ? ' · +' + num(earned) + ' 🪙' : ''));
   } catch (e) { toast(t('offline')); }
 }
 
@@ -1000,56 +957,6 @@ async function usePower(id) {
   return true;
 }
 
-/* ---------- referrals ---------- */
-/* Both sides are credited here, by the account that receives the points, through the same daily
-   counter as playing, so a referral can never deliver more than one day's room. */
-async function claimRefs() {
-  if (!user || !profile) return;
-  const uid = user.uid;
-  const d0 = dayStart();
-  let today = todayEarned();
-  let coins = profile.coins || 0;
-  let count = profile.refCount || 0;
-  let gained = 0;
-  const ops = {};
-  const addExact = pts => {
-    if (DAILY.cap - today < pts) return false;
-    today += pts; coins += pts; gained += pts; return true;
-  };
-  if (profile.refBy) {
-    try {
-      const s = await get(ref(db, 'refs/' + profile.refBy + '/' + uid));
-      const v = s.val() || {};
-      if (v.played && !v.got && addExact(REF.bonus)) ops['refs/' + profile.refBy + '/' + uid + '/got'] = true;
-    } catch (e) { /* ignore */ }
-  }
-  try {
-    const snap = await get(ref(db, 'refs/' + uid));
-    const all = snap.val() || {};
-    for (const k of Object.keys(all)) {
-      if (count >= REF.max) break;
-      const v = all[k] || {};
-      if (!v.played || v.credited) continue;
-      if (!addExact(REF.bonus)) break;
-      ops['refs/' + uid + '/' + k + '/credited'] = true;
-      count += 1;
-    }
-  } catch (e) { /* ignore */ }
-  if (!gained) return;
-  if (count !== (profile.refCount || 0)) ops['players/' + uid + '/refCount'] = count;
-  ops['players/' + uid + '/coins'] = coins;
-  ops['players/' + uid + '/earned'] = { d: d0, n: today };
-  try {
-    await update(ref(db), ops);
-    profile.coins = coins;
-    profile.refCount = count;
-    profile.earned = { d: d0, n: today };
-    paintBar();
-    if (state.tab === 'shop') paintShop();
-    toast('+' + num(gained) + ' 🪙 ' + (lang() === 'ar' ? 'من الدعوات' : 'from invites'));
-  } catch (e) { /* ignore */ }
-}
-
 /* ---------- boot ---------- */
 try {
   app = initializeApp(CFG); auth = getAuth(app); db = getDatabase(app);
@@ -1058,7 +965,6 @@ try {
     user = u || null;
     await loadProfile();
     await loadAdmin();
-    if (profile) claimRefs();
     document.documentElement.dataset.mmReady = '1';
     window.__mmPerks = vipPerks();
     window.__mmProfile = profile;
