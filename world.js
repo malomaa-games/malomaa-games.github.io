@@ -86,37 +86,50 @@ async function save(paths, xpAdd) {
 
 /* ---------- visual scene ---------- */
 const SCENE_CSS = `
-.scene{position:relative;width:100%;aspect-ratio:16/10;border-radius:18px;overflow:hidden;background:linear-gradient(#bfe3ff,#e8f6ff 55%,#dff0d8 55%,#cfe8c2);margin-bottom:12px}
-.scene .sun{position:absolute;top:6%;left:8%;width:12%;aspect-ratio:1;border-radius:50%;background:#ffd23f;box-shadow:0 0 18px #ffd23f88}
-.scene .house{position:absolute;left:50%;transform:translateX(-50%);bottom:24%;width:52%}
-.scene .roof{width:114%;margin-left:-7%;height:0;padding-bottom:32%;background:#7c3aed;clip-path:polygon(50% 0,100% 100%,0 100%)}
-.scene .walls{position:relative;width:86%;margin:0 auto;height:86px;background:#fff7ec;border:2px solid #d9c7ad;border-top:0;border-radius:0 0 10px 10px;display:flex;align-items:flex-end;justify-content:center}
-.scene .window{position:absolute;top:12px;right:12%;width:22px;height:20px;background:#bfe3ff;border:2px solid #d9c7ad;border-radius:3px}
-.scene .door{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:26px;height:40px;background:#c8901a;border-radius:5px 5px 0 0;z-index:1;opacity:.85}
-.scene .hero{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);font-size:34px;z-index:3;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.15))}
-.scene .hero .fit{font-size:16px;vertical-align:top}
-.scene .d{position:absolute;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.12))}
-.scene .d.rug{left:12%;bottom:3px;font-size:20px}
-.scene .d.lamp{left:8%;top:-6px;font-size:18px}
-.scene .d.chair{right:10%;bottom:3px;font-size:18px}
-.scene .d.plant{left:26%;bottom:3px;font-size:16px}
-.scene .d.clock{right:8%;top:10px;font-size:16px}
-.scene .d.painting{left:50%;top:10px;transform:translateX(-50%);font-size:16px}
-.scene .out{position:absolute;line-height:1}
-.scene .out.pool{left:4%;bottom:4%;font-size:22px}
-.scene .out.fountain{right:4%;bottom:4%;font-size:22px}
-.scene .yard{position:absolute;left:0;right:0;bottom:0;height:22%;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px 6px}
-.scene .yard .p{position:relative;display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(180deg,#a9744f,#a9744f 6px,#9d6a46 6px,#9d6a46 12px);border-radius:8px;font-size:20px;box-shadow:inset 0 -3px 0 #7f5334}
-.scene .yard .p.g1{font-size:16px}
-.scene .yard .p.g2{font-size:20px}
-.scene .yard .p.ready{background:#8fbf6a;animation:pulse 1.6s ease-in-out infinite}
-@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
-.scene.s0 .roof{background:#a9744f;padding-bottom:46%;clip-path:polygon(50% 0,100% 100%,0 100%)}
-.scene.s0 .walls{height:52px;background:#e9d9c4}
-.scene.s3 .walls{height:110px}
-.scene.s4 .walls{height:120px;background:#fff3d6;border-color:#e0b64a}
+.scene{position:relative;width:100%;max-width:520px;margin:0 auto 12px;aspect-ratio:16/10;border-radius:18px;overflow:hidden;background:linear-gradient(#cfeaff 0%,#eaf7ff 54%,#e7f6dd 54%,#d3ecc0 100%)}
+.scene .sun{position:absolute;top:7%;left:7%;width:11%;aspect-ratio:1;border-radius:50%;background:#ffd23f;box-shadow:0 0 16px #ffd23f99}
+.scene .cloud{position:absolute;background:#ffffffcc;border-radius:999px}
+.scene .cloud.c1{width:18%;height:6.5%;top:13%;right:14%}
+.scene .cloud.c2{width:12%;height:4.5%;top:24%;left:30%}
+.scene .tree{position:absolute;bottom:25%;line-height:1;filter:drop-shadow(0 2px 2px #00000022)}
+.scene .tree.t1{left:5%;font-size:26px}
+.scene .tree.t2{right:6%;bottom:24%;font-size:21px}
+.scene .fence{position:absolute;left:0;right:0;bottom:22.5%;height:10px;background:repeating-linear-gradient(90deg,#cfae83 0 5px,transparent 5px 13px);border-top:2px solid #c19a6b;opacity:.9}
+.scene .shadow{position:absolute;left:50%;transform:translateX(-50%);bottom:24.5%;width:38%;height:9px;background:#0000001f;border-radius:50%}
+.scene .house{position:absolute;left:50%;transform:translateX(-50%);bottom:27%;width:46%}
+.scene .roof{width:112%;margin-left:-6%;height:0;padding-bottom:30%;background:#7c3aed;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.scene .walls{position:relative;width:88%;margin:0 auto;height:78px;background:#fff7ec;border:2px solid #d9c7ad;border-top:0;border-radius:0 0 9px 9px}
+.scene .window{position:absolute;top:11px;right:11%;width:24px;height:22px;background:#dff1ff;border:2px solid #b99f7d;border-radius:3px;box-shadow:inset 0 0 6px #8fcdf0}
+.scene .window:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:#b99f7d}
+.scene .window:before{content:"";position:absolute;top:50%;left:0;right:0;height:1px;background:#b99f7d}
+.scene .doorway{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:28px;height:44px;background:#2b1a0e;border-radius:5px 5px 0 0}
+.scene .door{position:absolute;bottom:0;left:calc(50% + 14px);width:20px;height:42px;background:#c8901a;border-radius:3px;transform:skewY(-9deg);box-shadow:-1px 0 0 #8a5f11 inset}
+.scene .hero{position:absolute;bottom:1px;left:50%;transform:translateX(-50%);font-size:32px;line-height:1;z-index:3;filter:drop-shadow(0 2px 2px #00000022)}
+.scene .hero .fit{font-size:15px;vertical-align:top}
+.scene .d{position:absolute;line-height:1;z-index:2;filter:drop-shadow(0 1px 1px #00000018)}
+.scene .d.rug{left:14%;bottom:2px;font-size:19px}
+.scene .d.lamp{left:7%;top:-4px;font-size:17px}
+.scene .d.chair{right:8%;bottom:2px;font-size:17px}
+.scene .d.plant{left:26%;bottom:2px;font-size:15px}
+.scene .d.clock{right:6%;top:9px;font-size:15px}
+.scene .d.painting{left:50%;top:9px;transform:translateX(-50%);font-size:15px}
+.scene .out{position:absolute;line-height:1;z-index:2}
+.scene .out.pool{left:3%;bottom:5%;font-size:21px}
+.scene .out.fountain{right:3%;bottom:5%;font-size:21px}
+.scene .yard{position:absolute;left:0;right:0;bottom:0;height:22%;display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:5px 6px}
+.scene .yard .p{position:relative;display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(180deg,#a9744f,#a9744f 6px,#9d6a46 6px,#9d6a46 12px);border-radius:8px;font-size:19px;box-shadow:inset 0 -3px 0 #7f5334}
+.scene .yard .p .bar{position:absolute;left:10%;right:10%;bottom:4px;height:3px;background:#00000026;border-radius:2px;overflow:hidden}
+.scene .yard .p .bar i{display:block;height:100%;background:#ffd23f}
+.scene .yard .p.ready{background:repeating-linear-gradient(180deg,#7fb356,#7fb356 6px,#6ea347 6px,#6ea347 12px);animation:pulse 1.7s ease-in-out infinite}
+.scene .yard .p.ready:after{content:"✨";position:absolute;top:-2px;right:2px;font-size:11px}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+.scene.s0 .roof{background:#a9744f;padding-bottom:42%}
+.scene.s0 .walls{height:48px;background:#e9d9c4}
+.scene.s3 .walls{height:100px}
+.scene.s4 .walls{height:108px;background:#fff3d6;border-color:#e0b64a}
 .scene.s4 .roof{background:#ffd23f}
-.scene .tag{position:absolute;top:6px;right:8px;background:#2b1055cc;color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px}
+.scene .tag{position:absolute;top:7px;right:9px;background:#2b1055cc;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;z-index:4}
+@media (max-width:420px){.scene .walls{height:64px}.scene .scene .hero{font-size:28px}}
 `;
 let cssInjected = false;
 function injectSceneCss() {
@@ -146,26 +159,31 @@ function sceneHTML() {
   for (let i = 0; i < 4; i++) {
     const p = world.plots && world.plots['p' + i];
     if (!p) { plots += '<div class="p"></div>'; continue; }
-    const s = W.seeds.find(x => x.id === p.seed) || W.seeds[0];
+    const sd = W.seeds.find(x => x.id === p.seed) || W.seeds[0];
     const ready = p.ready <= Date.now();
-    const frac = Math.min(1, (Date.now() - p.at) / Math.max(1, p.ready - p.at));
+    const frac = Math.max(0, Math.min(1, (Date.now() - p.at) / Math.max(1, p.ready - p.at)));
     const cls = ready ? 'ready' : frac < 0.4 ? 'g1' : 'g2';
-    const glyph = ready ? s.emoji : frac < 0.4 ? '🌱' : '🌿';
-    plots += `<div class="p ${cls}">${glyph}</div>`;
+    const glyph = ready ? sd.emoji : frac < 0.4 ? '🌱' : '🌿';
+    plots += `<div class="p ${cls}" title="${esc(sd.ar)}">${glyph}<span class="bar"><i style="width:${Math.round(frac * 100)}%"></i></span></div>`;
   }
   return `<div class="scene s${world.house || 0}">
     <div class="sun"></div>
+    <div class="cloud c1"></div><div class="cloud c2"></div>
     <div class="tag">${esc(house.ar)}</div>
+    <span class="tree t1">🌳</span><span class="tree t2">🌲</span>
+    <div class="shadow"></div>
     <div class="house">
       <div class="roof"></div>
       <div class="walls">
         <div class="window"></div>
         ${inside}
-        <div class="hero">${ch.emoji}<span class="fit">${outfit.emoji}</span></div>
+        <div class="doorway"></div>
         <div class="door"></div>
+        <div class="hero">${ch.emoji}<span class="fit">${outfit.emoji}</span></div>
       </div>
     </div>
     ${outside}
+    <div class="fence"></div>
     <div class="yard">${plots}</div>
   </div>`;
 }
