@@ -281,6 +281,7 @@ function yardSVG() {
   out += '</svg>';
   return out;
 }
+let cssInjected = false;
 function injectSceneCss() {
   if (cssInjected || document.getElementById('mm-scene-css')) { cssInjected = true; return; }
   const st = document.createElement('style');
