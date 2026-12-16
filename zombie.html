@@ -123,31 +123,31 @@
 
   var MAP = [
     '11111111111111111111111111',
-    '1.......1..1.......1111111',
-    '1.......1..1.......1111111',
-    '1..................1111111',
-    '1..................1111111',
-    '1.......1..1.......1111111',
-    '1.......1..1.......1111111',
-    '1.......1..1.......1111111',
-    '111..1111..111..1111111111',
-    '1........................1',
-    '1........................1',
-    '111..1111..111..1111111111',
-    '1.......1..1.......1111111',
-    '1.......1..1.......1111111',
-    '1.......1..1.......1111111',
-    '1..................1111111',
-    '1..................1111111',
-    '1.......1..1.......1111111',
-    '1.......1..1.......1111111',
-    '111111111..11..11111111111',
-    '111111111..11..11111111111',
-    '111111111..1....1111111111',
-    '111111111..1....1111111111',
-    '111111111..1....1111111111',
-    '111111111..1....1111111111',
-    '11111111111111111111111111'
+    '1111............111......1',
+    '1111................1....1',
+    '1111..1..1..1...111....111',
+    '1111............111......1',
+    '1111............11111.1111',
+    '1111..1..1..1...11111.1111',
+    '1111............11111.1111',
+    '111111111..1111111111....1',
+    '1..........1111111111....1',
+    '1..........1111111111...11',
+    '1.11111....1111111111....1',
+    '1..........1111111111....1',
+    '1.1111.....1111111111..111',
+    '1..........1111111111..111',
+    '1.11111....11..........111',
+    '1..........11..........111',
+    '11111......111..11111..111',
+    '1111...............11..111',
+    '1.11111.........11.1.....1',
+    '1.11111....1111....1.111.1',
+    '1..........1111..........1',
+    '1..........1111..........1',
+    '1.......11.........1...1.1',
+    '1..................1.....1',
+    '1..................1111111'
   ];
   var MW = 26, MH = 26;
   function freeSpot(x, y) {
@@ -159,7 +159,21 @@
     return MAP[y | 0].charAt(x | 0) === '1' ? 1 : 0;
   }
 
-  var DARK_ROOMS = [[12, 1, 18, 7], [12, 21, 15, 24]];
+
+  /* which landmark are we in: tints the walls so places feel different */
+  var REGIONS = [
+    { n: 'hall', x0: 4, y0: 1, x1: 15, y1: 7, c: [156, 136, 108] },
+    { n: 'control', x0: 19, y0: 1, x1: 24, y1: 4, c: [92, 112, 134] },
+    { n: 'storage', x0: 1, y0: 9, x1: 8, y1: 17, c: [122, 100, 80] },
+    { n: 'courtyard', x0: 7, y0: 18, x1: 18, y1: 25, c: [104, 116, 104] },
+    { n: 'start', x0: 1, y0: 21, x1: 6, y1: 25, c: [112, 96, 84] },
+    { n: 'store', x0: 20, y0: 19, x1: 24, y1: 24, c: [96, 104, 120] }
+  ];
+  function regionAt(x, y) {
+    for (var i = 0; i < REGIONS.length; i++) { var r = REGIONS[i]; if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return r; }
+    return null;
+  }
+  var DARK_ROOMS = [[7, 18, 18, 24], [20, 19, 24, 24]];
   function inDark(x, y) {
     for (var i = 0; i < DARK_ROOMS.length; i++) {
       var d = DARK_ROOMS[i];
@@ -244,6 +258,7 @@
       }
       if (bestHit) {
         hits++;
+        sfxHit();
         bestHit.hp -= g.dmg; bestHit.hit = 0.15;
         if (bestHit.hp <= 0 && !bestHit.dead) {
           bestHit.dead = 0.9;
@@ -305,6 +320,31 @@
     try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
     master = AC.createGain(); master.gain.value = 0.55; master.connect(AC.destination);
     startDrone();
+    loadSnd();
+  }
+  var SND = {}, ambienceNode = null, stepT2 = 0;
+  function loadSnd() {
+    if (!AC) return;
+    var files = { shot: 'sfx/shot.mp3', hit: 'sfx/hit.mp3', growl: 'sfx/growl.mp3', step: 'sfx/step.mp3', reload: 'sfx/reload.mp3', ambience: 'sfx/ambience.mp3' };
+    Object.keys(files).forEach(function (k) {
+      if (SND[k]) return;
+      fetch(files[k]).then(function (r) { return r.arrayBuffer(); }).then(function (b) { return AC.decodeAudioData(b); })
+        .then(function (buf) { SND[k] = buf; if (k === 'ambience') startAmbience(); }).catch(function () {});
+    });
+  }
+  function playBuf(name, vol, rate) {
+    if (!AC || !SND[name]) return false;
+    var src = AC.createBufferSource(); src.buffer = SND[name];
+    if (rate) src.playbackRate.value = rate;
+    var g = AC.createGain(); g.gain.value = vol;
+    src.connect(g); g.connect(master); src.start(); return true;
+  }
+  function startAmbience() {
+    if (!AC || !SND.ambience || ambienceNode) return;
+    var src = AC.createBufferSource(); src.buffer = SND.ambience; src.loop = true;
+    var g = AC.createGain(); g.gain.value = 0.34;
+    src.connect(g); g.connect(master); src.start(); ambienceNode = src;
+    if (drone) { try { drone.g.gain.value = 0.02; } catch (e) {} }
   }
   function noiseBuf(dur, decay) {
     var n = Math.floor(AC.sampleRate * dur), b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
@@ -323,6 +363,7 @@
   }
   function sfxShot() {
     if (!AC) return;
+    if (playBuf('shot', 0.85, rnd(0.97, 1.04))) return;
     var src = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter();
     src.buffer = noiseBuf(0.22, 1.6); f.type = 'lowpass'; f.frequency.value = 2200;
     g.gain.setValueAtTime(1.0, AC.currentTime); g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + 0.22);
@@ -330,6 +371,7 @@
   }
   function sfxReload() {
     if (!AC) return;
+    if (playBuf('reload', 0.8)) return;
     [0, 0.16, 0.34].forEach(function (t, i) {
       var o = AC.createOscillator(), g = AC.createGain();
       o.type = 'square'; o.frequency.value = i === 2 ? 560 : 300;
@@ -340,6 +382,7 @@
   }
   function sfxGrowl() {
     if (!AC) return;
+    if (playBuf('growl', 0.75, rnd(0.85, 1.15))) return;
     var o = AC.createOscillator(), g = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain();
     o.type = 'sawtooth'; o.frequency.value = 62 + Math.random() * 46;
     lfo.type = 'sine'; lfo.frequency.value = 5 + Math.random() * 7; lg.gain.value = 16;
@@ -352,10 +395,16 @@
   }
   function sfxStep() {
     if (!AC) return;
+    if (playBuf('step', 0.55, rnd(0.9, 1.12))) return;
     var src = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter();
     src.buffer = noiseBuf(0.09, 3); f.type = 'lowpass'; f.frequency.value = 420;
     g.gain.setValueAtTime(0.16, AC.currentTime); g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + 0.1);
     src.connect(f); f.connect(g); g.connect(master); src.start();
+  }
+  function sfxHit() {
+    if (!AC) return;
+    if (playBuf('hit', 0.9, rnd(0.88, 1.12))) return;
+    if (!AC) return;
   }
   function sfxHurt() {
     if (!AC) return;
@@ -582,11 +631,11 @@
     var bobX = Math.sin(S.bob * 0.9) * 7, bobY = Math.abs(Math.cos(S.bob * 0.9)) * 7;
     var rec = (S.recoil || 0);
     var WS = { pistol: 1, rifle: 1, sniper: 1, shotgun: 0.74 };
-    var vh = Math.min(H * 0.80, W * 1.38) * (WS[GUN.weapon] || 1);
+    var vh = Math.min(H * 0.46, W * 0.74) * (WS[GUN.weapon] || 1);
     if (im && im.complete && im.naturalWidth) {
       var vw = vh * im.naturalWidth / im.naturalHeight;
-      var gx = W * 0.5 + vw * 0.15 - vh * 0.03 + bobX * 0.5 + rec * 7;
-      var gy = H + bobY * 0.7 + rec * 16;
+      var gx = W * 0.62 + vw * 0.10 + bobX * 0.5 + rec * 6;
+      var gy = H + H * 0.035 + bobY * 0.7 + rec * 14;
       var ang = 0.03 + rec * 0.02;
       var x0 = -vw * 0.60, y0 = -vh * 0.985;
       ctx.save();
@@ -674,11 +723,17 @@
       if (freeSpot(nx, P.y)) P.x = nx;
       if (freeSpot(P.x, ny)) P.y = ny;
       S.bob += Math.hypot(dxm, dym) * 7.5;
+      stepT2 -= dt; if (Math.hypot(dxm, dym) > 0.0004 && stepT2 <= 0) { stepT2 = 0.42; sfxStep(); }
     }
 
     if (firing) shoot();
     growlT -= dt; stepT -= dt;
-    if (growlT <= 0 && zombies.length) { growlT = Math.max(0.7, 2.4 - S.wave * 0.15); sfxGrowl(); }
+    if (growlT <= 0 && zombies.length) {
+      var nearD = 99;
+      for (var gi = 0; gi < zombies.length; gi++) { if (zombies[gi].dead) continue; var gd = Math.hypot(zombies[gi].x - P.x, zombies[gi].y - P.y); if (gd < nearD) nearD = gd; }
+      if (nearD < 8) { growlT = Math.max(0.7, 2.4 - S.wave * 0.15) * (nearD < 4 ? 0.7 : 1); sfxGrowl(); }
+      else growlT = 0.4;
+    }
     if (stepT <= 0 && (mx || my)) { stepT = 0.42; sfxStep(); }
 
     for (var i = zombies.length - 1; i >= 0; i--) {
@@ -743,8 +798,10 @@
   }
   function buildLamps() {
     LAMPS = [];
-    for (var y = 2; y < MH - 2; y += 4) {
-      for (var x = 2; x < MW - 2; x += 4) {
+    var LAMP_SPOTS = [[5.5, 2.5], [10.5, 2.5], [14.5, 4.5], [21.5, 2.5], [3.5, 10.5], [6.5, 14.5], [9.5, 12.5], [9.5, 19.5], [12.5, 22.5], [16.5, 21.5], [3.5, 23.5], [21.5, 21.5], [22.5, 10.5]];
+    for (var li = 0; li < LAMP_SPOTS.length; li++) if (!wallAt(LAMP_SPOTS[li][0], LAMP_SPOTS[li][1])) LAMPS.push({ x: LAMP_SPOTS[li][0], y: LAMP_SPOTS[li][1] });
+    for (var y = 2; y < MH - 2; y += 6) {
+      for (var x = 2; x < MW - 2; x += 6) {
         if (!wallAt(x, y) && !wallAt(x + 1, y) && !wallAt(x, y + 1)) LAMPS.push({ x: x + 0.5, y: y + 0.5 });
       }
     }
@@ -808,7 +865,8 @@
       var Spx = S1px / perp;
       var lineH = Math.min(H * 3.2, WALL_H * Spx);
       var shade = Math.max(0.25, 1 - perp / 12) * (side === 0 ? 1 : 0.78);
-      var c = Math.round(134 * shade), c2 = Math.round(130 * shade), c3 = Math.round(124 * shade);
+      var rg = regionAt(mapX, mapY), bc = rg ? rg.c : [134, 130, 124];
+      var c = Math.round(bc[0] * shade), c2 = Math.round(bc[1] * shade), c3 = Math.round(bc[2] * shade);
       ctx.fillStyle = 'rgb(' + c + ',' + c2 + ',' + c3 + ')';
       var wtop = horizon + EYE * Spx - lineH;
       ctx.fillRect(x + shakeX, wtop, step + 1, lineH);
