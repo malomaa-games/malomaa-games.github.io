@@ -951,8 +951,13 @@
     var pts = Math.round(S.d * 0.25 + S.coins * 8);
     $('ovEarn').textContent = '+' + num(pts) + ' نقطة';
     $('over').classList.add('on');
-    if (MM && MM.submit) { MM.submit('runner', { score: Math.round(S.d), max: 0 }); $('ovNote').textContent = 'المسافة اتحفظت في الليدربورد.'; }
-    else $('ovNote').textContent = 'سجّل دخول تحفظ نتيجتك في الليدربورد.';
+    if (MM && MM.submit && MM.uid && MM.uid()) {
+      var noteEl = $('ovNote');
+      noteEl.textContent = 'بنتحفظ النتيجة…';
+      Promise.resolve(MM.submit('runner', { score: Math.round(S.d), max: 0 }))
+        .then(function () { noteEl.textContent = 'المسافة اتحفظت في الليدربورد.'; })
+        .catch(function () { noteEl.textContent = 'مقدرناش نحفظ النتيجة — جرّب تاني.'; });
+    } else $('ovNote').textContent = 'سجّل دخول تحفظ نتيجتك في الليدربورد.';
   }
 
   /* ---------- input ---------- */
