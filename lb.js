@@ -1,0 +1,577 @@
+/* ===== Malomaa Games — accounts, wallet, weekly leaderboard, shop =====
+   Shared backend for both games. No framework, no build step. */
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signOut } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
+import { getDatabase, ref, get, set, update, query, orderByChild, limitToLast, onValue } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js';
+
+const CFG = {
+  apiKey: "AIzaSyDovLKo3djdRbs963vqKdbj-geRWyzMTrg",
+  authDomain: "malomaa-games.firebaseapp.com",
+  databaseURL: "https://malomaa-games-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "malomaa-games",
+  storageBucket: "malomaa-games.firebasestorage.app",
+  messagingSenderId: "34862465017",
+  appId: "1:34862465017:web:76c3eb93ccd4c534a7c728"
+};
+
+/* ---------- tune everything here ---------- */
+const TZ = 'Africa/Cairo';
+const WEEK_START = 6;                  // 0=Sun .. 6=Sat
+const PRIZE = { first: 150, second: 100, third: 50, unit: 'EGP', duty: 0.2 };
+const EARN = {
+  trivia: { perCorrect: 10, bonusAt: 7, bonus: 100 },
+  tower:  { perWave: 50, perLife: 10, winBonus: 100 }
+};
+const SHOP = [
+  { id: 'title_champion', kind: 'title', price: 500, ar: 'بطل الأسبوع', en: 'Weekly champion' },
+  { id: 'title_temple',   kind: 'title', price: 400, ar: 'حامي المعبد', en: 'Temple guard' },
+  { id: 'title_brain',    kind: 'title', price: 350, ar: 'دماغ الماشي', en: 'Quiz brain' },
+  { id: 'title_rookie',   kind: 'title', price: 150, ar: 'لاعب جديد', en: 'Rookie' },
+  { id: 'color_gold',  kind: 'color', price: 250, ar: 'اسم دهبي', en: 'Gold name',  value: '#c8901a' },
+  { id: 'color_green', kind: 'color', price: 180, ar: 'اسم أخضر', en: 'Green name', value: '#1f7a5c' },
+  { id: 'color_red',   kind: 'color', price: 180, ar: 'اسم أحمر', en: 'Red name',   value: '#b3263c' },
+  { id: 'color_blue',  kind: 'color', price: 180, ar: 'اسم أزرق', en: 'Blue name',  value: '#2f5ea8' },
+  { id: 'power_fifty', kind: 'power', price: 40, ar: 'شيل اختيارين غلط', en: 'Remove 2 wrong answers', game: 'trivia', icon: '✂️' },
+  { id: 'power_time',  kind: 'power', price: 30, ar: 'وقت زيادة ١٠ ثواني', en: '+10 seconds', game: 'trivia', icon: '⏱️' }
+];
+
+const T = {
+  ar: {
+    bar: 'الليدربورد', signin: 'سجّل بجوجل', thisWeek: 'الأسبوع', lastWeek: 'الأسبوع اللي فات',
+    empty: 'مفيش نتايج لسه — كن أول واحد', points: 'نقطة', price: 'السعر', buy: 'اشتري',
+    owned: 'معاك', equip: 'فعّل', equipped: 'مفعّل', notEnough: 'نقطك مش كفاية',
+    signinFirst: 'سجّل بجوجل الأول', pickName: 'اختار اسمك على الليدربورد',
+    pickNameHint: 'ده اللي هيظهر للناس — من ٢ لـ ١٦ حرف', save: 'احفظ',
+    taken: 'الاسم محجوز، جرّب غيره', badName: 'الاسم لازم يكون من ٢ لـ ١٦ حرف',
+    signout: 'خروج', since: 'من', best: 'أحسن نتيجة', prize: 'جايزة', board: 'الليدربورد',
+    shop: 'المتجر', me: 'حسابي', loading: 'لحظة…', offline: 'الليدربورد مش متاح دلوقتي',
+    saved: 'نتيجتك اتسجلت', rankNow: 'أنت رقم', inWeek: 'في الأسبوع ده',
+    inv: 'حاجتك', use: 'استخدم', coins: 'نقطك', earnHint: 'اكسب نقط باللعب في أي لعبة',
+    powerNone: 'مش معاك من الحاجة دي', archive: 'أرشيف الأسابيع', terms: 'الشروط'
+  },
+  en: {
+    bar: 'Leaderboard', signin: 'Sign in with Google', thisWeek: 'This week', lastWeek: 'Last week',
+    empty: 'No scores yet — be the first', points: 'pts', price: 'Price', buy: 'Buy',
+    owned: 'owned', equip: 'Equip', equipped: 'Equipped', notEnough: 'Not enough coins',
+    signinFirst: 'Sign in with Google first', pickName: 'Pick your leaderboard name',
+    pickNameHint: 'This is what everyone sees — 2 to 16 characters', save: 'Save',
+    taken: 'That name is taken, try another', badName: 'Name must be 2 to 16 characters',
+    signout: 'Sign out', since: 'since', best: 'Best', prize: 'Prize', board: 'Leaderboard',
+    shop: 'Shop', me: 'Account', loading: 'one sec…', offline: 'Leaderboard is unavailable right now',
+    saved: 'Score saved', rankNow: 'You are #', inWeek: 'this week',
+    inv: 'Your items', use: 'Use', coins: 'Your coins', earnHint: 'Earn coins by playing either game',
+    powerNone: 'You do not have that item', archive: 'Past weeks', terms: 'Terms'
+  }
+};
+
+const lang = () => (document.documentElement.lang === 'en' ? 'en' : 'ar');
+const t = k => (T[lang()] && T[lang()][k]) || T.ar[k];
+const L = o => (o && (o[lang()] || o.ar)) || '';
+const GAME_NAME = { trivia: { ar: 'معلومة على الماشي', en: 'Trivia' }, tower: { ar: 'حصن المعبد', en: 'Temple fort' } };
+const PAGE_GAME = /tower/i.test(location.pathname) ? 'tower' : 'trivia';
+
+/* ---------- seasons (Cairo time) ---------- */
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+function localDate(now) {
+  const f = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const o = {};
+  f.formatToParts(now).forEach(p => { if (p.type !== 'literal') o[p.type] = +p.value; });
+  return new Date(Date.UTC(o.year, o.month - 1, o.day));
+}
+function seasonOf(now = new Date()) {
+  const d = localDate(now);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() - WEEK_START + 7) % 7));
+  return ymd(d);
+}
+function shift(key, weeks) {
+  const [y, m, d] = key.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCDate(dt.getUTCDate() + 7 * weeks);
+  return ymd(dt);
+}
+function rangeLabel(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  const a = new Date(Date.UTC(y, m - 1, d, 12));
+  const b = new Date(a); b.setUTCDate(b.getUTCDate() + 6);
+  const f = dt => new Intl.DateTimeFormat(lang() === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(dt);
+  return f(a) + ' – ' + f(b);
+}
+const fmtAt = ms => new Intl.DateTimeFormat(lang() === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', timeZone: TZ }).format(new Date(ms));
+const num = n => new Intl.NumberFormat(lang() === 'ar' ? 'ar-EG' : 'en-GB').format(n || 0);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------- state ---------- */
+let app, auth, db, user = null, profile = null;
+const state = { tab: 'board', game: PAGE_GAME, season: seasonOf(), rows: [], unsub: null, err: '', busy: false, nick: '' };
+
+/* ---------- shadow UI ---------- */
+const host = document.createElement('div');
+host.id = 'mm-lb';
+const root = host.attachShadow({ mode: 'open' });
+document.documentElement.appendChild(host);
+root.innerHTML = `
+<style>
+:host{all:initial}
+*{box-sizing:border-box}
+.bar{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:22px auto 6px;max-width:520px;
+ padding:10px 12px;border-radius:16px;background:#fffdf7;border:1px solid #e8dfc9;font-family:Tahoma,"Noto Sans Arabic",system-ui,sans-serif}
+.bar button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 13px;font-weight:800;font-size:15px}
+.bar .open{background:#2b1055;color:#ffd23f}.bar .gsi{background:#ffd23f;color:#2b1055;box-shadow:0 2px 0 #e8b100}
+.bar .who{font-size:14px;color:#4c1d95;font-weight:800;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.coins{background:#fff3cf;color:#8a5a00;border-radius:999px;padding:6px 10px;font-size:13px;font-weight:800}
+.veil{position:fixed;inset:0;background:rgba(28,16,40,.55);display:none;z-index:2147483000;font-family:Tahoma,"Noto Sans Arabic",system-ui,sans-serif}
+.veil.on{display:block}
+.sheet{position:absolute;inset-inline:0;bottom:0;margin:0 auto;max-width:520px;max-height:88vh;display:flex;flex-direction:column;
+ background:#fff;border-radius:20px 20px 0 0;overflow:hidden;box-shadow:0 -10px 40px rgba(0,0,0,.3)}
+@media(min-width:640px){.sheet{top:50%;bottom:auto;transform:translateY(-50%);border-radius:22px;max-height:84vh}}
+.head{display:flex;align-items:center;gap:8px;padding:14px 16px;background:#2b1055;color:#fff}
+.head h2{margin:0;font-size:17px;flex:1}
+.head button{background:transparent;color:#ffd23f;border:0;font-size:24px;line-height:1;cursor:pointer;padding:0 4px}
+.tabs{display:flex;gap:6px;padding:10px 12px 0;border-bottom:1px solid #eee}
+.tabs button{flex:1;font:inherit;font-size:14px;font-weight:800;color:#6b5a86;background:#f6f2fc;border:0;border-radius:12px 12px 0 0;padding:10px 4px;cursor:pointer}
+.tabs button.on{background:#fff;color:#4c1d95;box-shadow:inset 0 -3px 0 #ffd23f}
+.body{padding:14px 16px 22px;overflow:auto;-webkit-overflow-scrolling:touch}
+.row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #eee6f7;border-radius:14px;margin-bottom:8px}
+.row.me{border-color:#ffd23f;background:#fffdf0}
+.rk{width:26px;text-align:center;font-weight:900;color:#8b7aa8;font-size:15px}
+.who2{flex:1;min-width:0}
+.nick{font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{font-size:12px;color:#8b7aa8;margin-top:2px}
+.val{font-weight:900;color:#4c1d95;font-size:14px;white-space:nowrap}
+.badge{display:inline-block;font-size:11px;font-weight:800;color:#2b1055;background:#ffe9a3;border-radius:999px;padding:2px 7px;margin-inline-start:5px}
+.podium{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:end;margin:6px 0 12px}
+.pod{border-radius:14px;padding:10px 6px;text-align:center;background:#f6f2fc;border:1px solid #e7ddf8}
+.pod.p1{background:linear-gradient(160deg,#fff3cf,#ffe08a);border-color:#e8b100;padding-top:16px}
+.pod.p2{background:#f2f2f7}.pod.p3{background:#fbeee2}
+.pod .m{font-size:20px}.pod .n{font-weight:900;font-size:13px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod .v{font-size:12px;color:#6b5a86;font-weight:800;margin-top:2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chips button{font:inherit;font-size:13px;font-weight:800;padding:8px 12px;border-radius:999px;border:1px solid #e0d5f5;background:#fff;color:#4c1d95;cursor:pointer}
+.chips button.on{background:#4c1d95;color:#fff;border-color:#4c1d95}
+.note{font-size:12px;color:#8b7aa8;text-align:center;margin:4px 0 12px}
+.btn{display:block;width:100%;font:inherit;font-size:16px;font-weight:800;padding:13px;border-radius:14px;border:0;background:#ffd23f;color:#2b1055;box-shadow:0 2px 0 #e8b100;cursor:pointer}
+.btn.ghost{background:#fff;color:#4c1d95;border:1.5px solid #e0d5f5;box-shadow:none;margin-top:8px}
+.btn:disabled{opacity:.55;box-shadow:none}
+input.txt{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1.5px solid #e0d5f5;margin:8px 0}
+.item{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #eee6f7;border-radius:14px;margin-bottom:8px}
+.item .ic{font-size:19px;width:24px;text-align:center}
+.item .nm{flex:1;font-weight:800;font-size:14px}
+.item .pr{font-size:12px;color:#8b7aa8;font-weight:700}
+.item button{font:inherit;font-size:13px;font-weight:800;padding:8px 12px;border-radius:11px;border:0;background:#4c1d95;color:#fff;cursor:pointer}
+.item button.alt{background:#ffd23f;color:#2b1055}
+.item button:disabled{background:#e9e2f5;color:#8b7aa8}
+.err{color:#b3263c;font-size:13px;font-weight:700;margin:6px 0}
+.toast{position:fixed;inset-inline:0;bottom:18px;margin:0 auto;width:max-content;max-width:88vw;background:#2b1055;color:#fff;
+ padding:11px 16px;border-radius:999px;font-size:14px;font-weight:800;z-index:2147483001;display:none;font-family:Tahoma,"Noto Sans Arabic",system-ui,sans-serif}
+.toast.on{display:block}
+</style>
+<div class="bar"></div>
+<div class="veil"><div class="sheet" role="dialog" aria-modal="true">
+  <div class="head"><h2></h2><button class="x" aria-label="close">×</button></div>
+  <div class="tabs"></div><div class="body"></div>
+</div></div>
+<div class="toast"></div>`;
+
+const el = s => root.querySelector(s);
+const veil = el('.veil'), bodyEl = el('.body'), bar = el('.bar'), tabsEl = el('.tabs'), headTitle = el('.head h2');
+el('.x').onclick = closePanel;
+veil.onclick = e => { if (e.target === veil) closePanel(); };
+function toast(msg) {
+  const x = el('.toast');
+  x.textContent = msg; x.classList.add('on');
+  clearTimeout(toast._t); toast._t = setTimeout(() => x.classList.remove('on'), 2800);
+}
+
+/* ---------- shell painting ---------- */
+function paintBar() {
+  const coins = profile ? `<span class="coins">🪙 ${num(profile.coins)} ${esc(t('points'))}</span>` : '';
+  bar.innerHTML = user
+    ? `<span class="who">👤 ${esc(profile ? profile.nick : '…')}</span>${coins}<button class="open" type="button">🏆 ${esc(t('bar'))}</button>`
+    : `<button class="gsi" type="button">${esc(t('signin'))}</button><button class="open" type="button">🏆 ${esc(t('bar'))}</button>`;
+  const gsi = bar.querySelector('.gsi'); if (gsi) gsi.onclick = doSignIn;
+  bar.querySelector('.open').onclick = () => openPanel('board');
+}
+function paintTabs() {
+  const tabs = [['board', t('board')], ['shop', t('shop')], ['me', t('me')], ['terms', t('terms')]];
+  tabsEl.innerHTML = tabs.map(([id, label]) => `<button type="button" data-tab="${id}" class="${state.tab === id ? 'on' : ''}">${esc(label)}</button>`).join('');
+  tabsEl.querySelectorAll('button').forEach(b => { b.onclick = () => { state.tab = b.dataset.tab; state.err = ''; paintTabs(); paintBody(); }; });
+}
+function openPanel(tab) {
+  if (tab) state.tab = tab;
+  headTitle.textContent = '🏆 ' + t('bar');
+  veil.classList.add('on');
+  paintTabs(); paintBody();
+}
+function closePanel() { veil.classList.remove('on'); }
+function paintBody() {
+  if (state.tab === 'shop') paintShop();
+  else if (state.tab === 'me') paintMe();
+  else if (state.tab === 'terms') paintTerms();
+  else paintBoard();
+}
+
+/* ---------- leaderboard ---------- */
+function subscribe() {
+  if (state.unsub) { state.unsub(); state.unsub = null; }
+  if (!db) return;
+  const q = query(ref(db, 'scores/' + state.game + '/' + state.season), orderByChild('score'), limitToLast(50));
+  state.unsub = onValue(q, snap => {
+    const rows = [];
+    snap.forEach(c => { const v = c.val() || {}; rows.push(Object.assign({ uid: c.key, game: state.game }, v)); });
+    rows.sort((a, b) => (b.score || 0) - (a.score || 0) || (a.at || 0) - (b.at || 0));
+    state.rows = rows.slice(0, 30); state.err = '';
+    if (state.tab === 'board') paintBody();
+  }, () => { state.err = t('offline'); if (state.tab === 'board') paintBody(); });
+}
+function scoreText(r) {
+  if (r.cleared !== undefined && r.cleared !== null) {
+    return lang() === 'ar'
+      ? `${num(r.cleared)} من ${num(r.waves || 8)} موجة · ${num(r.lives)} قلب`
+      : `${num(r.cleared)}/${num(r.waves || 8)} waves · ${num(r.lives)} lives`;
+  }
+  return `${num(r.score)} / ${num(r.max || 10)}`;
+}
+function nameCell(r, uid) {
+  const color = r.color ? ` style="color:${esc(r.color)}"` : '';
+  const title = r.title ? `<span class="badge" style="background:#e9e2ff;color:#4c1d95">${esc(r.title)}</span>` : '';
+  const badge = r.badge ? `<span class="badge">${esc(r.badge)}</span>` : '';
+  return `<div class="nick"${color}>${esc(r.nick || '—')}${title}${badge}</div>`;
+}
+function paintBoard() {
+  const isLast = state.season !== seasonOf();
+  let h = `<div class="chips">` +
+    ['trivia', 'tower'].map(g => `<button type="button" data-game="${g}" class="${state.game === g ? 'on' : ''}">${esc(L(GAME_NAME[g]))}</button>`).join('') +
+    `</div><div class="chips">` +
+    `<button type="button" data-week="now" class="${!isLast ? 'on' : ''}">${esc(t('thisWeek'))}</button>` +
+    `<button type="button" data-week="last" class="${isLast ? 'on' : ''}">${esc(t('lastWeek'))}</button>` +
+    `</div>` +
+    `<div class="note">${esc(rangeLabel(state.season))} · ${esc(t('prize'))}: ${esc(L(PRIZE))}</div>`;
+
+  if (state.err) h += `<p class="err">${esc(state.err)}</p>`;
+  if (!user) h += `<button class="btn gsi2" type="button">${esc(t('signin'))}</button><p class="note">${esc(t('earnHint'))}</p>`;
+
+  const rows = state.rows;
+  if (!rows.length) h += `<p class="note">${esc(t('empty'))}</p>`;
+  else {
+    const top = rows.slice(0, 3);
+    const order = [1, 0, 2];
+    h += `<div class="podium">` + order.map(i => {
+      const r = top[i]; if (!r) return `<div class="pod"></div>`;
+      return `<div class="pod p${i + 1}"><div class="m">${['🥇', '🥈', '🥉'][i]}</div>
+        <div class="n"${r.color ? ` style="color:${esc(r.color)}"` : ''}>${esc(r.nick || '—')}</div>
+        <div class="v">${esc(scoreText(r))}</div></div>`;
+    }).join('') + `</div>`;
+    h += rows.map((r, i) => `<div class="row${user && r.uid === user.uid ? ' me' : ''}">
+      <div class="rk">${['🥇', '🥈', '🥉'][i] || num(i + 1)}</div>
+      <div class="who2">${nameCell(r)}<div class="sub">${esc(fmtAt(r.at || Date.now()))}</div></div>
+      <div class="val">${esc(scoreText(r))}</div></div>`).join('');
+    const mine = rows.findIndex(r => user && r.uid === user.uid);
+    if (mine >= 0) h += `<p class="note">${esc(t('rankNow'))}${num(mine + 1)} ${esc(t('inWeek'))}</p>`;
+  }
+  bodyEl.innerHTML = h;
+  bodyEl.querySelectorAll('[data-game]').forEach(b => { b.onclick = () => { state.game = b.dataset.game; subscribe(); paintBody(); }; });
+  bodyEl.querySelectorAll('[data-week]').forEach(b => {
+    b.onclick = () => { state.season = b.dataset.week === 'last' ? shift(seasonOf(), -1) : seasonOf(); subscribe(); paintBody(); };
+  });
+  const g2 = bodyEl.querySelector('.gsi2'); if (g2) g2.onclick = doSignIn;
+}
+
+/* ---------- shop ---------- */
+function paintShop() {
+  if (!user) { bodyEl.innerHTML = `<button class="btn gsi2" type="button">${esc(t('signin'))}</button><p class="note">${esc(t('earnHint'))}</p>`; bodyEl.querySelector('.gsi2').onclick = doSignIn; return; }
+  const owned = (profile && profile.owned) || {}, inv = (profile && profile.inv) || {};
+  const groups = [['title', '🏷️'], ['color', '🎨'], ['power', '⚡']];
+  let h = `<p class="note">🪙 ${esc(t('coins'))}: <b>${num(profile ? profile.coins : 0)}</b></p>`;
+  groups.forEach(([kind, ic]) => {
+    const items = SHOP.filter(i => i.kind === kind);
+    if (!items.length) return;
+    h += items.map(i => {
+      const has = !!owned[i.id] || inv[i.id] > 0;
+      const equipped = profile && ((kind === 'title' && profile.title === L(i)) || (kind === 'color' && profile.color === i.value));
+      let btn;
+      if (kind === 'power') btn = `<button type="button" data-buy="${i.id}" ${(profile.coins || 0) < i.price ? 'disabled' : ''}>${esc(t('buy'))} · ${num(i.price)}</button>`;
+      else if (equipped) btn = `<button type="button" disabled>${esc(t('equipped'))}</button>`;
+      else if (has) btn = `<button type="button" class="alt" data-equip="${i.id}">${esc(t('equip'))}</button>`;
+      else btn = `<button type="button" data-buy="${i.id}" ${(profile.coins || 0) < i.price ? 'disabled' : ''}>${esc(t('buy'))} · ${num(i.price)}</button>`;
+      const count = kind === 'power' && inv[i.id] ? ` ×${num(inv[i.id])}` : '';
+      return `<div class="item"><div class="ic">${ic}</div><div><div class="nm">${esc(L(i))}${count}</div>
+        <div class="pr">${esc(t('price'))}: ${num(i.price)} ${esc(t('points'))}</div></div>${btn}</div>`;
+    }).join('');
+  });
+  h += redeemHTML();
+  bodyEl.innerHTML = h;
+  bodyEl.querySelectorAll('[data-buy]').forEach(b => { b.onclick = () => buyItem(b.dataset.buy); });
+  bodyEl.querySelectorAll('[data-redeem]').forEach(b => { b.onclick = () => requestRedeem(); });
+  bodyEl.querySelectorAll('[data-equip]').forEach(b => { b.onclick = () => equipItem(b.dataset.equip); });
+}
+
+
+/* ---------- terms ---------- */
+const TERMS_AR = [
+  'اللعب مجاني بالكامل، ومفيش أي دفع من اللاعب في أي مرحلة.',
+  'اللعبة لعبة مهارة: النتيجة بتحددها إجاباتك وقراراتك، ومفيش قرعة ولا سحب عشوائي في تحديد الفائزين.',
+  'جوائز الأسبوع: ' + PRIZE.first + ' / ' + PRIZE.second + ' / ' + PRIZE.third + ' ' + PRIZE.unit + ' لأول تلاتة في كل أسبوع، بتتخصم منها دمغة 20% (الجايزة المعلنة صافي بعد الدمغة).',
+  'الأسبوع بيبدأ السبت 12 بالليل بتوقيت القاهرة.',
+  'الاشتراك للأعمار 18 سنة أو أكتر.',
+  'الليدربورد بتعرض الاسم المستعار اللي اختاره اللاعب بس، مش الاسم الحقيقي.',
+  'نقط اللاعبين بتتحول لفلوس بطلب من المتجر: ' + (REDEEM.pointsPerUnit * 10) + ' نقطة = 10 ' + REDEEM.unit + '، أقل طلب ' + REDEEM.minPoints + ' نقطة، وبحد أقصى ' + REDEEM.maxPerWeek + ' نقطة في الأسبوع. الطلب بيتسجل بحالة انتظار، وبيتراجع ويتنفّذ يدوي.',
+  'رقم الموبايل بيتاخد من الفايز بموافقته وقت الصرف بس، وبيتحذف بعد إتمام التحويل.',
+  'أي محاولة غش أو تلاعب في النتايج بتلغي أهلية اللاعب للجايزة.'
+];
+const TERMS_EN = [
+  'Playing is completely free. There is no payment from players at any point.',
+  'This is a game of skill: your score comes from your own answers and decisions. Winners are not drawn at random.',
+  'Weekly prizes: ' + PRIZE.first + ' / ' + PRIZE.second + ' / ' + PRIZE.third + ' ' + PRIZE.unit + ' for the top three each week. A 20% stamp duty is deducted; the published prize is net of it.',
+  'The week starts Saturday at midnight, Cairo time.',
+  'Players must be 18 or older.',
+  'The leaderboard shows only the nickname a player chooses, never a real name.',
+  'Points can be cashed out by request from the shop: ' + (REDEEM.pointsPerUnit * 10) + ' points = 10 ' + REDEEM.unit + ', minimum ' + REDEEM.minPoints + ' points, up to ' + REDEEM.maxPerWeek + ' points per week. Requests are saved as pending and paid manually after review.',
+  'A mobile number is collected from a winner only with their consent at payout time, and is deleted once the transfer is complete.',
+  'Cheating or tampering with scores cancels a player\'s eligibility for prizes.'
+];
+function paintTerms() {
+  const list = lang() === 'ar' ? TERMS_AR : TERMS_EN;
+  bodyEl.innerHTML = '<h3 style="margin:2px 0 10px;font-size:16px">' + (lang() === 'ar' ? 'شروط اللعب والجوايز' : 'Game and prize terms') + '</h3>'
+    + '<ol style="margin:0;padding-inline-start:20px;font-size:14px;line-height:1.9">'
+    + list.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>';
+}
+
+/* ---------- account ---------- */
+function paintMe() {
+  if (!user) {
+    bodyEl.innerHTML = `<p class="note">${esc(t('signinFirst'))}</p><button class="btn gsi2" type="button">${esc(t('signin'))}</button>`;
+    bodyEl.querySelector('.gsi2').onclick = doSignIn; return;
+  }
+  if (!profile) {
+    bodyEl.innerHTML = `<h3 style="margin:4px 0 6px;font-size:16px">${esc(t('pickName'))}</h3>
+      <p class="note" style="text-align:start">${esc(t('pickNameHint'))}</p>
+      <input class="txt" maxlength="16" value="${esc(state.nick)}" aria-label="nickname">
+      ${state.err ? `<p class="err">${esc(state.err)}</p>` : ''}
+      <button class="btn saveNick" type="button">${esc(t('save'))}</button>`;
+    const inp = bodyEl.querySelector('input');
+    inp.oninput = () => { state.nick = inp.value; };
+    bodyEl.querySelector('.saveNick').onclick = () => saveNick(state.nick);
+    return;
+  }
+  const inv = profile.inv || {}, owned = profile.owned || {};
+  const best = profile.best || {};
+  const invList = Object.keys(inv).filter(k => inv[k] > 0).map(k => {
+    const it = SHOP.find(s => s.id === k);
+    return `<div class="item"><div class="ic">${it ? it.icon || '⚡' : '⚡'}</div><div class="nm">${esc(it ? L(it) : k)} ×${num(inv[k])}</div></div>`;
+  }).join('');
+  bodyEl.innerHTML = `<div class="row"><div class="rk">👤</div><div class="who2"><div class="nick"${profile.color ? ` style="color:${esc(profile.color)}"` : ''}>${esc(profile.nick)}${profile.title ? `<span class="badge">${esc(profile.title)}</span>` : ''}</div>
+      <div class="sub">${esc(t('since'))} ${esc(fmtAt(profile.createdAt || Date.now()))}</div></div></div>
+    <p class="note">🪙 ${esc(t('coins'))}: <b>${num(profile.coins)}</b></p>
+    <p class="note">${esc(t('best'))}: ${esc(L(GAME_NAME.trivia))} ${num(best.trivia || 0)} · ${esc(L(GAME_NAME.tower))} ${num(best.tower || 0)}</p>
+    ${invList ? `<h3 style="margin:12px 0 8px;font-size:15px">${esc(t('inv'))}</h3>${invList}` : ''}
+    <button class="btn ghost out" type="button">${esc(t('signout'))}</button>`;
+  bodyEl.querySelector('.out').onclick = doSignOut;
+}
+
+/* ---------- auth + profile ---------- */
+const NICK_RE = /^[\p{L}\p{N}][\p{L}\p{N} _.\-]{1,15}$/u;
+let pending = null;
+
+async function doSignIn() {
+  if (!auth) { toast(t('offline')); return; }
+  const prov = new GoogleAuthProvider();
+  prov.setCustomParameters({ prompt: 'select_account' });
+  try { await signInWithPopup(auth, prov); }
+  catch (e) {
+    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') {
+      try { await signInWithRedirect(auth, prov); } catch (e2) { toast(String(e2.code || e2.message)); }
+    } else if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') {
+      toast(String(e.code || e.message));
+    }
+  }
+}
+async function doSignOut() {
+  try { await signOut(auth); } catch (e) { /* ignore */ }
+  profile = null; paintBar(); paintBody();
+}
+async function loadProfile() {
+  if (!user) { profile = null; return; }
+  try {
+    const snap = await get(ref(db, 'players/' + user.uid));
+    profile = snap.exists() ? snap.val() : null;
+    if (profile) { profile.coins = profile.coins || 0; profile.owned = profile.owned || {}; profile.inv = profile.inv || {}; }
+  } catch (e) { profile = null; }
+  paintBar();
+}
+async function saveNick(raw) {
+  const nick = String(raw || '').trim().replace(/\s+/g, ' ');
+  if (!NICK_RE.test(nick)) { state.err = t('badName'); paintMe(); return; }
+  const lower = nick.toLowerCase();
+  try {
+    const snap = await get(ref(db, 'nicks/' + lower));
+    if (snap.exists() && snap.val() !== user.uid) { state.err = t('taken'); paintMe(); return; }
+    if (!snap.exists()) await set(ref(db, 'nicks/' + lower), user.uid);
+    const data = { nick: nick, nickLower: lower, createdAt: Date.now(), coins: 0, owned: {}, inv: {}, best: {} };
+    await set(ref(db, 'players/' + user.uid), data);
+    profile = data; state.err = ''; state.nick = nick;
+    paintBar(); paintBody();
+    if (pending) { const p = pending; pending = null; submit(p.game, p.data); }
+  } catch (e) { state.err = String(e.code || e.message); paintMe(); }
+}
+
+/* ---------- scores, wallet ---------- */
+async function submit(game, data) {
+  if (game === 'tower') data = Object.assign({}, data, { score: (data.cleared || 0) * 100 + (data.lives || 0) });
+  const payload = {
+    score: Math.max(0, Math.round(Number(data.score) || 0)),
+    max: Math.max(0, Math.round(Number(data.max) || 0)),
+    cleared: data.cleared === undefined || data.cleared === null ? null : Math.max(0, Math.round(Number(data.cleared) || 0)),
+    waves: data.waves === undefined || data.waves === null ? null : Math.round(Number(data.waves) || 0),
+    lives: data.lives === undefined || data.lives === null ? null : Math.max(0, Math.round(Number(data.lives) || 0))
+  };
+  if (!user || !profile) { pending = { game: game, data: data }; toast(t('signinFirst')); openPanel(user ? 'me' : 'me'); return; }
+  const season = seasonOf();
+  const earned = game === 'tower'
+    ? (payload.cleared || 0) * EARN.tower.perWave + (payload.lives || 0) * EARN.tower.perLife + ((payload.cleared || 0) >= (payload.waves || 8) ? EARN.tower.winBonus : 0)
+    : payload.score * EARN.trivia.perCorrect + (payload.score >= EARN.trivia.bonusAt ? EARN.trivia.bonus : 0);
+  try {
+    const sref = ref(db, 'scores/' + game + '/' + season + '/' + user.uid);
+    const snap = await get(sref);
+    const prev = snap.exists() ? (snap.val().score || 0) : -1;
+    const entry = { nick: profile.nick, score: payload.score, max: payload.max, at: Date.now() };
+    if (payload.cleared !== null) { entry.cleared = payload.cleared; entry.waves = payload.waves; entry.lives = payload.lives; }
+    if (profile.title) entry.title = profile.title;
+    if (profile.color) entry.color = profile.color;
+    const bestBefore = (profile.best && profile.best[game]) || 0;
+    const ops = {};
+    if (payload.score > prev) ops['scores/' + game + '/' + season + '/' + user.uid] = entry;
+    ops['players/' + user.uid + '/coins'] = (profile.coins || 0) + earned;
+    ops['players/' + user.uid + '/best/' + game] = Math.max(bestBefore, payload.score);
+    ops['players/' + user.uid + '/lastPlayed'] = Date.now();
+    const lid = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    ops['ledger/' + user.uid + '/' + lid] = { kind: 'score', game: game, season: season, score: payload.score, coins: earned, at: Date.now() };
+    await update(ref(db), ops);
+    profile.coins = (profile.coins || 0) + earned;
+    profile.best = Object.assign({}, profile.best, {});
+    profile.best[game] = Math.max(bestBefore, payload.score);
+    paintBar();
+    toast(t('saved') + (earned ? ' · +' + num(earned) + ' 🪙' : ''));
+  } catch (e) { toast(t('offline')); }
+}
+
+/* ---------- shop actions ---------- */
+async function buyItem(id) {
+  const it = SHOP.find(s => s.id === id);
+  if (!it || !profile || !user) return;
+  if ((profile.coins || 0) < it.price) { toast(t('notEnough')); return; }
+  const ops = {};
+  ops['players/' + user.uid + '/coins'] = (profile.coins || 0) - it.price;
+  if (it.kind === 'power') {
+    const n = ((profile.inv || {})[id] || 0) + 1;
+    ops['players/' + user.uid + '/inv/' + id] = n;
+    profile.inv = Object.assign({}, profile.inv, { [id]: n });
+  } else {
+    ops['players/' + user.uid + '/owned/' + id] = true;
+    profile.owned = Object.assign({}, profile.owned, { [id]: true });
+  }
+  try { await update(ref(db), ops); profile.coins -= it.price; paintBar(); paintShop(); }
+  catch (e) { toast(t('offline')); }
+}
+async function equipItem(id) {
+  const it = SHOP.find(s => s.id === id);
+  if (!it || !profile || !user) return;
+  const ops = {};
+  if (it.kind === 'title') { ops['players/' + user.uid + '/title'] = L(it); profile.title = L(it); }
+  if (it.kind === 'color') { ops['players/' + user.uid + '/color'] = it.value; profile.color = it.value; }
+  const season = seasonOf();
+  if (profile.nick) {
+    ops['scores/trivia/' + season + '/' + user.uid + '/title'] = profile.title || null;
+    ops['scores/tower/' + season + '/' + user.uid + '/title'] = profile.title || null;
+    ops['scores/trivia/' + season + '/' + user.uid + '/color'] = profile.color || null;
+    ops['scores/tower/' + season + '/' + user.uid + '/color'] = profile.color || null;
+  }
+  try { await update(ref(db), ops); paintBody(); }
+  catch (e) { toast(t('offline')); }
+}
+async function usePower(id) {
+  if (!profile || !user || !(profile.inv && profile.inv[id] > 0)) { toast(t('powerNone')); return false; }
+  const n = profile.inv[id] - 1;
+  profile.inv = Object.assign({}, profile.inv, { [id]: n });
+  try { await update(ref(db), { ['players/' + user.uid + '/inv/' + id]: n }); } catch (e) { /* keep local */ }
+  return true;
+}
+
+/* ---------- boot ---------- */
+try {
+  app = initializeApp(CFG); auth = getAuth(app); db = getDatabase(app);
+  getRedirectResult(auth).catch(() => {});
+  onAuthStateChanged(auth, async u => {
+    user = u || null;
+    await loadProfile();
+    if (user && !profile) { state.tab = 'me'; openPanel('me'); }
+    else { paintBar(); if (veil.classList.contains('on')) paintBody(); }
+  });
+  subscribe();
+} catch (e) { state.err = t('offline'); paintBar(); }
+paintBar();
+if (!user) paintBar();
+new MutationObserver(() => { paintBar(); if (veil.classList.contains('on')) { paintTabs(); paintBody(); } })
+  .observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+
+window.Malomaa = {
+  submit: submit,
+  redeem: requestRedeem,
+  usePower: usePower,
+  inv: id => (profile && profile.inv && profile.inv[id]) || 0,
+  coins: () => (profile && profile.coins) || 0,
+  open: openPanel,
+  season: () => seasonOf()
+};
+
+/* ---------- points ledger + cash-out requests ---------- */
+const REDEEM = {
+  pointsPerUnit: 100,      // 1000 points = 10 EGP
+  minPoints: 5000,         // smallest request = 50 EGP
+  maxPerWeek: 10000,       // 100 EGP per player per week
+  unit: 'EGP'
+};
+const fmtMoney = pts => num(Math.floor(pts / REDEEM.pointsPerUnit)) + ' ' + REDEEM.unit;
+
+function redeemHTML() {
+  if (!user || !profile) return '';
+  const pts = profile.coins || 0;
+  const can = pts >= REDEEM.minPoints;
+  return `<h3 style="margin:16px 0 8px;font-size:15px">💰 ${lang() === 'ar' ? 'تحويل نقط لفلوس' : 'Cash out points'}</h3>
+    <p class="note" style="text-align:start">${lang() === 'ar'
+      ? 'الطلب بيتسجل بحالة انتظار وبيتراجع ويتنفّذ يدوي. ' + num(REDEEM.pointsPerUnit * 10) + ' نقطة = 10 ' + REDEEM.unit
+        + ' · أقل طلب ' + num(REDEEM.minPoints) + ' نقطة · سقف ' + num(REDEEM.maxPerWeek) + ' نقطة في الأسبوع'
+      : 'Requests are saved as pending and paid manually. ' + num(REDEEM.pointsPerUnit * 10) + ' pts = 10 ' + REDEEM.unit
+        + ' · min ' + num(REDEEM.minPoints) + ' pts · max ' + num(REDEEM.maxPerWeek) + ' pts per week'}</p>
+    <div class="item"><div class="ic">🪙</div><div class="nm">${num(pts)} ${esc(t('points'))} ≈ ${esc(fmtMoney(pts))}</div>
+      <button type="button" data-redeem="1" ${can ? '' : 'disabled'}>${lang() === 'ar' ? 'اطلب تحويل' : 'Request'}</button></div>`;
+}
+async function requestRedeem() {
+  if (!profile || !user) { toast(t('signinFirst')); return; }
+  const pts = profile.coins || 0;
+  if (pts < REDEEM.minPoints) { toast(t('notEnough')); return; }
+  try {
+    const snap = await get(ref(db, 'requests/' + user.uid));
+    const week = seasonOf();
+    const day = new Date().toISOString().slice(0, 10);
+    let w = 0, open = false;
+    snap.forEach(c => {
+      const v = c.val() || {};
+      if (v.status === 'pending') open = true;
+      if (v.season === week) w += v.points || 0;
+    });
+    if (open) { toast(lang() === 'ar' ? 'عندك طلب مفتوح' : 'You already have an open request'); return; }
+    const want = Math.min(pts, REDEEM.maxPerWeek - w);
+    if (want < REDEEM.minPoints) { toast(lang() === 'ar' ? 'وصلت حد التحويل الأسبوعي' : 'Weekly cash-out limit reached'); return; }
+    const id = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const req = { nick: profile.nick, points: want, amount: Math.floor(want / REDEEM.pointsPerUnit), unit: REDEEM.unit, status: 'pending', at: Date.now(), day: day, season: week };
+    const ops = {};
+    ops['requests/' + user.uid + '/' + id] = req;
+    ops['ledger/' + user.uid + '/' + id] = { kind: 'redeem', points: -want, at: req.at, request: id };
+    ops['players/' + user.uid + '/coins'] = pts - want;
+    await update(ref(db), ops);
+    profile.coins = pts - want;
+    paintBar(); paintShop();
+    toast(lang() === 'ar' ? 'الطلب اتسجل — هيتراجع ويتنفّذ يدوي' : 'Request saved — reviewed and paid manually');
+  } catch (e) { toast(t('offline')); }
+}
