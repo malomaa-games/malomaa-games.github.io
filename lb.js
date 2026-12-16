@@ -21,7 +21,8 @@ const PRIZE = { ar: 'اسكنة نادرة + لقب لأول ٣', en: 'Rare skin
 const CASH = { perPound: 1000, minPounds: 50 };   // 1000 points = 1 EGP, minimum payout 50 EGP (manual)
 const EARN = {
   trivia: { perCorrect: 10, bonusAt: 7, bonus: 100 },
-  tower:  { perWave: 50, perLife: 10, winBonus: 100 }
+  tower:  { perWave: 50, perLife: 10, winBonus: 100 },
+  zombie: { perPoint: 1, clearWaves: 5, bonus: 100, maxScore: 700 }   // 1 point per score point, +100 for clearing 5 waves
 };
 const THEMES = [
   { id: 'theme_night', price: 400, ar: 'ثيم الليل', en: 'Night theme',
@@ -751,6 +752,7 @@ async function changeNick(raw) {
 /* ---------- scores, wallet ---------- */
 async function submit(game, data) {
   if (game === 'tower') data = Object.assign({}, data, { score: (data.cleared || 0) * 100 + (data.lives || 0) });
+  if (game === 'zombie') data = Object.assign({}, data, { score: Math.min(EARN.zombie.maxScore, Math.max(0, Number(data.score) || 0)), cleared: Math.max(0, (Number(data.wave) || 1) - 1) });
   const payload = {
     score: Math.max(0, Math.round(Number(data.score) || 0)),
     max: Math.max(0, Math.round(Number(data.max) || 0)),
@@ -761,7 +763,9 @@ async function submit(game, data) {
   if (!user || !profile) { pending = { game: game, data: data }; toast(t('signinFirst')); openPanel(user ? 'me' : 'me'); return; }
   const season = seasonOf();
   const vipMul = isVip() ? VIP.multiplier : 1;
-  const earned = (game === 'tower'
+  const earned = game === 'zombie'
+    ? Math.min(800, Math.round((payload.score * EARN.zombie.perPoint + ((payload.cleared || 0) >= EARN.zombie.clearWaves ? EARN.zombie.bonus : 0)) * vipMul))
+    : (game === 'tower'
     ? (payload.cleared || 0) * EARN.tower.perWave + (payload.lives || 0) * EARN.tower.perLife + ((payload.cleared || 0) >= (payload.waves || 8) ? EARN.tower.winBonus : 0)
     : payload.score * EARN.trivia.perCorrect + (payload.score >= EARN.trivia.bonusAt ? EARN.trivia.bonus : 0)) * vipMul;
   try {
