@@ -492,8 +492,8 @@
     var bobX = Math.sin(S.bob * 0.9) * 7, bobY = Math.abs(Math.cos(S.bob * 0.9)) * 6;
     var rec = (S.recoil || 0);
     ctx.save();
-    ctx.translate(W * 0.40 + bobX, H - 2 + bobY + rec * 14);
-    ctx.scale(1.28, 1.28);
+    ctx.translate(W * 0.40 + bobX, H - 44 + bobY + rec * 14);
+    ctx.scale(1.15, 1.15);
     ctx.rotate(-0.06 + rec * 0.05);
     var steel = '#2f3640', steel2 = '#4b5563', wood = '#6d4c33';
     if (GUN.weapon === 'pistol') {
