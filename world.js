@@ -102,8 +102,8 @@ function render() {
     <div class="decor" style="margin-top:12px">${W.outfits.map(o => {
       const owned = o.cost === 0 || !!(world.ownedOutfits && world.ownedOutfits[o.id]);
       const on = (world.outfit || 'plain') === o.id;
-      return `<div class="item${on ? ' owned' : ''}"><span>${o.emoji}</span><b class="grow">${esc(o.ar)}</b>
-        ${on ? '<span class="tiny">لابسها</span>' : owned ? `<button type="button" class="ghost" data-wear="${o.id}">ألبس</button>` : `<button type="button" data-outfit="${o.id}" ${coins < o.cost ? 'disabled' : ''}>${num(o.cost)}</button>`}</div>`;
+      return `<div class="item${on ? ' owned' : ''}"><span class="ic">${o.emoji}</span><span class="nm">${esc(o.ar)}</span>
+        ${on ? '<span class="pr">مختارة ✓</span>' : owned ? `<button type="button" class="ghost" data-wear="${o.id}">ألبسها</button>` : `<button type="button" data-outfit="${o.id}" ${coins < o.cost ? 'disabled' : ''}>${num(o.cost)}</button>`}</div>`;
     }).join('')}</div>
   </div>`;
 
