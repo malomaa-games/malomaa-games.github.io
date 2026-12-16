@@ -103,119 +103,194 @@ async function save(paths, xpAdd) {
 }
 
 
-/* ---------- visual scene: cutaway dollhouse ---------- */
-const SCENE_CSS = `
-.house{position:relative;width:100%;max-width:520px;margin:0 auto 10px;filter:drop-shadow(0 6px 10px #00000018)}
-.house .roof{position:relative;height:52px;background:#a9673a;border:3px solid #4a3527;border-bottom:0;border-radius:14px 14px 0 0;clip-path:polygon(0 100%,0 42%,14% 0,86% 0,100% 42%,100% 100%)}
-.house .roof .gable{position:absolute;top:14px;width:34px;height:26px;background:#cfe9ff;border:3px solid #4a3527;border-radius:5px}
-.house .roof .gable.g1{left:14%}
-.house .roof .gable.g2{right:14%}
-.house .floors{display:flex;flex-direction:column;border:3px solid #4a3527;border-radius:0 0 14px 14px;overflow:hidden;background:#fff}
-.house .row{display:grid;gap:3px;background:#4a3527}
-.house .row.r1{grid-template-columns:repeat(3,1fr)}
-.house .row.r2{grid-template-columns:repeat(2,1fr)}
-.house .row.r3{grid-template-columns:repeat(1,1fr)}
-.house .room{position:relative;min-height:104px;background:#d7f0cf;overflow:hidden}
-.house.s0 .room,.house.s1 .room,.house.s2 .room{min-height:150px}
-.house .room .name{position:absolute;top:3px;right:5px;font-size:10px;font-weight:800;color:#4a3527;opacity:.75}
-.house .room .f{position:absolute;transform:translate(-50%,-50%);line-height:1;z-index:2}
-.house .room .hero{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:26px;line-height:1;z-index:3}
-.house .room .hero .fit{font-size:13px;vertical-align:top}
-.house .room.locked{background:#ded7cc;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;color:#6d6152;font-size:11px;font-weight:800}
-.house .room.locked .lk{font-size:20px}
-.house .room.stairs{background:#efe3d0;display:flex;align-items:flex-end;justify-content:center}
-.house .room.stairs i{display:block;width:78%;height:74%;background:repeating-linear-gradient(180deg,#c8a06a 0 10px,#b08a56 10px 20px);border-left:3px solid #4a3527;border-right:3px solid #4a3527;clip-path:polygon(0 100%,100% 100%,100% 0,84% 0,84% 12%,68% 12%,68% 24%,52% 24%,52% 36%,36% 36%,36% 48%,20% 48%,20% 60%,0 60%)}
-.house .room.me{box-shadow:inset 0 0 0 3px #ffd23f}
-.house .tag{position:absolute;top:6px;left:8px;background:#2b1055;color:#fff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;z-index:5}
-`;
+/* ---------- visual scene: drawn cutaway house (SVG only) ---------- */
+const FURN = {
+  stove: `<rect x="-11" y="-9" width="22" height="18" rx="2" fill="#cfd8dc" stroke="#4a3527" stroke-width="2"/><circle cx="-5" cy="-4" r="2.6" fill="#4a3527"/><circle cx="3" cy="-4" r="2.6" fill="#4a3527"/><rect x="-7" y="1" width="14" height="6" rx="1" fill="#8d9aa5" stroke="#4a3527" stroke-width="1.5"/>`,
+  fridge: `<rect x="-9" y="-13" width="18" height="26" rx="2" fill="#e3f2fd" stroke="#4a3527" stroke-width="2"/><line x1="-9" y1="-3" x2="9" y2="-3" stroke="#4a3527" stroke-width="1.5"/><line x1="5" y1="-9" x2="5" y2="-5" stroke="#4a3527" stroke-width="2"/><line x1="5" y1="0" x2="5" y2="4" stroke="#4a3527" stroke-width="2"/>`,
+  sink: `<rect x="-11" y="-3" width="22" height="8" rx="2" fill="#d7ccc8" stroke="#4a3527" stroke-width="2"/><ellipse cx="0" cy="-1" rx="6" ry="3" fill="#b3e5fc" stroke="#4a3527" stroke-width="1.5"/><path d="M0 -4 L0 -9 Q4 -9 4 -6" fill="none" stroke="#4a3527" stroke-width="1.8"/>`,
+  tub: `<rect x="-13" y="-6" width="26" height="13" rx="5" fill="#e1f5fe" stroke="#4a3527" stroke-width="2"/><line x1="-9" y1="7" x2="-9" y2="10" stroke="#4a3527" stroke-width="2"/><line x1="9" y1="7" x2="9" y2="10" stroke="#4a3527" stroke-width="2"/><circle cx="-6" cy="-2" r="1.6" fill="#81d4fa"/>`,
+  basin: `<rect x="-8" y="-6" width="16" height="6" rx="2" fill="#e1f5fe" stroke="#4a3527" stroke-width="2"/><ellipse cx="0" cy="-4" rx="4" ry="2" fill="#b3e5fc" stroke="#4a3527" stroke-width="1.4"/><path d="M0 -7 L0 -12 Q3 -12 3 -9" fill="none" stroke="#4a3527" stroke-width="1.6"/><rect x="-3" y="0" width="6" height="6" fill="#d7ccc8" stroke="#4a3527" stroke-width="1.4"/>`,
+  bed: `<rect x="-14" y="-4" width="28" height="12" rx="2" fill="#f8bbd0" stroke="#4a3527" stroke-width="2"/><rect x="-13" y="-8" width="9" height="6" rx="2" fill="#fff" stroke="#4a3527" stroke-width="1.6"/><rect x="-3" y="-4" width="16" height="9" fill="#ef9a9a" stroke="#4a3527" stroke-width="1.6"/><line x1="-14" y1="8" x2="-14" y2="11" stroke="#4a3527" stroke-width="2"/><line x1="14" y1="8" x2="14" y2="11" stroke="#4a3527" stroke-width="2"/>`,
+  wardrobe: `<rect x="-10" y="-14" width="20" height="28" rx="2" fill="#d7a06a" stroke="#4a3527" stroke-width="2"/><line x1="0" y1="-14" x2="0" y2="14" stroke="#4a3527" stroke-width="1.6"/><circle cx="-3" cy="0" r="1.3" fill="#4a3527"/><circle cx="3" cy="0" r="1.3" fill="#4a3527"/>`,
+  sofa: `<rect x="-15" y="-6" width="30" height="12" rx="3" fill="#81c784" stroke="#4a3527" stroke-width="2"/><rect x="-15" y="-12" width="30" height="7" rx="3" fill="#a5d6a7" stroke="#4a3527" stroke-width="2"/><rect x="-18" y="-8" width="5" height="12" rx="2" fill="#66bb6a" stroke="#4a3527" stroke-width="2"/><rect x="13" y="-8" width="5" height="12" rx="2" fill="#66bb6a" stroke="#4a3527" stroke-width="2"/>`,
+  tv: `<rect x="-12" y="-9" width="24" height="15" rx="2" fill="#37474f" stroke="#4a3527" stroke-width="2"/><rect x="-9" y="-6" width="18" height="9" fill="#90caf9"/><rect x="-4" y="6" width="8" height="3" fill="#4a3527"/><line x1="-10" y1="10" x2="10" y2="10" stroke="#4a3527" stroke-width="2"/>`,
+  lamp: `<line x1="0" y1="-14" x2="0" y2="-6" stroke="#4a3527" stroke-width="2"/><path d="M-7 -6 L7 -6 L4 2 L-4 2 Z" fill="#ffd54f" stroke="#4a3527" stroke-width="2"/><circle cx="0" cy="4" r="3" fill="#fff59d" opacity=".9"/>`,
+  mat: `<ellipse cx="0" cy="0" rx="16" ry="8" fill="#ef9a9a" stroke="#4a3527" stroke-width="2"/><ellipse cx="0" cy="0" rx="9" ry="4" fill="none" stroke="#b71c1c" stroke-width="1.4"/>`,
+  table: `<rect x="-12" y="-5" width="24" height="4" rx="1" fill="#c8a06a" stroke="#4a3527" stroke-width="2"/><line x1="-9" y1="-1" x2="-9" y2="6" stroke="#4a3527" stroke-width="2"/><line x1="9" y1="-1" x2="9" y2="6" stroke="#4a3527" stroke-width="2"/>`,
+  chair: `<rect x="-7" y="-2" width="14" height="4" rx="1" fill="#c8a06a" stroke="#4a3527" stroke-width="2"/><path d="M-7 -2 L-7 -10 L7 -10 L7 -2" fill="none" stroke="#4a3527" stroke-width="2"/><line x1="-5" y1="2" x2="-5" y2="8" stroke="#4a3527" stroke-width="2"/><line x1="5" y1="2" x2="5" y2="8" stroke="#4a3527" stroke-width="2"/>`,
+  plant: `<path d="M-6 2 L6 2 L4 10 L-4 10 Z" fill="#d7a06a" stroke="#4a3527" stroke-width="2"/><path d="M0 2 L0 -6" stroke="#2e7d32" stroke-width="2"/><path d="M0 -3 Q-8 -6 -6 -12 Q-1 -10 0 -5" fill="#66bb6a" stroke="#4a3527" stroke-width="1.4"/><path d="M0 -6 Q8 -9 6 -14 Q1 -12 0 -8" fill="#81c784" stroke="#4a3527" stroke-width="1.4"/>`,
+  clock: `<circle cx="0" cy="0" r="7" fill="#fff" stroke="#4a3527" stroke-width="2"/><line x1="0" y1="0" x2="0" y2="-4" stroke="#4a3527" stroke-width="1.6"/><line x1="0" y1="0" x2="3" y2="1.5" stroke="#4a3527" stroke-width="1.6"/>`,
+  painting: `<rect x="-9" y="-7" width="18" height="14" fill="#fff" stroke="#4a3527" stroke-width="2"/><path d="M-6 4 L-1 -3 L3 2 L6 -1 L6 4 Z" fill="#66bb6a"/><circle cx="4" cy="-3" r="2" fill="#ffd54f"/>`,
+  washer: `<rect x="-9" y="-11" width="18" height="22" rx="2" fill="#e1f5fe" stroke="#4a3527" stroke-width="2"/><circle cx="0" cy="2" r="6" fill="#b3e5fc" stroke="#4a3527" stroke-width="1.8"/><circle cx="0" cy="2" r="3" fill="#81d4fa"/>`,
+  dryer: `<rect x="-9" y="-11" width="18" height="22" rx="2" fill="#f3e5f5" stroke="#4a3527" stroke-width="2"/><circle cx="0" cy="2" r="6" fill="#e1bee7" stroke="#4a3527" stroke-width="1.8"/><path d="M-3 2 Q0 -2 3 2" fill="none" stroke="#6a1b9a" stroke-width="1.4"/>`
+};
 
-const YARD_CSS = `
-.yard{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;padding:10px 8px 8px;border-radius:14px;background:linear-gradient(#e7f6dd,#d3ecc0);border:1px solid #cfe3bd}
-.yard .p{position:relative;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(180deg,#a9744f,#a9744f 6px,#9d6a46 6px,#9d6a46 12px);border-radius:10px;font-size:20px;box-shadow:inset 0 -3px 0 #7f5334}
-.yard .p .bar{position:absolute;left:10%;right:10%;bottom:4px;height:3px;background:#00000026;border-radius:2px;overflow:hidden}
-.yard .p .bar i{display:block;height:100%;background:#ffd23f}
-.yard .p.ready{background:repeating-linear-gradient(180deg,#7fb356,#7fb356 6px,#6ea347 6px,#6ea347 12px);animation:pulse 1.7s ease-in-out infinite}
-.yard .p.ready:after{content:"✨";position:absolute;top:-2px;right:2px;font-size:11px}
-@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
-.yard .out{position:absolute;line-height:1;font-size:20px}
-.yard .out.pool{left:2px;bottom:2px}
-.yard .out.fountain{right:2px;bottom:2px}
-`;
-
-let cssInjected = false;
+const OUTFIT_FILL = { plain: '#8fd3c7', galabeya: '#efe6cf', suit: '#2f3a4a', armor: '#9aa7b4', royal: '#ffd23f' };
+const CHAR_STYLE = {
+  farmer: { hat: 'straw' },
+  wizard: { hat: 'cone', color: '#7e57c2' },
+  archer: { hat: 'cap', color: '#66bb6a' },
+  camel: { ears: 'camel', color: '#d7a06a' },
+  eagle: { ears: 'eagle', color: '#ffffff' },
+  cat: { ears: 'cat', color: '#cfd8dc' }
+};
+function charHeadSVG(id, cx, cy, r) {
+  const st = CHAR_STYLE[id] || CHAR_STYLE.farmer;
+  let extra = '';
+  if (st.ears === 'camel') extra = `<ellipse cx="${cx - r * 0.8}" cy="${cy - r * 0.9}" rx="2.4" ry="3.4" fill="${st.color}" stroke="#4a3527" stroke-width="1.4"/><ellipse cx="${cx + r * 0.8}" cy="${cy - r * 0.9}" rx="2.4" ry="3.4" fill="${st.color}" stroke="#4a3527" stroke-width="1.4"/>`;
+  if (st.ears === 'cat') extra = `<path d="M${cx - r * 0.9} ${cy - r * 0.6} L${cx - r * 0.5} ${cy - r * 1.5} L${cx - r * 0.1} ${cy - r * 0.8} Z" fill="${st.color}" stroke="#4a3527" stroke-width="1.4"/><path d="M${cx + r * 0.9} ${cy - r * 0.6} L${cx + r * 0.5} ${cy - r * 1.5} L${cx + r * 0.1} ${cy - r * 0.8} Z" fill="${st.color}" stroke="#4a3527" stroke-width="1.4"/>`;
+  if (st.ears === 'eagle') extra = `<path d="M${cx - 2} ${cy + 1} L${cx + 5} ${cy + 2} L${cx - 2} ${cy + 4} Z" fill="#ffb300" stroke="#4a3527" stroke-width="1.2"/>`;
+  if (st.hat === 'straw') extra = `<ellipse cx="${cx}" cy="${cy - r * 0.85}" rx="${r * 1.25}" ry="2.6" fill="#e0b872" stroke="#4a3527" stroke-width="1.5"/><path d="M${cx - r * 0.6} ${cy - r * 0.9} Q${cx} ${cy - r * 1.9} ${cx + r * 0.6} ${cy - r * 0.9} Z" fill="#e8c98d" stroke="#4a3527" stroke-width="1.5"/>`;
+  if (st.hat === 'cone') extra = `<path d="M${cx - r} ${cy - r * 0.7} L${cx} ${cy - r * 2.6} L${cx + r} ${cy - r * 0.7} Z" fill="${st.color}" stroke="#4a3527" stroke-width="1.6"/><circle cx="${cx}" cy="${cy - r * 2.5}" r="1.6" fill="#ffd23f" stroke="#4a3527" stroke-width="1"/>`;
+  if (st.hat === 'cap') extra = `<path d="M${cx - r} ${cy - r * 0.7} Q${cx} ${cy - r * 1.9} ${cx + r} ${cy - r * 0.7} Z" fill="${st.color}" stroke="#4a3527" stroke-width="1.6"/><path d="M${cx + r * 0.6} ${cy - r * 0.7} L${cx + r * 1.5} ${cy - r * 0.5}" stroke="#4a3527" stroke-width="1.8"/>`;
+  return extra;
+}
+function heroSVG(outfitId, charId, scale) {
+  const c = OUTFIT_FILL[outfitId] || OUTFIT_FILL.plain;
+  const extra = outfitId === 'royal'
+    ? '<path d="M-7 -13 L-4 -18 L0 -13 L4 -18 L7 -13 Z" fill="#ffd23f" stroke="#4a3527" stroke-width="1.4"/>'
+    : outfitId === 'armor'
+      ? '<rect x="-12" y="1" width="6" height="11" rx="2" fill="#90a4ae" stroke="#4a3527" stroke-width="1.6"/>'
+      : outfitId === 'suit'
+        ? '<path d="M-4 -2 L0 4 L4 -2" fill="none" stroke="#ffffff" stroke-width="1.4"/>'
+        : outfitId === 'galabeya'
+          ? '<path d="M-8 10 L-10 22 L10 22 L8 10 Z" fill="#efe6cf" stroke="#4a3527" stroke-width="1.6"/>'
+          : '';
+  return `<g transform="scale(${scale || 1})">
+    <ellipse cx="0" cy="26" rx="9" ry="2.4" fill="#00000022"/>
+    <line x1="-4" y1="14" x2="-4" y2="24" stroke="#4a3527" stroke-width="3.2"/>
+    <line x1="4" y1="14" x2="4" y2="24" stroke="#4a3527" stroke-width="3.2"/>
+    <rect x="-8" y="-2" width="16" height="18" rx="4" fill="${c}" stroke="#4a3527" stroke-width="2"/>
+    <line x1="-8" y1="3" x2="-13" y2="12" stroke="#4a3527" stroke-width="2.6"/>
+    <line x1="8" y1="3" x2="13" y2="12" stroke="#4a3527" stroke-width="2.6"/>
+    <circle cx="0" cy="-8" r="7" fill="#f2c49b" stroke="#4a3527" stroke-width="2"/>
+    <path d="M-7 -10 Q0 -17 7 -10" fill="#4a3527"/>
+    <circle cx="-2.6" cy="-8" r="1" fill="#4a3527"/><circle cx="2.6" cy="-8" r="1" fill="#4a3527"/>
+    ${charHeadSVG(charId || 'farmer', 0, -8, 7)}
+    ${extra}
+  </g>`;
+}
+function cropSVG(kind, cx, cy) {
+  if (kind === 'seed') return `<circle cx="${cx}" cy="${cy + 6}" r="2.4" fill="#5d4037"/>`;
+  if (kind === 'grow') return `<g stroke="#2e7d32" stroke-width="2" fill="none"><line x1="${cx}" y1="${cy + 8}" x2="${cx}" y2="${cy - 2}"/></g><path d="M${cx} ${cy + 2} Q${cx - 8} ${cy - 2} ${cx - 6} ${cy - 8} Q${cx - 1} ${cy - 5} ${cx} ${cy - 1}" fill="#66bb6a" stroke="#4a3527" stroke-width="1.2"/><path d="M${cx} ${cy - 1} Q${cx + 8} ${cy - 5} ${cx + 6} ${cy - 11} Q${cx + 1} ${cy - 8} ${cx} ${cy - 4}" fill="#81c784" stroke="#4a3527" stroke-width="1.2"/>`;
+  if (kind === 'ready') return `<g stroke="#2e7d32" stroke-width="2" fill="none"><line x1="${cx}" y1="${cy + 8}" x2="${cx}" y2="${cy - 8}"/></g><circle cx="${cx - 4}" cy="${cy - 4}" r="2.2" fill="#ffd23f" stroke="#4a3527" stroke-width="1"/><circle cx="${cx + 4}" cy="${cy - 2}" r="2.2" fill="#ffd23f" stroke="#4a3527" stroke-width="1"/><circle cx="${cx}" cy="${cy - 9}" r="2.4" fill="#ffd23f" stroke="#4a3527" stroke-width="1"/>`;
+  return '';
+}
+function charSVG(id) {
+  return `<svg class="thumb" viewBox="-14 -22 28 30" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="0" cy="0" r="8" fill="#f2c49b" stroke="#4a3527" stroke-width="2"/>
+    <path d="M-8 -2 Q0 -10 8 -2" fill="#4a3527"/>
+    <circle cx="-2.6" cy="1" r="1" fill="#4a3527"/><circle cx="2.6" cy="1" r="1" fill="#4a3527"/>
+    ${charHeadSVG(id, 0, 0, 8)}
+  </svg>`;
+}
+function outfitSVG(id) {
+  return `<svg class="thumb" viewBox="-16 -26 32 36" xmlns="http://www.w3.org/2000/svg"><g transform="translate(0,0) scale(0.8)">${heroSVG(id, world.char || 'farmer', 1)}</g></svg>`;
+}
+function decorSVG(id) {
+  return `<svg class="thumb" viewBox="-20 -20 40 40" xmlns="http://www.w3.org/2000/svg">${FURN[id] || ''}</svg>`;
+}
+function seedSVG(id, size) {
+  const tone = id === 'fast' ? '#a5d6a7' : id === 'mid' ? '#66bb6a' : '#2e7d32';
+  const leaves = id === 'fast' ? 1 : id === 'mid' ? 2 : 3;
+  let l = '';
+  for (let i = 0; i < leaves; i++) l += `<path d="M0 -4 Q${-6 - i * 2} ${-10 - i * 2} ${-3 - i} ${-14 - i * 2} Q2 ${-11 - i * 2} 0 -5" fill="${tone}" stroke="#4a3527" stroke-width="1.2"/>`;
+  return `<svg class="thumb" viewBox="-14 -18 28 30" xmlns="http://www.w3.org/2000/svg"><path d="M-9 4 L9 4 L6 12 L-6 12 Z" fill="#c8a06a" stroke="#4a3527" stroke-width="2"/>${l}<line x1="0" y1="4" x2="0" y2="-4" stroke="#4a3527" stroke-width="1.6"/></svg>`;
+}
+function houseSVG() {
+  const stage = world.house || 0;
+  const house = W.houses[stage] || W.houses[0];
+  const ch = world.char || 'farmer';
+  const outfit = world.outfit || 'plain';
+  const activeRoom = world.room && roomUnlocked(world.room, stage) ? world.room : 'living';
+  const VW = 320, VH = 300, TOP = 66, BOT = 286;
+  const cellsOf = (ids, x, y, w, h) => ids.map((id, i) => {
+    const cw = w / ids.length;
+    return { id: id, x: x + i * cw, y: y, w: cw, h: h };
+  });
+  let rows = [];
+  if (stage <= 0) rows = [cellsOf(['living'], 4, TOP, VW - 8, BOT - TOP)];
+  else if (stage === 1) rows = [cellsOf(['bath', 'living'], 4, TOP, VW - 8, BOT - TOP)];
+  else if (stage === 2) rows = [cellsOf(['kitchen', 'bath', 'living'], 4, TOP, VW - 8, BOT - TOP)];
+  else {
+    const mid = 176;
+    rows = [cellsOf(['bath', 'laundry', 'bed'], 4, TOP, VW - 8, mid - TOP), cellsOf(['kitchen', 'stairs', 'living'], 4, mid, VW - 8, BOT - mid)];
+  }
+  let out = `<svg class="house-svg" viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="بيت اللاعب">
+    <polygon points="4,70 160,8 316,70" fill="#a9673a" stroke="#4a3527" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="56" y="30" width="38" height="30" rx="3" fill="#cfe9ff" stroke="#4a3527" stroke-width="3"/>
+    <line x1="75" y1="30" x2="75" y2="60" stroke="#4a3527" stroke-width="2"/>
+    <line x1="56" y1="45" x2="94" y2="45" stroke="#4a3527" stroke-width="2"/>
+    <rect x="226" y="30" width="38" height="30" rx="3" fill="#cfe9ff" stroke="#4a3527" stroke-width="3"/>
+    <line x1="245" y1="30" x2="245" y2="60" stroke="#4a3527" stroke-width="2"/>
+    <line x1="226" y1="45" x2="264" y2="45" stroke="#4a3527" stroke-width="2"/>`;
+  rows.forEach(row => {
+    row.forEach(c => {
+      const meta = W.rooms[c.id];
+      if (c.id === 'stairs') {
+        out += `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" fill="#efe3d0" stroke="#4a3527" stroke-width="4"/>`;
+        out += `<path d="M${c.x + 12} ${c.y + c.h - 8} L${c.x + c.w - 12} ${c.y + c.h - 8} L${c.x + c.w - 12} ${c.y + 10} L${c.x + c.w - 34} ${c.y + 10} L${c.x + c.w - 34} ${c.y + 34} L${c.x + c.w - 56} ${c.y + 34} L${c.x + c.w - 56} ${c.y + 58} L${c.x + c.w - 78} ${c.y + 58} L${c.x + c.w - 78} ${c.y + 82} L${c.x + 12} ${c.y + 82} Z" fill="#c8a06a" stroke="#4a3527" stroke-width="2.5"/>`;
+        out += `<text x="${c.x + c.w / 2}" y="${c.y + c.h - 4}" font-size="9" font-weight="700" fill="#4a3527" text-anchor="middle">سلم</text>`;
+        return;
+      }
+      const open = stage >= meta.stage;
+      out += `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" fill="${open ? meta.color : '#ded7cc'}" stroke="#4a3527" stroke-width="4"/>`;
+      out += `<text x="${c.x + 7}" y="${c.y + 14}" font-size="9.5" font-weight="700" fill="#4a3527">${esc(meta.ar)}</text>`;
+      if (!open) {
+        out += `<g transform="translate(${c.x + c.w / 2},${c.y + c.h / 2 - 4})"><rect x="-7" y="-2" width="14" height="11" rx="2" fill="#b0a696" stroke="#4a3527" stroke-width="2"/><path d="M-4 -2 L-4 -6 Q0 -11 4 -6 L4 -2" fill="none" stroke="#4a3527" stroke-width="2"/></g>`;
+        out += `<text x="${c.x + c.w / 2}" y="${c.y + c.h / 2 + 22}" font-size="9" fill="#6d6152" text-anchor="middle">مرحلة ${num(meta.stage)}</text>`;
+        return;
+      }
+      W.decor.filter(d => d.room === c.id && world.decor && world.decor[d.id]).forEach(d => {
+        const fx = c.x + c.w * d.x / 100, fy = c.y + c.h * d.y / 100;
+        const sc = (d.size || 18) / 22;
+        out += `<g transform="translate(${fx.toFixed(1)},${fy.toFixed(1)}) scale(${sc.toFixed(2)})">${FURN[d.id] || ''}</g>`;
+      });
+      if (c.id === activeRoom) {
+        const hx = c.x + c.w / 2, hy = c.y + c.h - 34;
+        out += `<g transform="translate(${hx},${hy}) scale(0.95)">${heroSVG(outfit, ch, 1)}</g>`;
+      }
+    });
+  });
+  out += `<text x="10" y="22" font-size="11" font-weight="800" fill="#2b1055">${esc(house.ar)}</text></svg>`;
+  return out;
+}
+function yardSVG() {
+  const VW = 320, VH = 96, pad = 6, gap = 6;
+  const pw = (VW - pad * 2 - gap * 3) / 4;
+  let out = `<svg class="yard-svg" viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="المزرعة">
+    <rect x="0" y="0" width="${VW}" height="${VH}" rx="14" fill="#d9eec6" stroke="#4a3527" stroke-width="3"/>`;
+  for (let i = 0; i < 4; i++) {
+    const x = pad + i * (pw + gap), y = 14, h = VH - 24;
+    out += `<rect x="${x}" y="${y}" width="${pw}" height="${h}" rx="8" fill="#a9744f" stroke="#4a3527" stroke-width="3"/>`;
+    out += `<line x1="${x + 6}" y1="${y + h * 0.35}" x2="${x + pw - 6}" y2="${y + h * 0.35}" stroke="#8a5c3d" stroke-width="2"/>`;
+    out += `<line x1="${x + 6}" y1="${y + h * 0.62}" x2="${x + pw - 6}" y2="${y + h * 0.62}" stroke="#8a5c3d" stroke-width="2"/>`;
+    const p = world.plots && world.plots['p' + i];
+    const cx = x + pw / 2, cy = y + h * 0.45;
+    if (!p) { out += cropSVG('empty', cx, cy); continue; }
+    const sd = W.seeds.find(z => z.id === p.seed) || W.seeds[0];
+    const ready = p.ready <= Date.now();
+    const frac = Math.max(0, Math.min(1, (Date.now() - p.at) / Math.max(1, p.ready - p.at)));
+    const kind = ready ? 'ready' : frac < 0.4 ? 'seed' : 'grow';
+    out += cropSVG(kind, cx, cy);
+    if (!ready) {
+      const bw = pw - 16, done = bw * frac;
+      out += `<rect x="${x + 8}" y="${y + h - 9}" width="${bw}" height="4" rx="2" fill="#00000033"/><rect x="${x + 8}" y="${y + h - 9}" width="${done.toFixed(1)}" height="4" rx="2" fill="#ffd23f"/>`;
+    }
+  }
+  out += '</svg>';
+  return out;
+}
 function injectSceneCss() {
   if (cssInjected || document.getElementById('mm-scene-css')) { cssInjected = true; return; }
   const st = document.createElement('style');
   st.id = 'mm-scene-css';
-  st.textContent = SCENE_CSS + YARD_CSS;
+  st.textContent = '.house-svg,.yard-svg{width:100%;max-width:520px;display:block;margin:0 auto}'
+    + 'svg.thumb{width:26px;height:26px;flex:0 0 26px}'
+    + '#world-app .chips button svg{width:26px;height:26px;display:block;margin:0 auto}'
+    + '#world-app .item .ic svg{width:26px;height:26px}';
   document.head.appendChild(st);
   cssInjected = true;
-}
-function floorsFor(stage) {
-  if (stage <= 0) return [['living']];
-  if (stage === 1) return [['bath', 'living']];
-  if (stage === 2) return [['kitchen', 'bath', 'living']];
-  return [['bath', 'laundry', 'bed'], ['kitchen', 'stairs', 'living']];
-}
-function roomUnlocked(id, stage) {
-  if (id === 'stairs') return stage >= 3;
-  const r = W.rooms[id];
-  return !!r && stage >= r.stage;
-}
-function houseHTML() {
-  const stage = world.house || 0;
-  const house = W.houses[stage] || W.houses[0];
-  const ch = W.chars.find(c => c.id === world.char) || W.chars[0];
-  const outfit = W.outfits.find(o => o.id === (world.outfit || 'plain')) || W.outfits[0];
-  const activeRoom = world.room && roomUnlocked(world.room, stage) ? world.room : 'living';
-  const floors = floorsFor(stage);
-  let rows = '';
-  floors.forEach((rooms, ri) => {
-    const cols = rooms.length === 1 ? 'r3' : rooms.length === 2 ? 'r2' : 'r1';
-    let cells = '';
-    rooms.forEach(id => {
-      if (id === 'stairs') {
-        cells += `<div class="room stairs"><i></i><span class="name">سلم</span></div>`;
-        return;
-      }
-      const meta = W.rooms[id];
-      const open = stage >= meta.stage;
-      if (!open) {
-        cells += `<div class="room locked"><span class="lk">🔒</span><span>${esc(meta.ar)}</span><span>مرحلة ${num(meta.stage)}</span></div>`;
-        return;
-      }
-      const furn = W.decor
-        .filter(d => d.room === id && world.decor && world.decor[d.id])
-        .map(d => `<span class="f" style="left:${d.x}%;top:${d.y}%;font-size:${d.size || 18}px" title="${esc(d.ar)}">${d.emoji}</span>`)
-        .join('');
-      const hero = id === activeRoom ? `<span class="hero">${ch.emoji}<span class="fit">${outfit.emoji}</span></span>` : '';
-      cells += `<div class="room${id === activeRoom ? ' me' : ''}" data-room="${id}" style="background:${meta.color}"><span class="name">${esc(meta.ar)}</span>${furn}${hero}</div>`;
-    });
-    rows += `<div class="row ${cols}">${cells}</div>`;
-  });
-  return `<div class="house s${stage}">
-    <div class="tag">${esc(house.ar)}</div>
-    <div class="roof"><span class="gable g1"></span><span class="gable g2"></span></div>
-    <div class="floors">${rows}</div>
-  </div>`;
-}
-function yardHTML() {
-  const owned = id => !!(world.decor && world.decor[id]);
-  let plots = '';
-  for (let i = 0; i < 4; i++) {
-    const p = world.plots && world.plots['p' + i];
-    if (!p) { plots += '<div class="p"></div>'; continue; }
-    const sd = W.seeds.find(x => x.id === p.seed) || W.seeds[0];
-    const ready = p.ready <= Date.now();
-    const frac = Math.max(0, Math.min(1, (Date.now() - p.at) / Math.max(1, p.ready - p.at)));
-    const glyph = ready ? sd.emoji : frac < 0.4 ? '🌱' : '🌿';
-    plots += `<div class="p ${ready ? 'ready' : ''}" title="${esc(sd.ar)}">${glyph}<span class="bar"><i style="width:${Math.round(frac * 100)}%"></i></span></div>`;
-  }
-  const out = ['pool', 'fountain'].filter(owned).map(id => {
-    const d = W.decor.find(x => x.id === id) || { emoji: '', ar: '' };
-    return `<span class="out ${id}" title="${esc(d.ar)}">${d.emoji}</span>`;
-  }).join('');
-  return `<div class="yard">${plots}${out}</div>`;
 }
 
 function render() {
@@ -229,16 +304,16 @@ function render() {
 
   const outfit = W.outfits.find(o => o.id === (world.outfit || 'plain')) || W.outfits[0];
   injectSceneCss();
-  let h = `<div class="card">${houseHTML()}
-    <div class="char">${ch.emoji}<span style="font-size:26px;vertical-align:top">${outfit.emoji}</span></div>
+  let h = `<div class="card">${houseSVG()}
+    <div class="char"><svg viewBox="-20 -26 40 60" style="width:56px;height:80px">${heroSVG(outfit.id, ch.id, 1)}</svg></div>
     <div class="lvl">${esc(ch.ar)} — مستوى ${num(lvl)}</div>
     <div class="bar"><span style="width:${pct}%"></span></div>
     <div class="tiny">${nx ? num(world.xp || 0) + ' / ' + num(nx) + ' خبرة للمستوى اللي بعده' : 'أعلى مستوى'}</div>
-    <div class="chips">${W.chars.map(c => `<button type="button" data-char="${c.id}" class="${c.id === world.char ? 'on' : ''}" title="${esc(c.ar)}">${c.emoji}</button>`).join('')}</div>
+    <div class="chips">${W.chars.map(c => `<button type="button" data-char="${c.id}" class="${c.id === world.char ? 'on' : ''}" title="${esc(c.ar)}">${charSVG(c.id)}</button>`).join('')}</div>
     <div class="decor" style="margin-top:12px">${W.outfits.map(o => {
       const owned = o.cost === 0 || !!(world.ownedOutfits && world.ownedOutfits[o.id]);
       const on = (world.outfit || 'plain') === o.id;
-      return `<div class="item${on ? ' owned' : ''}"><span class="ic">${o.emoji}</span><span class="nm">${esc(o.ar)}</span>
+      return `<div class="item${on ? ' owned' : ''}"><span class="ic">${outfitSVG(o.id)}</span><span class="nm">${esc(o.ar)}</span>
         ${on ? '<span class="pr">مختارة ✓</span>' : owned ? `<button type="button" class="ghost" data-wear="${o.id}">ألبسها</button>` : `<button type="button" data-outfit="${o.id}" ${coins < o.cost ? 'disabled' : ''}>${num(o.cost)}</button>`}</div>`;
     }).join('')}</div>
   </div>`;
@@ -250,7 +325,7 @@ function render() {
       const owned = !!(world.decor && world.decor[d.id]);
       const locked = (world.house || 0) < d.stage;
       const rn = (W.rooms[d.room] || {}).ar || '';
-      return `<div class="item${owned ? ' owned' : ''}"><span>${d.emoji}</span><b class="grow">${esc(d.ar)}<span class="tiny"> · ${esc(rn)}</span></b>
+      return `<div class="item${owned ? ' owned' : ''}"><span class="ic">${decorSVG(d.id)}</span><b class="grow">${esc(d.ar)}<span class="tiny"> · ${esc(rn)}</span></b>
         ${owned ? '<span class="tiny">معاك</span>' : locked ? '<span class="tiny">مقفول</span>' : `<button type="button" data-decor="${d.id}" ${coins < d.cost ? 'disabled' : ''}>${num(d.cost)}</button>`}</div>`;
     }).join('')}</div>
   </div>`;
@@ -259,19 +334,19 @@ function render() {
   for (let i = 0; i < 4; i++) {
     const pl = world.plots['p' + i];
     if (!pl) {
-      farmRows += `<div class="item"><span class="ic">🟫</span><span class="nm">قطعة ${num(i + 1)} فاضية</span><span class="pr">${W.seeds.map(sd => `<button type="button" data-plant="${i}:${sd.id}" ${coins < sd.cost ? 'disabled' : ''}>${sd.emoji} ${num(sd.cost)}</button>`).join(' ')}</span></div>`;
+      farmRows += `<div class="item"><span class="ic">🟫</span><span class="nm">قطعة ${num(i + 1)} فاضية</span><span class="pr">${W.seeds.map(sd => `<button type="button" data-plant="${i}:${sd.id}" ${coins < sd.cost ? 'disabled' : ''}>${seedSVG(sd.id)} ${num(sd.cost)}</button>`).join(' ')}</span></div>`;
       continue;
     }
     const sd = W.seeds.find(x => x.id === pl.seed) || W.seeds[0];
     const left = pl.ready - Date.now();
     if (left > 0) {
       const mm = Math.floor(left / 60000), ss = Math.floor((left % 60000) / 1000);
-      farmRows += `<div class="item"><span class="ic">${sd.emoji}</span><span class="nm">${esc(sd.ar)}</span><span class="pr">فاضل ${num(mm)}:${ss < 10 ? '0' : ''}${ss}</span></div>`;
+      farmRows += `<div class="item"><span class="ic">${seedSVG(sd.id)}</span><span class="nm">${esc(sd.ar)}</span><span class="pr">فاضل ${num(mm)}:${ss < 10 ? '0' : ''}${ss}</span></div>`;
     } else {
-      farmRows += `<div class="item"><span class="ic">${sd.emoji}</span><span class="nm">${esc(sd.ar)} جاهز</span><button type="button" data-harvest="${i}">احصد وابيع · ${num(sd.sell)}</button></div>`;
+      farmRows += `<div class="item"><span class="ic">${seedSVG(sd.id)}</span><span class="nm">${esc(sd.ar)} جاهز</span><button type="button" data-harvest="${i}">احصد وابيع · ${num(sd.sell)}</button></div>`;
     }
   }
-  h += `<div class="card"><b>المزرعة</b><div class="tiny" style="text-align:center;margin:2px 0 6px">تحت البيت — ٤ قطع، والحصاد بيبيع أوتوماتيك</div>${yardHTML()}<div style="margin-top:10px">${farmRows}</div></div>`;
+  h += `<div class="card"><b>المزرعة</b><div class="tiny" style="text-align:center;margin:2px 0 6px">تحت البيت — ٤ قطع، والحصاد بيبيع أوتوماتيك</div>${yardSVG()}<div style="margin-top:10px">${farmRows}</div></div>`;
 
   app.innerHTML = h;
 
