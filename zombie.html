@@ -121,7 +121,6 @@
   var isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
   if (isTouch) document.body.classList.add('touch');
 
-  var PTS_PER_KILL = 2;
   var MAP = [
     '11111111111111111111111111',
     '1.......1..1.......1111111',
@@ -272,13 +271,24 @@
     return 12;
   }
 
+  function watchAward(before) {
+    var tries = 0;
+    (function poll() {
+      var c = (window.Malomaa && window.Malomaa.coins) ? window.Malomaa.coins() : null;
+      if (c != null && c > before) { ovPts.textContent = 'نقط على رصيدك: +' + (c - before).toLocaleString('ar-EG'); paintCoins(); return; }
+      if (++tries > 12) { ovPts.textContent = ''; return; }
+      setTimeout(poll, 400);
+    })();
+  }
+
   function gameOver() {
     S.over = true; S.run = false;
-    var pts = Math.round(S.kills * PTS_PER_KILL);
+    var coinsBefore = (window.Malomaa && window.Malomaa.coins) ? window.Malomaa.coins() : null;
     if (S.score > best) { best = S.score; localStorage.setItem('mm_zombie_best', String(best)); }
     ovScore.textContent = 'نتيجتك: ' + S.score.toLocaleString('ar-EG') + ' · قتلت ' + S.kills + ' · وصلت للموجة ' + S.wave;
     ovBest.textContent = 'أعلى نتيجة: ' + best.toLocaleString('ar-EG');
-    ovPts.textContent = pts > 0 ? ('نقط على رصيدك: ' + pts.toLocaleString('ar-EG')) : '';
+    ovPts.textContent = '';
+    if (coinsBefore != null) watchAward(coinsBefore);
     overEl.classList.add('on');
     if (window.Malomaa && window.Malomaa.submit) { try { window.Malomaa.submit('zombie', { score: S.score, kills: S.kills, wave: S.wave }); } catch (e) {} }
     if (window.Malomaa && window.Malomaa.fs && window.Malomaa.uid && window.Malomaa.uid()) {
