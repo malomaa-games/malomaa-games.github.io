@@ -641,9 +641,12 @@ async function submit(game, data) {
     ops['players/' + user.uid + '/lastPlayed'] = Date.now();
     const xpNext = (profile.xp || 0) + 10;
     ops['players/' + user.uid + '/xp'] = xpNext;
-    const lid = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    ops['ledger/' + user.uid + '/' + lid] = { kind: 'score', game: game, season: season, score: payload.score, coins: earned, at: Date.now() };
     await update(ref(db), ops);
+    // audit log is best-effort: a rules hiccup here must never block earning
+    try {
+      const lid = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      await set(ref(db, 'ledger/' + user.uid + '/' + lid), { kind: 'score', game: game, season: season, score: payload.score, coins: earned, at: Date.now() });
+    } catch (e) { /* ignore */ }
     profile.coins = (profile.coins || 0) + earned;
     profile.best = Object.assign({}, profile.best, {});
     profile.best[game] = Math.max(bestBefore, payload.score);
