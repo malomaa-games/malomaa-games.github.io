@@ -85,6 +85,7 @@ const lang = () => (document.documentElement.lang === 'en' ? 'en' : 'ar');
 const t = k => (T[lang()] && T[lang()][k]) || T.ar[k];
 const L = o => (o && (o[lang()] || o.ar)) || '';
 const GAME_NAME = { trivia: { ar: 'معلومة على الماشي', en: 'Trivia' }, tower: { ar: 'حصن المعبد', en: 'Temple fort' } };
+const WORLD_CHARS = [{id:'farmer',emoji:'🧑‍🌾'},{id:'wizard',emoji:'🧙'},{id:'archer',emoji:'🏹'},{id:'camel',emoji:'🐪'},{id:'eagle',emoji:'🦅'},{id:'cat',emoji:'🐈'}];
 const PAGE_GAME = /tower/i.test(location.pathname) ? 'tower' : 'trivia';
 
 /* ---------- seasons (Cairo time) ---------- */
@@ -188,8 +189,10 @@ input.txt{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:12px
   <div class="head"><h2></h2><button class="x" aria-label="close">×</button></div>
   <div class="tabs"></div><div class="body"></div>
 </div></div>
+<div class="pill"></div>
 <div class="toast"></div>`;
 
+let paintTarget = null;
 const el = s => root.querySelector(s);
 const veil = el('.veil'), bodyEl = el('.body'), bar = el('.bar'), tabsEl = el('.tabs'), headTitle = el('.head h2');
 el('.x').onclick = closePanel;
@@ -206,12 +209,21 @@ function paintBar() {
   bar.innerHTML = user
     ? `<span class="who">👤 ${esc(profile ? profile.nick : '…')}</span>${coins}<button class="open" type="button">🏆 ${esc(t('bar'))}</button>`
     : `<button class="gsi" type="button">${esc(t('signin'))}</button><button class="open" type="button">🏆 ${esc(t('bar'))}</button>`;
+  const pill = root.querySelector('.pill');
+  if (pill) {
+    if (user && profile) {
+      const ch = (WORLD_CHARS.find(c => c.id === ((profile.world && profile.world.char) || 'farmer')) || WORLD_CHARS[0]).emoji;
+      pill.innerHTML = '<span class="av">' + ch + '</span><span>' + esc(profile.nick) + '</span><span>🪙 ' + num(profile.coins) + '</span>';
+      pill.classList.add('on');
+    } else pill.classList.remove('on');
+  }
   const gsi = bar.querySelector('.gsi'); if (gsi) gsi.onclick = doSignIn;
   bar.querySelector('.open').onclick = () => openPanel('board');
 }
 function paintTabs() {
   const tabs = [['board', t('board')], ['shop', t('shop')], ['me', t('me')], ['terms', t('terms')]];
   if (isAdmin) tabs.push(['reqs', lang() === 'ar' ? 'الطلبات' : 'Requests']);
+  tabs.push(['world', lang() === 'ar' ? 'عالمي' : 'My world']);
   tabsEl.innerHTML = tabs.map(([id, label]) => `<button type="button" data-tab="${id}" class="${state.tab === id ? 'on' : ''}">${esc(label)}</button>`).join('');
   tabsEl.querySelectorAll('button').forEach(b => { b.onclick = () => { state.tab = b.dataset.tab; state.err = ''; paintTabs(); paintBody(); }; });
 }
@@ -227,6 +239,7 @@ function paintBody() {
   else if (state.tab === 'me') paintMe();
   else if (state.tab === 'terms') paintTerms();
   else if (state.tab === 'reqs') paintReqs();
+  else if (state.tab === 'world') { window.open('/world.html', '_blank'); state.tab = 'board'; paintTabs(); paintBoard(); }
   else paintBoard();
 }
 
@@ -298,7 +311,7 @@ function paintBoard() {
 
 /* ---------- shop ---------- */
 function paintShop() {
-  if (!user) { bodyEl.innerHTML = `<button class="btn gsi2" type="button">${esc(t('signin'))}</button><p class="note">${esc(t('retryHint'))}</p><p class="note">${esc(t('earnHint'))}</p>`; bodyEl.querySelector('.gsi2').onclick = doSignIn; return; }
+  if (!user) { (paintTarget || bodyEl).innerHTML = `<button class="btn gsi2" type="button">${esc(t('signin'))}</button><p class="note">${esc(t('retryHint'))}</p><p class="note">${esc(t('earnHint'))}</p>`; (paintTarget || bodyEl).querySelector('.gsi2').onclick = doSignIn; return; }
   const owned = (profile && profile.owned) || {}, inv = (profile && profile.inv) || {};
   const groups = [['title', '🏷️'], ['color', '🎨'], ['frame', '🖼️'], ['theme', '🎭'], ['power', '⚡']];
   let h = `<p class="note">🪙 ${esc(t('coins'))}: <b>${num(profile ? profile.coins : 0)}</b></p>`;
@@ -319,11 +332,11 @@ function paintShop() {
     }).join('');
   });
   h += adButtonHTML() + vipHTML();
-  bodyEl.innerHTML = h;
-  bodyEl.querySelectorAll('[data-buy]').forEach(b => { b.onclick = () => buyItem(b.dataset.buy); });
-  bodyEl.querySelectorAll('[data-plan]').forEach(b => { b.onclick = () => requestVip(b.dataset.plan); });
-  const adb = bodyEl.querySelector('.ad'); if (adb) adb.onclick = watchAd;
-  bodyEl.querySelectorAll('[data-equip]').forEach(b => { b.onclick = () => equipItem(b.dataset.equip); });
+  (paintTarget || bodyEl).innerHTML = h;
+  (paintTarget || bodyEl).querySelectorAll('[data-buy]').forEach(b => { b.onclick = () => buyItem(b.dataset.buy); });
+  (paintTarget || bodyEl).querySelectorAll('[data-plan]').forEach(b => { b.onclick = () => requestVip(b.dataset.plan); });
+  const adb = (paintTarget || bodyEl).querySelector('.ad'); if (adb) adb.onclick = watchAd;
+  (paintTarget || bodyEl).querySelectorAll('[data-equip]').forEach(b => { b.onclick = () => equipItem(b.dataset.equip); });
 }
 
 
@@ -626,6 +639,7 @@ async function submit(game, data) {
     ops['players/' + user.uid + '/coins'] = (profile.coins || 0) + earned;
     ops['players/' + user.uid + '/best/' + game] = Math.max(bestBefore, payload.score);
     ops['players/' + user.uid + '/lastPlayed'] = Date.now();
+    ops['players/' + user.uid + '/xp'] = (profile.xp || 0) + 10;
     const lid = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     ops['ledger/' + user.uid + '/' + lid] = { kind: 'score', game: game, season: season, score: payload.score, coins: earned, at: Date.now() };
     await update(ref(db), ops);
@@ -696,6 +710,8 @@ try {
     user = u || null;
     await loadProfile();
     await loadAdmin();
+    document.documentElement.dataset.mmReady = '1';
+    window.dispatchEvent(new CustomEvent('mm:ready', { detail: { uid: user && user.uid, profile: profile } }));
     if (user && !profile) { state.tab = 'me'; openPanel('me'); }
     else { paintBar(); if (veil.classList.contains('on')) paintBody(); }
   });
@@ -708,10 +724,21 @@ new MutationObserver(() => { paintBar(); if (veil.classList.contains('on')) { pa
 
 window.Malomaa = {
   submit: submit,
+  fs: {
+    get: p => get(ref(db, p)),
+    set: (p, v) => set(ref(db, p), v),
+    update: o => update(ref(db), o)
+  },
+  signIn: doSignIn,
+  uid: () => (user ? user.uid : null),
+  profile: () => profile,
+  refresh: () => loadProfile(),
+  onReady: cb => { if (document.documentElement.dataset.mmReady) cb({ uid: user && user.uid, profile: profile }); else window.addEventListener('mm:ready', e => cb(e.detail), { once: true }); },
   usePower: usePower,
   inv: id => (profile && profile.inv && profile.inv[id]) || 0,
   coins: () => (profile && profile.coins) || 0,
   open: openPanel,
+  renderShopInto: (node) => { paintTarget = node; state.tab = 'shop'; paintShop(); },
   debug: () => ({ uid: auth && auth.currentUser ? auth.currentUser.uid : null, email: auth && auth.currentUser ? auth.currentUser.email : null, profile: profile ? profile.nick : null }),
   season: () => seasonOf()
 };
