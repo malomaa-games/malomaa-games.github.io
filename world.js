@@ -148,7 +148,7 @@ function roomHTML() {
   const ch = W.chars.find(c => c.id === world.char) || W.chars[0];
   const outfit = W.outfits.find(o => o.id === (world.outfit || 'plain')) || W.outfits[0];
   const owned = id => !!(world.decor && world.decor[id]);
-  const inside = ['clock', 'painting', 'lamp', 'rug', 'table', 'chair', 'bed', 'plant']
+  const inside = ['clock', 'painting', 'lamp', 'mat', 'table', 'chair', 'bed', 'plant']
     .filter(owned)
     .map(id => {
       const d = W.decor.find(x => x.id === id) || { emoji: '', ar: '' };
