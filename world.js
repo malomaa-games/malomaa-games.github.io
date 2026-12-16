@@ -83,6 +83,93 @@ async function save(paths, xpAdd) {
   render();
 }
 
+
+/* ---------- visual scene ---------- */
+const SCENE_CSS = `
+.scene{position:relative;width:100%;aspect-ratio:16/11;border-radius:18px;overflow:hidden;background:linear-gradient(#bfe3ff,#e8f6ff 55%,#dff0d8 55%,#cfe8c2);margin-bottom:12px}
+.scene .sun{position:absolute;top:6%;left:8%;width:12%;aspect-ratio:1;border-radius:50%;background:#ffd23f;box-shadow:0 0 18px #ffd23f88}
+.scene .house{position:absolute;left:50%;transform:translateX(-50%);bottom:26%;width:58%}
+.scene .roof{width:100%;height:0;padding-bottom:34%;background:#7c3aed;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.scene .walls{position:relative;width:86%;margin:0 auto;height:86px;background:#fff7ec;border:2px solid #d9c7ad;border-top:0;border-radius:0 0 10px 10px;display:flex;align-items:flex-end;justify-content:center}
+.scene .window{position:absolute;top:12px;right:12%;width:22px;height:20px;background:#bfe3ff;border:2px solid #d9c7ad;border-radius:3px}
+.scene .door{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:26px;height:38px;background:#c8901a;border-radius:5px 5px 0 0}
+.scene .hero{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);font-size:30px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.15))}
+.scene .hero .fit{font-size:16px;vertical-align:top}
+.scene .d{position:absolute;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.12))}
+.scene .d.rug{left:12%;bottom:3px;font-size:20px}
+.scene .d.lamp{left:8%;top:-6px;font-size:18px}
+.scene .d.chair{right:10%;bottom:3px;font-size:18px}
+.scene .d.plant{left:26%;bottom:3px;font-size:16px}
+.scene .d.clock{right:8%;top:10px;font-size:16px}
+.scene .d.painting{left:50%;top:10px;transform:translateX(-50%);font-size:16px}
+.scene .out{position:absolute;line-height:1}
+.scene .out.pool{left:4%;bottom:4%;font-size:22px}
+.scene .out.fountain{right:4%;bottom:4%;font-size:22px}
+.scene .yard{position:absolute;left:0;right:0;bottom:0;height:26%;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px 6px}
+.scene .yard .p{position:relative;display:flex;align-items:center;justify-content:center;background:#a9744f;border-radius:6px;font-size:20px;box-shadow:inset 0 -2px 0 #8a5c3d}
+.scene .yard .p.g1{font-size:16px}
+.scene .yard .p.g2{font-size:20px}
+.scene .yard .p.ready{background:#8fbf6a;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.scene.s0 .roof{background:#a9744f;padding-bottom:46%;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.scene.s0 .walls{height:52px;background:#e9d9c4}
+.scene.s3 .walls{height:110px}
+.scene.s4 .walls{height:120px;background:#fff3d6;border-color:#e0b64a}
+.scene.s4 .roof{background:#ffd23f}
+.scene .tag{position:absolute;top:6px;right:8px;background:#2b1055cc;color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px}
+`;
+let cssInjected = false;
+function injectSceneCss() {
+  if (cssInjected || document.getElementById('mm-scene-css')) { cssInjected = true; return; }
+  const st = document.createElement('style');
+  st.id = 'mm-scene-css';
+  st.textContent = SCENE_CSS;
+  document.head.appendChild(st);
+  cssInjected = true;
+}
+function sceneHTML() {
+  const house = W.houses[world.house || 0] || W.houses[0];
+  const ch = W.chars.find(c => c.id === world.char) || W.chars[0];
+  const outfit = W.outfits.find(o => o.id === (world.outfit || 'plain')) || W.outfits[0];
+  const owned = id => !!(world.decor && world.decor[id]);
+  const inside = ['clock', 'painting', 'lamp', 'rug', 'chair', 'plant']
+    .filter(owned)
+    .map(id => {
+      const d = W.decor.find(x => x.id === id) || { emoji: '' };
+      return `<span class="d ${id}" title="${esc(d.ar || '')}">${d.emoji}</span>`;
+    }).join('');
+  const outside = ['pool', 'fountain'].filter(owned).map(id => {
+    const d = W.decor.find(x => x.id === id) || { emoji: '' };
+    return `<span class="out ${id}" title="${esc(d.ar || '')}">${d.emoji}</span>`;
+  }).join('');
+  let plots = '';
+  for (let i = 0; i < 4; i++) {
+    const p = world.plots && world.plots['p' + i];
+    if (!p) { plots += '<div class="p"></div>'; continue; }
+    const s = W.seeds.find(x => x.id === p.seed) || W.seeds[0];
+    const ready = p.ready <= Date.now();
+    const frac = Math.min(1, (Date.now() - p.at) / Math.max(1, p.ready - p.at));
+    const cls = ready ? 'ready' : frac < 0.4 ? 'g1' : 'g2';
+    const glyph = ready ? s.emoji : frac < 0.4 ? '🌱' : '🌿';
+    plots += `<div class="p ${cls}">${glyph}</div>`;
+  }
+  return `<div class="scene s${world.house || 0}">
+    <div class="sun"></div>
+    <div class="tag">${esc(house.ar)}</div>
+    <div class="house">
+      <div class="roof"></div>
+      <div class="walls">
+        <div class="window"></div>
+        ${inside}
+        <div class="hero">${ch.emoji}<span class="fit">${outfit.emoji}</span></div>
+        <div class="door"></div>
+      </div>
+    </div>
+    ${outside}
+    <div class="yard">${plots}</div>
+  </div>`;
+}
+
 function render() {
   if (!world) return;
   const lvl = levelOf(world.xp || 0);
@@ -93,7 +180,8 @@ function render() {
   const nextHouse = W.houses[(world.house || 0) + 1];
 
   const outfit = W.outfits.find(o => o.id === (world.outfit || 'plain')) || W.outfits[0];
-  let h = `<div class="card">
+  injectSceneCss();
+  let h = `<div class="card">${sceneHTML()}
     <div class="char">${ch.emoji}<span style="font-size:26px;vertical-align:top">${outfit.emoji}</span></div>
     <div class="lvl">${esc(ch.ar)} — مستوى ${num(lvl)}</div>
     <div class="bar"><span style="width:${pct}%"></span></div>
@@ -108,7 +196,6 @@ function render() {
   </div>`;
 
   h += `<div class="card">
-    <div class="house">${house.emoji}</div>
     <div class="stage">${esc(house.ar)}${nextHouse ? ' — المرحلة الجاية: ' + esc(nextHouse.ar) : ''}</div>
     ${nextHouse ? `<button class="act" type="button" data-house="${nextHouse.stage}" ${coins < nextHouse.cost ? 'disabled' : ''}>ترقية البيت · ${num(nextHouse.cost)} نقطة</button>` : '<button class="act" type="button" disabled>وصلت لأعلى مرحلة</button>'}
     <div class="decor">${W.decor.map(d => {
