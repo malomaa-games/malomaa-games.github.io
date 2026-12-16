@@ -5,7 +5,7 @@ import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRe
 import { getDatabase, ref, get, set, update, query, orderByChild, limitToLast, onValue } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js';
 
 const CFG = {
-  apiKey: "AIzaSyDovLKo3djdRbs963vqKdbj-geRWyzMTrg",
+  apiKey: "AIzaSyBHbi-UxGYqzqyHzdK8WY1JVFLnwodOo1A",
   authDomain: "malomaa-games.firebaseapp.com",
   databaseURL: "https://malomaa-games-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "malomaa-games",
