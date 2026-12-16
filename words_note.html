@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#141008">
+<title>كلمات المعبد — ألعاب معلومة</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#100c06;color:#fff;
+    font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",system-ui,sans-serif;
+    -webkit-user-select:none;user-select:none;touch-action:none}
+  #cv{display:block;width:100vw;height:100vh}
+  #hud{position:fixed;inset:0;pointer-events:none;display:none}
+  .chip{position:absolute;top:12px;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;
+    background:rgba(28,20,10,.66);border:1px solid rgba(255,207,77,.22);font-size:13px;font-weight:800}
+  .chip b{color:#ffcf4d;font-size:15px}
+  #cLvl{right:12px} #cScore{left:12px}
+  .screen{position:fixed;inset:0;display:none;flex-direction:column;z-index:20;
+    background:radial-gradient(120% 80% at 50% 0%,#3a2c12 0%,#191208 55%,#0a0703 100%)}
+  .screen.on{display:flex}
+  .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+  .logo{font-size:38px;font-weight:900;line-height:1.15;
+    background:linear-gradient(180deg,#fff3cf,#ffcf4d 58%,#b9760c);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 6px 16px rgba(255,170,40,.35))}
+  .sub{color:#d8bd95;font-size:13px;margin:10px 0 20px;line-height:1.9;max-width:320px}
+  .btn{font:inherit;font-weight:900;font-size:15px;padding:14px 20px;border-radius:15px;border:0;
+    background:linear-gradient(180deg,#ffcf4d,#d99a16);color:#2a1600;box-shadow:0 3px 0 #8d5c04;cursor:pointer}
+  .btn.ghost{background:rgba(255,255,255,.08);color:#f0e2c8;border:1.5px solid rgba(255,207,77,.28);box-shadow:none}
+  .hint{color:#a98f6c;font-size:11px;margin-top:16px;line-height:1.8}
+  .big{font-size:40px;font-weight:900;line-height:1}
+  .rowk{display:flex;gap:10px;justify-content:center;margin:14px 0 2px}
+  .rowk .b{background:rgba(255,255,255,.06);border:1px solid rgba(255,207,77,.18);border-radius:14px;padding:10px 14px;min-width:86px}
+  .rowk .b .k{font-size:10px;color:#c0a880;font-weight:800}
+  .rowk .b .v{font-size:17px;font-weight:900;margin-top:2px;color:#ffe6b0}
+  .earn{margin:12px 0 0;font-size:13px;font-weight:900;color:#ffcf4d}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud">
+  <div class="chip" id="cScore">🪙 <b id="sc">٠</b></div>
+  <div class="chip" id="cLvl">مستوى <b id="lv">١</b></div>
+</div>
+
+<div class="screen on" id="title">
+  <div class="center">
+    <div class="logo">كلمات المعبد</div>
+    <div class="sub">حوّل الحروف لكلمات قبل ما الوقت يخلص.<br>كل كلمة ليها معنى مكتوب — دوّر عليه.</div>
+    <button class="btn" id="startBtn" style="min-width:220px">ابدأ</button>
+    <div class="hint">دوس على الحروف بالترتيب · امسح من الآخر لو غلطت</div>
+  </div>
+</div>
+
+<div class="screen" id="over">
+  <div class="center">
+    <div style="font-size:12px;font-weight:900;color:#ffcf4d;letter-spacing:1px">خلصت المستويات</div>
+    <div class="big" id="ovScore">٠</div>
+    <div class="rowk">
+      <div class="b"><div class="k">كلمات</div><div class="v" id="ovWords">٠</div></div>
+      <div class="b"><div class="k">أخطاء</div><div class="v" id="ovMiss">٠</div></div>
+      <div class="b"><div class="k">الوقت</div><div class="v" id="ovTime">٠</div></div>
+    </div>
+    <div class="earn" id="ovEarn"></div>
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button class="btn" id="againBtn" style="min-width:150px">تاني</button>
+      <button class="btn ghost" id="boardBtn">الليدربورد</button>
+    </div>
+    <div class="hint" id="ovNote"></div>
+  </div>
+</div>
+
+<script type="module" src="lb.js?v=31"></script>
+<script>
+(function () {
+  'use strict';
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  var W = 0, H = 0, DPR = 1;
+  var $ = function (id) { return document.getElementById(id); };
+  var num = function (n) { return new Intl.NumberFormat('ar-EG').format(Math.round(n || 0)); };
+  var MM = null;
+
+  var LEVELS = [
+    { letters: ['ك', 'ت', 'ا', 'ب'], words: [
+      { w: 'كتاب', h: 'بتقرا فيه' }, { w: 'كتب', h: 'أكتر من كتاب' }, { w: 'بات', h: 'نام بالليل' }] },
+    { letters: ['م', 'ع', 'ب', 'د'], words: [
+      { w: 'معبد', h: 'مكان العبادة' }, { w: 'عبد', h: 'خادم' }, { w: 'بعد', h: 'مش قبل' }, { w: 'عدم', h: 'مفيش' }] },
+    { letters: ['ح', 'ج', 'ر'], words: [
+      { w: 'حجر', h: 'من الصخر' }, { w: 'حرج', h: 'مكان ضيق' }, { w: 'جحر', h: 'بيت الحيوان' }] },
+    { letters: ['م', 'ف', 'ت', 'ا', 'ح'], words: [
+      { w: 'مفتاح', h: 'بتفتح بيه' }, { w: 'فتح', h: 'عكس قفل' }, { w: 'فاتح', h: 'اللي بيغلب' }] },
+    { letters: ['م', 'ك', 'ت', 'ب'], words: [
+      { w: 'مكتب', h: 'بتشتغل عليه' }, { w: 'كتب', h: 'أكتر من كتاب' }, { w: 'كتم', h: 'منع الصوت' }] },
+    { letters: ['ع', 'ل', 'م'], words: [
+      { w: 'علم', h: 'معرفة' }, { w: 'عمل', h: 'شغل' }, { w: 'لمع', h: 'نوّر' }] }
+  ];
+
+  var G = {
+    mode: 'title', li: 0, score: 0, words: 0, miss: 0, t0: 0, t: 0,
+    letters: [], used: [], cur: [], found: {}, slots: [], prefix: null,
+    shakeT: 0, okT: 0, okWord: '', parts: [], busy: false, wordList: [], best: 0
+  };
+  var WHEEL = { cx: 0, cy: 0, r: 0, tr: 0 };
+  var SLOTS = { x: 0, y: 0, w: 0, rowH: 0 };
+
+  function layout() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = Math.round(window.innerWidth); H = Math.round(window.innerHeight);
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    WHEEL.cx = W / 2;
+    WHEEL.cy = H * 0.74;
+    WHEEL.r = Math.min(W * 0.30, H * 0.155);
+    WHEEL.tr = WHEEL.r * 0.34;
+    SLOTS.x = W * 0.08; SLOTS.w = W * 0.84;
+    SLOTS.y = H * 0.20; SLOTS.rowH = Math.min(46, H * 0.055);
+  }
+  window.addEventListener('resize', layout);
+
+  /* ---------- level ---------- */
+  function startLevel(i) {
+    G.li = i;
+    var L = LEVELS[i];
+    G.letters = L.letters.slice();
+    G.wordList = L.words.slice();
+    G.found = {}; G.cur = []; G.used = []; G.busy = false;
+    G.prefix = {};
+    G.wordList.forEach(function (o) {
+      for (var k = 1; k <= o.w.length; k++) G.prefix[o.w.slice(0, k)] = 1;
+    });
+    G.slots = G.wordList.map(function (o) { return { w: o.w, h: o.h, done: false }; });
+    G.mode = 'play';
+    $('title').classList.remove('on'); $('over').classList.remove('on');
+    $('hud').style.display = 'block';
+    $('lv').textContent = num(i + 1);
+    $('sc').textContent = num(G.score);
+  }
+  function startGame() {
+    G.score = 0; G.words = 0; G.miss = 0; G.t0 = performance.now();
+    startLevel(0);
+  }
+  function finish() {
+    G.mode = 'over';
+    var secs = (performance.now() - G.t0) / 1000;
+    $('hud').style.display = 'none';
+    $('ovScore').textContent = num(G.score);
+    $('ovWords').textContent = num(G.words);
+    $('ovMiss').textContent = num(G.miss);
+    $('ovTime').textContent = num(secs);
+    G.best = Math.max(G.best, G.score);
+    $('ovEarn').textContent = '+' + num(Math.round(G.score * 0.4)) + ' نقطة';
+    $('over').classList.add('on');
+    if (MM && MM.submit && MM.uid && MM.uid()) {
+      var noteEl = $('ovNote');
+      noteEl.textContent = 'بنتحفظ النتيجة…';
+      Promise.resolve(MM.submit('words', { score: Math.round(G.score), max: 0 }))
+        .then(function () { noteEl.textContent = 'النتيجة اتحفظت في الليدربورد.'; })
+        .catch(function () { noteEl.textContent = 'مقدرناش نحفظ النتيجة — جرّب تاني.'; });
+    } else $('ovNote').textContent = 'سجّل دخول تحفظ نتيجتك.';
+  }
+
+  /* ---------- audio ---------- */
+  var AC = null;
+  function audioInit() {
+    if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+    try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { }
+  }
+  function tone(f, dur, type, vol, to) {
+    if (!AC) return;
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || 'sine'; o.frequency.value = f;
+    g.gain.value = 0.0001;
+    g.gain.exponentialRampToValueAtTime(vol || 0.1, AC.currentTime + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + dur);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, AC.currentTime + dur);
+    o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + dur + 0.03);
+  }
+  function tick() { tone(520 + Math.random() * 60, 0.07, 'triangle', 0.05, 420); }
+  function good() { tone(760, 0.12, 'sine', 0.09); setTimeout(function () { tone(1140, 0.2, 'sine', 0.08); }, 60); }
+  function bad() { tone(180, 0.16, 'sawtooth', 0.06, 110); }
+  function levelUp() { [523, 698, 880, 1174].forEach(function (f, i) { setTimeout(function () { tone(f, 0.3, 'triangle', 0.08); }, i * 110); }); }
+
+  /* ---------- interaction ---------- */
+  function letterAt(x, y) {
+    for (var i = 0; i < G.letters.length; i++) {
+      var a = -Math.PI / 2 + (i / G.letters.length) * Math.PI * 2 + Math.PI / 2;
+      var lx = WHEEL.cx + Math.cos(a) * WHEEL.r, ly = WHEEL.cy + Math.sin(a) * WHEEL.r;
+      if (G.used.indexOf(i) >= 0) continue;
+      var dx = x - lx, dy = y - ly;
+      if (dx * dx + dy * dy < (WHEEL.tr * 1.32) * (WHEEL.tr * 1.32)) return i;
+    }
+    return -1;
+  }
+  function pushLetter(i) {
+    if (G.mode !== 'play' || G.busy) return;
+    if (G.used.indexOf(i) >= 0) return;
+    G.used.push(i); G.cur.push(G.letters[i]); tick();
+    check();
+  }
+  function popLetter() {
+    if (G.mode !== 'play' || G.busy || !G.used.length) return;
+    G.used.pop(); G.cur.pop(); tick();
+  }
+  function check() {
+    var w = G.cur.join('');
+    var slot = null;
+    for (var i = 0; i < G.slots.length; i++) if (!G.slots[i].done && G.slots[i].w === w) slot = G.slots[i];
+    if (slot) {
+      slot.done = true; G.found[w] = 1;
+      G.score += 120 + Math.max(0, 30 - w.length * 3);
+      G.words++;
+      G.okT = 1; G.okWord = w;
+      good(); burst();
+      $('sc').textContent = num(G.score);
+      G.cur = []; G.used = [];
+      if (G.slots.every(function (s) { return s.done; })) {
+        G.score += 150; G.busy = true; levelUp();
+        var self = G;
+        setTimeout(function () {
+          G.busy = false;
+          if (G.li + 1 < LEVELS.length) startLevel(self.li + 1);
+          else finish();
+        }, 850);
+      }
+      return;
+    }
+    /* levels mix word lengths, so clear only once the string is longer than any
+       word still open; anything shorter keeps accepting taps */
+    var maxLen = 0;
+    for (var j = 0; j < G.slots.length; j++) if (!G.slots[j].done) maxLen = Math.max(maxLen, G.slots[j].w.length);
+    if (G.cur.length <= maxLen) return;
+    G.miss++; G.shakeT = 1; bad();
+    G.cur = []; G.used = [];
+  }
+  function burst() {
+    for (var i = 0; i < 18; i++) {
+      G.parts.push({ x: WHEEL.cx, y: WHEEL.cy - WHEEL.r * 0.4, vx: (Math.random() - .5) * 300, vy: (Math.random() - .8) * 320, life: 1, r: 1 + Math.random() * 3 });
+    }
+  }
+
+  /* ---------- render ---------- */
+  function rr(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+    g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r);
+    g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
+  }
+  function stone(g, x, y, w, h, r, light) {
+    var gr = g.createLinearGradient(x, y, x, y + h);
+    gr.addColorStop(0, light ? '#f0dcae' : '#e0c796');
+    gr.addColorStop(.5, light ? '#dcc08a' : '#c9ab77');
+    gr.addColorStop(1, light ? '#c3a26c' : '#a98a58');
+    g.fillStyle = gr; rr(g, x, y, w, h, r); g.fill();
+    g.strokeStyle = 'rgba(90,62,26,.55)'; g.lineWidth = 1.4; g.stroke();
+    g.strokeStyle = 'rgba(255,244,214,.5)'; g.lineWidth = 1;
+    rr(g, x + 1.5, y + 1.5, w - 3, h - 3, r); g.stroke();
+  }
+  function render(dt) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#2a2010'); bg.addColorStop(.45, '#181107'); bg.addColorStop(1, '#090603');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    [0.06, 0.94].forEach(function (fx) {
+      var gx = W * fx, gy = H * 0.05;
+      var rg2 = ctx.createRadialGradient(gx, gy, 2, gx, gy, W * 0.55);
+      rg2.addColorStop(0, 'rgba(255,186,100,.20)'); rg2.addColorStop(1, 'rgba(255,150,60,0)');
+      ctx.fillStyle = rg2; ctx.fillRect(0, 0, W, H * 0.6);
+    });
+    if (G.mode === 'title') return;
+
+    /* slots */
+    var y = SLOTS.y;
+    for (var i = 0; i < G.slots.length; i++) {
+      var s = G.slots[i];
+      var cx = W / 2;
+      ctx.save();
+      if (s.done) {
+        ctx.fillStyle = 'rgba(255,207,77,.16)';
+        rr(ctx, SLOTS.x, y - 4, SLOTS.w, SLOTS.rowH - 4, 12); ctx.fill();
+        ctx.fillStyle = '#ffe6a8';
+        ctx.font = '900 ' + Math.round(SLOTS.rowH * 0.66) + 'px "Noto Naskh Arabic", Tahoma, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(s.w, cx, y + SLOTS.rowH * 0.42);
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,.05)';
+        rr(ctx, SLOTS.x, y - 4, SLOTS.w, SLOTS.rowH - 4, 12); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,207,77,.16)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = 'rgba(255,240,205,.55)';
+        ctx.font = '700 ' + Math.round(SLOTS.rowH * 0.30) + 'px Tahoma, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(s.h, cx, y + SLOTS.rowH * 0.30);
+        /* dots for letters */
+        var n = s.w.length, dw = Math.min(18, (SLOTS.w * 0.7) / n);
+        for (var d = 0; d < n; d++) {
+          var dx = cx - (n - 1) * dw / 2 + d * dw;
+          ctx.beginPath(); ctx.arc(dx, y + SLOTS.rowH * 0.72, 2.6, 0, 7);
+          ctx.fillStyle = 'rgba(255,207,77,.45)'; ctx.fill();
+        }
+      }
+      ctx.restore();
+      y += SLOTS.rowH + 6;
+    }
+
+    /* current word */
+    var cwY = WHEEL.cy - WHEEL.r - WHEEL.tr - 46;
+    ctx.save();
+    if (G.shakeT > 0) { ctx.translate(Math.sin(G.t * 60) * 8 * G.shakeT, 0); }
+    ctx.font = '900 ' + Math.round(Math.min(46, W * 0.12)) + 'px "Noto Naskh Arabic", Tahoma, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = G.shakeT > 0 ? '#ff8a6a' : (G.cur.length ? '#ffe6a8' : 'rgba(255,240,205,.28)');
+    ctx.fillText(G.cur.length ? G.cur.join('') : 'اكتب كلمة', W / 2, cwY);
+    ctx.restore();
+
+    /* wheel */
+    ctx.save();
+    var wg = ctx.createRadialGradient(WHEEL.cx, WHEEL.cy, WHEEL.r * 0.2, WHEEL.cx, WHEEL.cy, WHEEL.r * 1.25);
+    wg.addColorStop(0, 'rgba(255,190,100,.14)'); wg.addColorStop(1, 'rgba(255,150,60,0)');
+    ctx.fillStyle = wg;
+    ctx.beginPath(); ctx.arc(WHEEL.cx, WHEEL.cy, WHEEL.r * 1.25, 0, 7); ctx.fill();
+    /* guide ring */
+    ctx.strokeStyle = 'rgba(255,207,77,.10)'; ctx.lineWidth = WHEEL.tr * 1.4;
+    ctx.beginPath(); ctx.arc(WHEEL.cx, WHEEL.cy, WHEEL.r, 0, 7); ctx.stroke();
+    for (var k = 0; k < G.letters.length; k++) {
+      var a = -Math.PI / 2 + (k / G.letters.length) * Math.PI * 2 + Math.PI / 2;
+      var lx = WHEEL.cx + Math.cos(a) * WHEEL.r, ly = WHEEL.cy + Math.sin(a) * WHEEL.r;
+      var used = G.used.indexOf(k) >= 0;
+      ctx.globalAlpha = used ? 0.28 : 1;
+      var s2 = WHEEL.tr;
+      stone(ctx, lx - s2, ly - s2, s2 * 2, s2 * 2, s2 * 0.34, !used);
+      ctx.fillStyle = '#3a2610';
+      ctx.font = '900 ' + Math.round(s2 * 1.25) + 'px "Noto Naskh Arabic", Tahoma, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(G.letters[k], lx, ly + s2 * 0.06);
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+
+    /* particles */
+    for (var p = G.parts.length - 1; p >= 0; p--) {
+      var pt = G.parts[p];
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 460 * dt; pt.life -= dt * 1.1;
+      if (pt.life <= 0) { G.parts.splice(p, 1); continue; }
+      ctx.globalAlpha = Math.max(0, pt.life);
+      ctx.fillStyle = '#ffd76a';
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    if (G.shakeT > 0) G.shakeT = Math.max(0, G.shakeT - dt * 3);
+    var vg = ctx.createRadialGradient(W / 2, H * 0.5, W * 0.35, W / 2, H * 0.5, W * 0.95);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.62)');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  }
+
+  var last = 0;
+  function loop(now) {
+    requestAnimationFrame(loop);
+    var dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+    last = now; G.t += dt;
+    render(dt);
+    window.__state = { mode: G.mode, level: G.li, score: G.score, cur: G.cur.join('') };
+  }
+
+  function boot() {
+    layout();
+    function onTap(x, y) {
+      audioInit();
+      var i = letterAt(x, y);
+      if (i >= 0) { pushLetter(i); return; }
+      if (y > WHEEL.cy - WHEEL.r * 1.6) popLetter();
+    }
+    if (window.PointerEvent) {
+      cv.addEventListener('pointerdown', function (e) { onTap(e.clientX, e.clientY); }, { passive: true });
+    } else {
+      cv.addEventListener('touchstart', function (e) {
+        var t = e.touches[0]; onTap(t.clientX, t.clientY);
+      }, { passive: true });
+      cv.addEventListener('mousedown', function (e) { onTap(e.clientX, e.clientY); });
+    }
+    $('startBtn').onclick = function () { audioInit(); startGame(); };
+    $('againBtn').onclick = function () { audioInit(); startGame(); };
+    $('boardBtn').onclick = function () { if (window.Malomaa) window.Malomaa.open('board'); };
+    var p = new URLSearchParams(location.search);
+    if (p.get('mock')) {
+      startGame();
+      G.score = 640; G.words = 5; G.miss = 1;
+      G.slots[0].done = true;
+      G.cur = ['م', 'ع']; G.used = [0, 1];
+      $('sc').textContent = num(G.score);
+    }
+    requestAnimationFrame(loop);
+    window.__ready = true;
+    var iv = setInterval(function () { if (window.Malomaa) { MM = window.Malomaa; clearInterval(iv); } }, 250);
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
