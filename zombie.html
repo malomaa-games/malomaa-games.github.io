@@ -39,6 +39,7 @@
 <header>
   <h1>زومبي</h1>
   <span class="coins" id="coins">…</span>
+  <button id="fsExit" type="button" style="display:none;background:#ff5252cc;color:#fff;border:0;padding:6px 12px;border-radius:999px;font-size:13px">خروج من الشاشة الكاملة</button>
   <a href="./index.html">الألعاب</a>
 </header>
 <div id="wrap">
@@ -50,6 +51,14 @@
       <span id="scoreTxt">0</span>
     </div>
     <div id="cross"></div>
+    <div id="start" style="position:absolute;inset:0;display:grid;place-items:center;background:#0d0618f2;border-radius:16px;text-align:center;padding:22px">
+      <div>
+        <h2 style="margin:0 0 8px;font-size:22px">زومبي</h2>
+        <p style="margin:0 0 4px;font-size:13px;color:#cfc4ea">أوض ضلمة وممرات — الزومبي جايين عليك</p>
+        <p style="margin:0 0 14px;font-size:12px;color:#9b8ec0">WASD للحركة · الماوس للبص · كليك للضرب · R لإعادة التحميل</p>
+        <button type="button" id="startBtn" style="background:#ffd23f;color:#2b1055;border:0;font-weight:800;font-size:16px;padding:13px 26px;border-radius:14px">ابدأ</button>
+      </div>
+    </div>
     <div id="over">
       <div>
         <h2>خلصت اللعبة</h2>
@@ -96,13 +105,18 @@
     '1111111111111111'
   ];
   var MW = 16, MH = 16;
+  function freeSpot(x, y) {
+    var r = 0.22;
+    return !wallAt(x - r, y - r) && !wallAt(x + r, y - r) && !wallAt(x - r, y + r) && !wallAt(x + r, y + r);
+  }
   function wallAt(x, y) {
     if (x < 0 || y < 0 || x >= MW || y >= MH) return 1;
     return MAP[y | 0].charAt(x | 0) === '1' ? 1 : 0;
   }
 
-  var P = { x: 3.5, y: 3.5, a: 0, hp: 100, maxHp: 100, mag: 8, magSize: 8, reserve: 64, reload: 0, fireCd: 0 };
-  var S = { run: false, over: false, score: 0, kills: 0, wave: 1, spawnLeft: 0, spawnCd: 0, between: 0, hitFlash: 0, shake: 0 };
+  var START = { x: 3.5, y: 1.5, a: 0 };
+  var P = { x: 3.5, y: 1.5, a: 0, hp: 100, maxHp: 100, mag: 8, magSize: 8, reserve: 64, reload: 0, fireCd: 0 };
+  var S = { run: false, over: false, score: 0, kills: 0, wave: 1, spawnLeft: 0, spawnCd: 0, between: 0, hitFlash: 0, shake: 0, bob: 0 };
   var zombies = [];
   var keys = {}, firing = false, lookDrag = null, joy = { on: false, dx: 0, dy: 0, id: null };
   var best = Number(localStorage.getItem('mm_zombie_best') || 0);
@@ -126,7 +140,7 @@
   }
 
   function reset() {
-    P.x = 3.5; P.y = 3.5; P.a = 0; P.hp = P.maxHp; P.mag = P.magSize; P.reserve = 64; P.reload = 0; P.fireCd = 0;
+    P.x = START.x; P.y = START.y; P.a = START.a; P.hp = P.maxHp; P.mag = P.magSize; P.reserve = 64; P.reload = 0; P.fireCd = 0;
     S.run = true; S.over = false; S.score = 0; S.kills = 0; S.wave = 1; S.spawnLeft = 6; S.spawnCd = 0.4; S.between = 0; S.hitFlash = 0; S.shake = 0;
     zombies = [];
     overEl.classList.remove('on');
@@ -159,7 +173,7 @@
   function shoot() {
     if (P.reload > 0 || P.fireCd > 0) return;
     if (P.mag <= 0) { startReload(); return; }
-    P.mag--; P.fireCd = 0.16; S.shake = 0.12; sfxShot();
+    P.mag--; P.fireCd = 0.16; S.shake = 0.12; S.recoil = 1; sfxShot();
     var bestHit = null, bestD = 1e9;
     for (var i = 0; i < zombies.length; i++) {
       var z = zombies[i], dx = z.x - P.x, dy = z.y - P.y;
@@ -342,11 +356,79 @@
   cv.addEventListener('touchend', function () { lookDrag = null; });
   document.getElementById('again').onclick = function () { reset(); };
 
+  var startEl = document.getElementById('start'), fsExit = document.getElementById('fsExit');
+  function goFullscreen() {
+    var el = document.documentElement;
+    var fn = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    if (!fn) return;
+    try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+  }
+  document.addEventListener('fullscreenchange', function () {
+    fsExit.style.display = document.fullscreenElement ? 'block' : 'none';
+  });
+  fsExit.onclick = function () {
+    if (document.exitFullscreen) { try { document.exitFullscreen(); } catch (e) {} }
+    fsExit.style.display = 'none';
+  };
+  document.getElementById('startBtn').onclick = function () {
+    audioInit(); goFullscreen();
+    startEl.style.display = 'none';
+    reset();
+  };
+
+
+  /* ---------- weapons + viewmodel ---------- */
+  var WEAPONS = {
+    pistol:  { ar: 'مسدس',   dmg: 1, mag: 8,  rate: 0.16, reload: 1.15, pellets: 1, spread: 0.02 },
+    shotgun: { ar: 'شوزن',   dmg: 3, mag: 6,  rate: 0.62, reload: 2.20, pellets: 4, spread: 0.16 },
+    rifle:   { ar: 'رشاش',   dmg: 1, mag: 30, rate: 0.09, reload: 1.80, pellets: 1, spread: 0.06 },
+    sniper:  { ar: 'قناصة',  dmg: 6, mag: 4,  rate: 1.10, reload: 2.40, pellets: 1, spread: 0.004 }
+  };
+  var curWeapon = 'pistol';
+  function drawWeapon() {
+    var bobX = Math.sin(S.bob * 0.9) * 7, bobY = Math.abs(Math.cos(S.bob * 0.9)) * 6;
+    var rec = (S.recoil || 0);
+    ctx.save();
+    ctx.translate(W * 0.66 + bobX, H - 18 + bobY + rec * 16);
+    ctx.rotate(-0.06 + rec * 0.05);
+    var steel = '#2f3640', steel2 = '#4b5563', wood = '#6d4c33';
+    if (curWeapon === 'pistol') {
+      ctx.fillStyle = steel; ctx.fillRect(-14, -86, 22, 58);
+      ctx.fillStyle = steel2; ctx.fillRect(-12, -92, 18, 10);
+      ctx.fillStyle = steel; ctx.fillRect(-16, -40, 26, 16);
+      ctx.fillStyle = wood; ctx.fillRect(-6, -34, 18, 34);
+    } else if (curWeapon === 'shotgun') {
+      ctx.fillStyle = steel; ctx.fillRect(-18, -122, 20, 96);
+      ctx.fillStyle = steel2; ctx.fillRect(-14, -128, 12, 8);
+      ctx.fillStyle = wood; ctx.fillRect(-22, -46, 30, 18); ctx.fillRect(-10, -30, 22, 30);
+    } else if (curWeapon === 'rifle') {
+      ctx.fillStyle = steel; ctx.fillRect(-16, -118, 18, 92);
+      ctx.fillStyle = steel2; ctx.fillRect(-14, -124, 14, 8);
+      ctx.fillStyle = '#1f262e'; ctx.fillRect(-4, -66, 12, 26);
+      ctx.fillStyle = steel; ctx.fillRect(-18, -42, 26, 14);
+      ctx.fillStyle = wood; ctx.fillRect(-8, -30, 18, 30);
+    } else {
+      ctx.fillStyle = steel; ctx.fillRect(-16, -140, 16, 118);
+      ctx.fillStyle = '#1b2027'; ctx.fillRect(-26, -108, 12, 34);
+      ctx.fillStyle = steel2; ctx.fillRect(-20, -146, 10, 8);
+      ctx.fillStyle = wood; ctx.fillRect(-14, -30, 20, 30);
+    }
+    ctx.fillStyle = '#c98f63';
+    ctx.beginPath(); ctx.ellipse(2, -34, 14, 16, -0.3, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-14, -14, 16, 18, 0.2, 0, 7); ctx.fill();
+    ctx.restore();
+    if (rec > 0) {
+      ctx.fillStyle = 'rgba(255,214,120,' + (rec * 0.85).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(W * 0.66 + 4, H - 132, 10 + rec * 16, 0, 7); ctx.fill();
+    }
+  }
+
   /* simulation */
   function step(dt) {
     if (P.fireCd > 0) P.fireCd -= dt;
     if (P.reload > 0) { P.reload -= dt; if (P.reload <= 0) { P.reload = 0; finishReload(); } }
     if (S.shake > 0) S.shake -= dt;
+    if (S.recoil > 0) S.recoil = Math.max(0, S.recoil - dt * 4);
     if (S.hitFlash > 0) S.hitFlash -= dt;
 
     var mx = 0, my = 0;
@@ -357,11 +439,15 @@
     if (joy.on) { my += -joy.dy; mx += joy.dx; }
     var len = Math.hypot(mx, my);
     if (len > 1) { mx /= len; my /= len; }
-    var sp = 2.5 * dt;
+    var sp = 2.6 * dt;
     var fx = Math.cos(P.a), fy = Math.sin(P.a);
-    var nx = P.x + (fx * my - fy * mx) * sp, ny = P.y + (fy * my + fx * mx) * sp;
-    if (!wallAt(nx + (nx > P.x ? 0.22 : -0.22), P.y)) P.x = nx;
-    if (!wallAt(P.x, ny + (ny > P.y ? 0.22 : -0.22))) P.y = ny;
+    var dxm = (fx * my - fy * mx) * sp, dym = (fy * my + fx * mx) * sp;
+    if (Math.abs(dxm) > 0 || Math.abs(dym) > 0) {
+      var nx = P.x + dxm, ny = P.y + dym;
+      if (freeSpot(nx, P.y)) P.x = nx;
+      if (freeSpot(P.x, ny)) P.y = ny;
+      S.bob += Math.hypot(dxm, dym) * 7.5;
+    }
 
     if (firing) shoot();
     growlT -= dt; stepT -= dt;
@@ -404,6 +490,28 @@
     var g2 = ctx.createLinearGradient(0, horizon, 0, H);
     g2.addColorStop(0, '#241a33'); g2.addColorStop(1, '#0f0a19');
     ctx.fillStyle = g2; ctx.fillRect(0, horizon, W, H - horizon);
+    /* perspective ceiling grid */
+    ctx.strokeStyle = 'rgba(120,100,170,0.20)'; ctx.lineWidth = 1;
+    for (var ci = -9; ci <= 9; ci++) {
+      ctx.beginPath(); ctx.moveTo(W / 2 + ci * 26, horizon); ctx.lineTo(W / 2 + ci * 150, 0); ctx.stroke();
+    }
+    var cy2 = horizon, cstep = 5;
+    for (var b2 = 0; b2 < 9; b2++) {
+      cy2 -= cstep; cstep *= 1.45;
+      if (cy2 < 0) break;
+      ctx.globalAlpha = 0.16; ctx.beginPath(); ctx.moveTo(0, cy2); ctx.lineTo(W, cy2); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    /* perspective floor grid */
+    ctx.strokeStyle = 'rgba(90,80,130,0.22)';
+    for (var fi = -9; fi <= 9; fi++) {
+      ctx.beginPath(); ctx.moveTo(W / 2 + fi * 26, horizon); ctx.lineTo(W / 2 + fi * 150, H); ctx.stroke();
+    }
+    var fy2 = horizon, fstep = 6;
+    for (var b3 = 0; b3 < 10; b3++) {
+      fy2 += fstep; fstep *= 1.5;
+      if (fy2 > H) break;
+      ctx.globalAlpha = 0.14; ctx.beginPath(); ctx.moveTo(0, fy2); ctx.lineTo(W, fy2); ctx.stroke(); ctx.globalAlpha = 1;
+    }
 
     var step = 2;
     for (var x = 0; x < W; x += step) {
@@ -449,6 +557,8 @@
       if (behind) continue;
       ctx.globalAlpha = clamp(1.25 - d / 13, 0.45, 1);
       var body = z.hit > 0 ? '#ffffff' : z.col, dark = '#22320f';
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath(); ctx.ellipse(sx, top + size * 0.86, wpx * 0.5, size * 0.06, 0, 0, 7); ctx.fill();
       var bw = wpx * 0.62, bh = size * 0.4, by = top + size * 0.30;
       var legW = bw * 0.22;
       ctx.fillStyle = z.hit > 0 ? '#ffffff' : '#4f6d1f';
@@ -473,8 +583,20 @@
       ctx.fillStyle = '#ff2d20';
       ctx.beginPath(); ctx.arc(sx - hr * 0.36, hy - hr * 0.1, Math.max(1.4, hr * 0.17), 0, 7); ctx.fill();
       ctx.beginPath(); ctx.arc(sx + hr * 0.36, hy - hr * 0.1, Math.max(1.4, hr * 0.17), 0, 7); ctx.fill();
-      ctx.strokeStyle = '#3b0a0a'; ctx.lineWidth = Math.max(1.2, hr * 0.16);
-      ctx.beginPath(); ctx.arc(sx, hy + hr * 0.32, hr * 0.42, 0.15, Math.PI - 0.15); ctx.stroke();
+      ctx.fillStyle = z.kind === 'tank' ? '#3f4b2a' : z.kind === 'fast' ? '#6b6f3a' : '#5a4632';
+      ctx.fillRect(sx - bw * 0.5, by + bh * 0.55, bw, bh * 0.3);
+      ctx.fillStyle = '#0d0d0d';
+      ctx.beginPath(); ctx.arc(sx, hy + hr * 0.3, hr * 0.3, 0.1, Math.PI - 0.1); ctx.fill();
+      ctx.strokeStyle = '#e8e3d0'; ctx.lineWidth = Math.max(1, hr * 0.07);
+      for (var t2 = -2; t2 <= 2; t2++) {
+        ctx.beginPath();
+        ctx.moveTo(sx + t2 * hr * 0.11, hy + hr * 0.3 - hr * 0.14);
+        ctx.lineTo(sx + t2 * hr * 0.11, hy + hr * 0.3 + hr * 0.12);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath(); ctx.arc(sx - hr * 0.36, hy - hr * 0.12, Math.max(1.2, hr * 0.1), 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(sx + hr * 0.36, hy - hr * 0.12, Math.max(1.2, hr * 0.1), 0, 7); ctx.fill();
       if (z.hp < z.maxHp) {
         ctx.globalAlpha = 1; ctx.fillStyle = '#00000088';
         ctx.fillRect(sx - wpx * 0.5, top - 8, wpx, 4);
@@ -525,6 +647,8 @@
       ctx.fillStyle = rv; ctx.fillRect(0, 0, W, H);
     }
 
+    drawWeapon();
+
     if (S.between > 0 && !S.over) {
       ctx.fillStyle = '#ffd23f'; ctx.font = 'bold 20px system-ui, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('الموجة ' + S.wave + ' خلصت', W / 2, H * 0.42);
@@ -554,7 +678,8 @@
     start: function () { reset(); }
   };
 
-  reset();
+  S.run = false;
+  overEl.classList.remove('on');
   requestAnimationFrame(frame);
 })();
 </script>
