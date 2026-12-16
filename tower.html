@@ -603,7 +603,11 @@ $('td-introgate').src = ART.gate;
 /* lb account bar lives in the intro / game-over panel so it never covers the map */
 var barTries = 0;
 function placeBar(slot) { var b = document.getElementById('mm-lb'); if (b && slot) { if (b.parentNode !== slot) slot.appendChild(b); return true; } return false; }
-(function wait() { if (placeBar($('td-acct')) || ++barTries > 120) return; setTimeout(wait, 100); })();
+(function wait() {
+  var h = document.getElementById('mm-lb');
+  if (h && h.shadowRoot && !h.shadowRoot.getElementById('td-hide-pill')) { var st = document.createElement('style'); st.id = 'td-hide-pill'; st.textContent = '.pill{display:none!important}'; h.shadowRoot.appendChild(st); }
+  if (placeBar($('td-acct')) || ++barTries > 150) return; setTimeout(wait, 100);
+})();
 
 /* ================= loop ================= */
 var last = 0, hudT = 0;
