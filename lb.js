@@ -339,9 +339,10 @@ function paintBoard() {
 /* ---------- shop ---------- */
 function paintShop() {
   if (!user) { (paintTarget || bodyEl).innerHTML = `<button class="btn gsi2" type="button">${esc(t('signin'))}</button><p class="note">${esc(t('retryHint'))}</p><p class="note">${esc(t('earnHint'))}</p>`; (paintTarget || bodyEl).querySelector('.gsi2').onclick = doSignIn; return; }
+  const pr = profile || { coins: 0, owned: {}, inv: {} };
   const owned = (profile && profile.owned) || {}, inv = (profile && profile.inv) || {};
   const groups = [['title', ART.tag], ['color', ART.palette], ['frame', ART.frame], ['theme', ART.mask], ['power', ART.bolt]];
-  let h = `<p class="note">${ART.coin} ${esc(t('coins'))}: <b>${num(profile ? profile.coins : 0)}</b></p>`;
+  let h = `<p class="note">${ART.coin} ${esc(t('coins'))}: <b>${num(pr.coins || 0)}</b></p>`;
   groups.forEach(([kind, ic]) => {
     const items = SHOP.filter(i => i.kind === kind);
     if (!items.length) return;
@@ -349,10 +350,10 @@ function paintShop() {
       const has = !!owned[i.id] || inv[i.id] > 0;
       const equipped = profile && ((kind === 'title' && profile.title === L(i)) || (kind === 'color' && profile.color === i.value) || (kind === 'frame' && profile.frame === i.value) || (kind === 'theme' && profile.theme === i.id));
       let btn;
-      if (kind === 'power') btn = `<button type="button" data-buy="${i.id}" ${(profile.coins || 0) < i.price ? 'disabled' : ''}>${esc(t('buy'))} · ${num(i.price)}</button>`;
+      if (kind === 'power') btn = `<button type="button" data-buy="${i.id}" ${(pr.coins || 0) < i.price ? 'disabled' : ''}>${esc(t('buy'))} · ${num(i.price)}</button>`;
       else if (equipped) btn = `<button type="button" disabled>${esc(t('equipped'))}</button>`;
       else if (has) btn = `<button type="button" class="alt" data-equip="${i.id}">${esc(t('equip'))}</button>`;
-      else btn = `<button type="button" data-buy="${i.id}" ${(profile.coins || 0) < i.price ? 'disabled' : ''}>${esc(t('buy'))} · ${num(i.price)}</button>`;
+      else btn = `<button type="button" data-buy="${i.id}" ${(pr.coins || 0) < i.price ? 'disabled' : ''}>${esc(t('buy'))} · ${num(i.price)}</button>`;
       const count = kind === 'power' && inv[i.id] ? ` ×${num(inv[i.id])}` : '';
       return `<div class="item"><div class="ic">${itemArt(i)}</div><div><div class="nm">${esc(L(i))}${count}</div>
         <div class="pr">${esc(t('price'))}: ${num(i.price)} ${esc(t('points'))}</div></div>${btn}</div>`;
@@ -549,7 +550,7 @@ function paintMe() {
   }).join('');
   bodyEl.innerHTML = `<div class="row"><div class="rk">👤</div><div class="who2"><div class="nick"${profile.color ? ` style="color:${esc(profile.color)}"` : ''}>${esc(profile.nick)}${profile.title ? `<span class="badge">${esc(profile.title)}</span>` : ''}</div>
       <div class="sub">${esc(t('since'))} ${esc(fmtAt(profile.createdAt || Date.now()))}</div></div></div>
-    <p class="note">🪙 ${esc(t('coins'))}: <b>${num(profile.coins)}</b></p>
+    <p class="note">${ART.coin} ${esc(t('coins'))}: <b>${num(profile ? profile.coins : 0)}</b></p>
     <p class="note">${esc(t('best'))}: ${esc(L(GAME_NAME.trivia))} ${num(best.trivia || 0)} · ${esc(L(GAME_NAME.tower))} ${num(best.tower || 0)}</p>
     ${invList ? `<h3 style="margin:12px 0 8px;font-size:15px">${esc(t('inv'))}</h3>${invList}` : ''}
     <h3 style="margin:14px 0 6px;font-size:15px">${esc(t('renameTitle'))}</h3>
