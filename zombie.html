@@ -553,33 +553,75 @@
       ctx.moveTo(-sw * 0.46, -14); ctx.lineTo(sw * 0.46, -14); ctx.lineTo(sw * 0.62, 62); ctx.lineTo(-sw * 0.12, 68);
       ctx.closePath(); ctx.fillStyle = wood; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 3; ctx.stroke();
       hand(8);
-    } else if (id === 'shotgun') {
-      box(-sw * 0.32, -sh - 96, sw * 0.64, sh + 66, 6, steel);
-      box(-sw * 0.22, -sh - 118, sw * 0.44, 26, 4, steelDark);
-      box(-sw * 0.5, -34, sw, 28, 6, wood);
-      ctx.beginPath();
-      ctx.moveTo(-sw * 0.46, -10); ctx.lineTo(sw * 0.46, -10); ctx.lineTo(sw * 0.6, 64); ctx.lineTo(-sw * 0.1, 70);
-      ctx.closePath(); ctx.fillStyle = wood; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 3; ctx.stroke();
-      box(-sw * 0.62, -sh * 0.55, 22, 78, 8, wood);
-      hand(8);
-    } else if (id === 'rifle') {
-      box(-sw * 0.28, -sh - 88, sw * 0.56, sh + 58, 5, steel);
-      box(-sw * 0.18, -sh - 110, sw * 0.36, 26, 4, steelDark);
-      box(sw * 0.1, -sh - 40, 18, 54, 3, '#171c22');
-      box(-sw * 0.58, -30, sw * 1.16, 24, 5, steelDark);
-      ctx.beginPath();
-      ctx.moveTo(-sw * 0.42, -8); ctx.lineTo(sw * 0.44, -8); ctx.lineTo(sw * 0.58, 62); ctx.lineTo(-sw * 0.08, 68);
-      ctx.closePath(); ctx.fillStyle = '#3a3f45'; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 3; ctx.stroke();
-      hand(8);
     } else {
-      box(-sw * 0.22, -sh - 130, sw * 0.44, sh + 100, 4, steel);
-      box(-sw * 0.14, -sh - 152, sw * 0.28, 24, 3, steelDark);
-      box(-sw * 0.62, -sh * 0.72, 44, 30, 7, '#171c22');
-      box(-sw * 0.54, -sh * 0.66, 16, 10, 3, '#4fc3f7');
-      box(-sw * 0.52, -26, sw * 1.04, 24, 5, wood);
-      ctx.beginPath();
-      ctx.moveTo(-sw * 0.4, -6); ctx.lineTo(sw * 0.42, -6); ctx.lineTo(sw * 0.56, 62); ctx.lineTo(-sw * 0.06, 68);
-      ctx.closePath(); ctx.fillStyle = wood; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 3; ctx.stroke();
+      var tip = -H * 0.40;                       /* muzzle sits on the crosshair line */
+      var bw = id === 'sniper' ? sw * 0.34 : (id === 'rifle' ? sw * 0.40 : sw * 0.46);
+      var recvY = -H * 0.145, recvH = H * 0.115;
+      function muzzle(bw2, extra) {
+        box(-bw2 * 0.85, tip - 24, bw2 * 1.7, 30, 3, steelDark, 3);
+        ctx.beginPath(); ctx.ellipse(0, tip - 8, bw2 * 0.42, 7, 0, 0, 7);
+        ctx.fillStyle = '#04060a'; ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0, tip - 8, bw2 * 0.42, 7, 0, 0, 7);
+        ctx.strokeStyle = '#7c8794'; ctx.lineWidth = 2; ctx.stroke();
+        box(-5, tip - 34, 10, 12, 2, steelDark, 2);            /* front sight post */
+        if (extra) box(-bw2 * 0.9, tip - 4, bw2 * 0.34, 16, 3, steelDark, 2);
+      }
+      /* barrel */
+      box(-bw / 2, tip - 6, bw, H * 0.30, 4, steel, 3);
+      /* handguard with grip ribs */
+      box(-bw * 0.78, tip + H * 0.10, bw * 1.56, H * 0.115, 7, id === 'sniper' ? '#2c333b' : '#333b44', 3);
+      ctx.strokeStyle = '#586472'; ctx.lineWidth = 2;
+      for (var ri = 0; ri < 4; ri++) {
+        var ry = tip + H * 0.115 + ri * (H * 0.026);
+        ctx.beginPath(); ctx.moveTo(-bw * 0.62, ry); ctx.lineTo(bw * 0.62, ry); ctx.stroke();
+      }
+      /* receiver */
+      box(-sw * 0.46, recvY, sw * 0.92, recvH, 6, steelDark, 3);
+      box(-sw * 0.20, recvY + 8, sw * 0.40, recvH * 0.42, 3, '#161b21', 2);   /* ejection port */
+
+      if (id === 'shotgun') {
+        box(-bw * 0.95, tip + H * 0.11, bw * 0.42, H * 0.20, 6, steelDark, 3); /* magazine tube */
+        box(-bw * 1.02, tip + H * 0.185, bw * 2.04, H * 0.075, 8, wood, 3);    /* pump forend */
+        ctx.strokeStyle = '#3d2a1c'; ctx.lineWidth = 2;
+        for (var pi = 0; pi < 3; pi++) {
+          var py = tip + H * 0.198 + pi * (H * 0.019);
+          ctx.beginPath(); ctx.moveTo(-bw * 0.9, py); ctx.lineTo(bw * 0.9, py); ctx.stroke();
+        }
+        ctx.beginPath();                                                       /* wooden stock */
+        ctx.moveTo(-sw * 0.42, recvY + recvH - 4); ctx.lineTo(sw * 0.46, recvY + recvH - 4);
+        ctx.lineTo(sw * 0.66, 78); ctx.lineTo(-sw * 0.14, 84);
+        ctx.closePath(); ctx.fillStyle = wood; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 3; ctx.stroke();
+        muzzle(bw, true);
+      } else if (id === 'rifle') {
+        box(-bw * 0.5, tip + H * 0.055, bw, H * 0.05, 3, steelDark, 2);         /* gas block */
+        ctx.beginPath();                                                       /* curved magazine */
+        ctx.moveTo(-sw * 0.26, recvY + recvH - 2);
+        ctx.quadraticCurveTo(-sw * 0.34, recvY + recvH + 62, -sw * 0.08, recvY + recvH + 76);
+        ctx.lineTo(sw * 0.24, recvY + recvH + 66);
+        ctx.quadraticCurveTo(sw * 0.18, recvY + recvH + 30, sw * 0.16, recvY + recvH - 2);
+        ctx.closePath(); ctx.fillStyle = '#2b323a'; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 3; ctx.stroke();
+        box(-sw * 0.44, recvY + recvH - 2, sw * 0.30, 16, 3, '#161b21', 2);     /* trigger housing */
+        ctx.beginPath();                                                       /* stock */
+        ctx.moveTo(-sw * 0.30, recvY + recvH + 52); ctx.lineTo(sw * 0.34, recvY + recvH + 46);
+        ctx.lineTo(sw * 0.60, 86); ctx.lineTo(-sw * 0.10, 92);
+        ctx.closePath(); ctx.fillStyle = '#3a3f45'; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 3; ctx.stroke();
+        muzzle(bw, true);
+      } else {
+        /* sniper: scope mounted above the receiver, lens facing the player */
+        box(-sw * 0.30, recvY - H * 0.075, sw * 0.60, H * 0.075, 8, '#1d232a', 3);
+        ctx.beginPath(); ctx.ellipse(0, recvY - H * 0.037, sw * 0.20, H * 0.026, 0, 0, 7);
+        ctx.fillStyle = '#0a2740'; ctx.fill();
+        ctx.strokeStyle = '#8fa3b8'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(-sw * 0.05, recvY - H * 0.043, sw * 0.06, H * 0.008, 0, 0, 7);
+        ctx.fillStyle = 'rgba(180,225,255,.55)'; ctx.fill();
+        box(sw * 0.24, recvY - 6, 22, 10, 4, '#39424d', 2);                     /* bolt handle */
+        ctx.beginPath();                                                       /* wooden stock */
+        ctx.moveTo(-sw * 0.42, recvY + recvH - 4); ctx.lineTo(sw * 0.44, recvY + recvH - 4);
+        ctx.lineTo(sw * 0.62, 82); ctx.lineTo(-sw * 0.12, 88);
+        ctx.closePath(); ctx.fillStyle = wood; ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 3; ctx.stroke();
+        box(-sw * 0.46, recvY + recvH + 18, sw * 0.22, 14, 3, '#161b21', 2);
+        muzzle(bw, true);
+      }
       hand(8);
     }
     ctx.restore();
