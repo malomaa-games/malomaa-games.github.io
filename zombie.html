@@ -32,6 +32,7 @@
   #joy i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#ffd23f;opacity:.85}
   #fire{position:absolute;right:14px;bottom:24px;width:88px;height:88px;border-radius:50%;background:#ff5252cc;border:3px solid #ffffff55;color:#fff;font-weight:800;font-size:15px;touch-action:none;display:none}
   body.touch #joy,body.touch #fire{display:block}
+  body.touch #swap{display:block}
   body.touch .hint{display:none}
 </style>
 </head>
@@ -39,6 +40,7 @@
 <header>
   <h1>زومبي</h1>
   <span class="coins" id="coins">…</span>
+  <button id="arsBtn" type="button" style="background:#ffd23f;color:#2b1055;border:0;padding:6px 12px;border-radius:999px;font-weight:800;font-size:13px">الترسانة</button>
   <button id="fsExit" type="button" style="display:none;background:#ff5252cc;color:#fff;border:0;padding:6px 12px;border-radius:999px;font-size:13px">خروج من الشاشة الكاملة</button>
   <a href="./index.html">الألعاب</a>
 </header>
@@ -51,6 +53,16 @@
       <span id="scoreTxt">0</span>
     </div>
     <div id="cross"></div>
+    <div id="arsenal" style="position:absolute;inset:0;display:none;overflow:auto;background:#0d0618f7;border-radius:16px;padding:14px;text-align:right">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <b style="flex:1;font-size:16px">الترسانة</b>
+        <span id="arsCoins" style="font-size:12px;background:#ffffff1a;padding:4px 9px;border-radius:999px">…</span>
+        <button type="button" id="arsClose" style="background:#ffffff1f;color:#fff;border:0;padding:6px 12px;border-radius:999px">قفل</button>
+      </div>
+      <div id="arsList"></div>
+    </div>
+    <div id="toast" style="position:absolute;left:50%;bottom:120px;transform:translateX(-50%);background:#000000aa;padding:7px 14px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none"></div>
+    <button id="swap" type="button" style="position:absolute;right:14px;bottom:124px;width:64px;height:44px;border-radius:12px;background:#ffffff26;border:2px solid #ffffff44;color:#fff;font-size:12px;font-weight:700;display:none">سلاح</button>
     <div id="start" style="position:absolute;inset:0;display:grid;place-items:center;background:#0d0618f2;border-radius:16px;text-align:center;padding:22px">
       <div>
         <h2 style="margin:0 0 8px;font-size:22px">زومبي</h2>
@@ -135,12 +147,12 @@
 
   function hud() {
     hpEl.textContent = '♥ ' + Math.max(0, Math.round(P.hp));
-    waveEl.textContent = 'الموجة ' + S.wave + ' · ' + (P.reload > 0 ? 'بحشو' : P.mag + '/' + P.reserve);
+    waveEl.textContent = 'الموجة ' + S.wave + ' · ' + (GUN ? WEAPONS[GUN.weapon].ar : '') + ' · ' + (P.reload > 0 ? 'بحشو' : P.mag + '/' + P.reserve);
     scoreEl.textContent = S.score.toLocaleString('ar-EG');
   }
 
   function reset() {
-    P.x = START.x; P.y = START.y; P.a = START.a; P.hp = P.maxHp; P.mag = P.magSize; P.reserve = 64; P.reload = 0; P.fireCd = 0;
+    P.x = START.x; P.y = START.y; P.a = START.a; P.hp = P.maxHp; applyWeapon(); P.mag = P.magSize; P.reserve = 64; P.reload = 0; P.fireCd = 0;
     S.run = true; S.over = false; S.score = 0; S.kills = 0; S.wave = 1; S.spawnLeft = 6; S.spawnCd = 0.4; S.between = 0; S.hitFlash = 0; S.shake = 0;
     zombies = [];
     overEl.classList.remove('on');
@@ -173,28 +185,33 @@
   function shoot() {
     if (P.reload > 0 || P.fireCd > 0) return;
     if (P.mag <= 0) { startReload(); return; }
-    P.mag--; P.fireCd = 0.16; S.shake = 0.12; S.recoil = 1; sfxShot();
-    var bestHit = null, bestD = 1e9;
-    for (var i = 0; i < zombies.length; i++) {
-      var z = zombies[i], dx = z.x - P.x, dy = z.y - P.y;
-      var dist = Math.hypot(dx, dy);
-      var ang = Math.abs(norm(Math.atan2(dy, dx) - P.a));
-      if (ang < Math.atan2(z.r, Math.max(0.4, dist)) * 1.15 && dist < bestD) { bestD = dist; bestHit = z; }
-    }
-    if (bestHit) {
-      var wallD = castWall(P.a);
-      if (bestD < wallD) {
-        bestHit.hp -= 1; bestHit.hit = 0.15;
+    var g = gunStat(GUN.weapon);
+    P.mag--; P.fireCd = g.rate; S.shake = 0.12; S.recoil = 1; sfxShot();
+    var wallD = castWall(P.a);
+    var hits = 0, tries = g.pellets;
+    for (var p = 0; p < tries; p++) {
+      var ang2 = P.a + rnd(-g.spread, g.spread);
+      var bestHit = null, bestD = wallD;
+      for (var i = 0; i < zombies.length; i++) {
+        var z = zombies[i], dx = z.x - P.x, dy = z.y - P.y;
+        var dist = Math.hypot(dx, dy);
+        var dAng = Math.abs(norm(Math.atan2(dy, dx) - ang2));
+        if (dAng < Math.atan2(z.r, Math.max(0.4, dist)) * 1.15 && dist < bestD) { bestD = dist; bestHit = z; }
+      }
+      if (bestHit) {
+        hits++;
+        bestHit.hp -= g.dmg; bestHit.hit = 0.15;
         if (bestHit.hp <= 0) {
           zombies.splice(zombies.indexOf(bestHit), 1);
           S.kills++; S.score += bestHit.pts; hud();
         }
       }
     }
+    if (!hits) sfxStep();
   }
   function startReload() {
     if (P.reload > 0 || P.mag === P.magSize || P.reserve <= 0) return;
-    P.reload = 1.15; sfxReload();
+    P.reload = gunStat(GUN.weapon).reload; sfxReload();
   }
   function finishReload() {
     var need = P.magSize - P.mag, take = Math.min(need, P.reserve);
@@ -301,6 +318,8 @@
   window.addEventListener('keydown', function (e) {
     var k = e.key.toLowerCase(); keys[k] = true;
     if (k === 'r') startReload();
+    var order = ['pistol', 'shotgun', 'rifle', 'sniper'];
+    if (['1', '2', '3', '4'].indexOf(k) >= 0) switchWeapon(order[Number(k) - 1]);
     if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(k) >= 0) e.preventDefault();
   });
   window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
@@ -373,35 +392,119 @@
   document.getElementById('startBtn').onclick = function () {
     audioInit(); goFullscreen();
     startEl.style.display = 'none';
+    loadGuns();
     reset();
   };
 
 
   /* ---------- weapons + viewmodel ---------- */
   var WEAPONS = {
-    pistol:  { ar: 'مسدس',   dmg: 1, mag: 8,  rate: 0.16, reload: 1.15, pellets: 1, spread: 0.02 },
-    shotgun: { ar: 'شوزن',   dmg: 3, mag: 6,  rate: 0.62, reload: 2.20, pellets: 4, spread: 0.16 },
-    rifle:   { ar: 'رشاش',   dmg: 1, mag: 30, rate: 0.09, reload: 1.80, pellets: 1, spread: 0.06 },
-    sniper:  { ar: 'قناصة',  dmg: 6, mag: 4,  rate: 1.10, reload: 2.40, pellets: 1, spread: 0.004 }
+    pistol:  { ar: 'مسدس',  cost: 0,     dmg: 1, mag: 8,  rate: 0.16, reload: 1.15, pellets: 1, spread: 0.02 },
+    shotgun: { ar: 'شوزن',  cost: 2500,  dmg: 3, mag: 6,  rate: 0.62, reload: 2.20, pellets: 4, spread: 0.16 },
+    rifle:   { ar: 'رشاش',  cost: 6000,  dmg: 1, mag: 30, rate: 0.09, reload: 1.80, pellets: 1, spread: 0.06 },
+    sniper:  { ar: 'قناصة', cost: 12000, dmg: 6, mag: 4,  rate: 1.10, reload: 2.40, pellets: 1, spread: 0.004 }
   };
-  var curWeapon = 'pistol';
+  var UP_COST = [1500, 3000, 5000];
+  var GUN = { owned: { pistol: true }, up: { pistol: { dmg: 0, mag: 0, reload: 0 } }, weapon: 'pistol', loaded: false };
+  function gunStat(id) {
+    var w = WEAPONS[id], u = (GUN.up[id] || { dmg: 0, mag: 0, reload: 0 });
+    return {
+      id: id, ar: w.ar,
+      dmg: w.dmg + (u.dmg || 0),
+      mag: Math.round(w.mag * (1 + 0.5 * (u.mag || 0))),
+      reload: +(w.reload * Math.pow(0.8, u.reload || 0)).toFixed(2),
+      rate: w.rate, pellets: w.pellets, spread: w.spread
+    };
+  }
+  function loadGuns() {
+    if (!window.Malomaa || !window.Malomaa.fs || !window.Malomaa.uid || !window.Malomaa.uid()) { GUN.loaded = true; return; }
+    try {
+      window.Malomaa.fs.get('players/' + window.Malomaa.uid() + '/zombie/weapons').then(function (snap) {
+        var v = snap && snap.val ? snap.val() : null;
+        if (v && typeof v === 'object') {
+          if (v.owned) GUN.owned = Object.assign({ pistol: true }, v.owned);
+          if (v.up) GUN.up = Object.assign({ pistol: { dmg: 0, mag: 0, reload: 0 } }, v.up);
+          if (v.weapon && GUN.owned[v.weapon]) GUN.weapon = v.weapon;
+        }
+        GUN.loaded = true;
+        applyWeapon();
+      }).catch(function () { GUN.loaded = true; });
+    } catch (e) { GUN.loaded = true; }
+  }
+  function saveGuns() {
+    if (!window.Malomaa || !window.Malomaa.fs || !window.Malomaa.uid || !window.Malomaa.uid()) return;
+    try { window.Malomaa.fs.set('players/' + window.Malomaa.uid() + '/zombie/weapons', { owned: GUN.owned, up: GUN.up, weapon: GUN.weapon }); } catch (e) {}
+  }
+  function applyWeapon() {
+    var g = gunStat(GUN.weapon);
+    P.magSize = g.mag; P.mag = Math.min(P.mag, g.mag);
+    if (P.reserve <= 0) P.reserve = 32;
+  }
+  function switchWeapon(id) {
+    if (!GUN.owned[id]) return;
+    GUN.weapon = id; applyWeapon(); P.mag = P.magSize; P.reload = 0;
+    saveGuns(); hud(); toastMsg('السلاح: ' + WEAPONS[id].ar);
+  }
+  function toastMsg(t) {
+    var el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = t; el.style.opacity = '1';
+    clearTimeout(toastMsg._t); toastMsg._t = setTimeout(function () { el.style.opacity = '0'; }, 1400);
+  }
+  function buyWeapon(id) {
+    var w = WEAPONS[id];
+    if (!w || GUN.owned[id]) return;
+    var coins = window.Malomaa && window.Malomaa.coins ? window.Malomaa.coins() : 0;
+    if (coins < w.cost) { toastMsg('نقطك مش كفاية'); return; }
+    GUN.owned[id] = true; GUN.up[id] = GUN.up[id] || { dmg: 0, mag: 0, reload: 0 };
+    spend(w.cost); saveGuns(); renderArsenal(); toastMsg('اشتريت ' + w.ar);
+  }
+  function upgradeWeapon(id, track) {
+    var u = GUN.up[id] || (GUN.up[id] = { dmg: 0, mag: 0, reload: 0 });
+    var lvl = u[track] || 0;
+    var maxLvl = track === 'reload' ? 2 : 3;
+    if (lvl >= maxLvl) { toastMsg('وصل لأعلى مستوى'); return; }
+    var cost = UP_COST[lvl];
+    var coins = window.Malomaa && window.Malomaa.coins ? window.Malomaa.coins() : 0;
+    if (coins < cost) { toastMsg('نقطك مش كفاية'); return; }
+    u[track] = lvl + 1;
+    spend(cost); saveGuns(); applyWeapon(); renderArsenal(); toastMsg('اتطوّر ' + WEAPONS[id].ar);
+  }
+  function spend(amount) {
+    if (!window.Malomaa || !window.Malomaa.fs || !window.Malomaa.uid || !window.Malomaa.uid()) return;
+    var coins = (window.Malomaa.coins ? window.Malomaa.coins() : 0) - amount;
+    try {
+      window.Malomaa.fs.update({ ['players/' + window.Malomaa.uid() + '/coins']: coins });
+      if (window.Malomaa.refresh) setTimeout(function () { window.Malomaa.refresh(); paintCoins(); }, 700);
+    } catch (e) {}
+  }
+  function gunIcon(id, size) {
+    var s2 = size || 46;
+    var parts = {
+      pistol: '<rect x="26" y="14" width="30" height="10" rx="2" fill="#2f3640" stroke="#111" stroke-width="2"/><rect x="30" y="24" width="10" height="16" rx="2" fill="#6d4c33" stroke="#111" stroke-width="2"/>',
+      shotgun: '<rect x="8" y="16" width="54" height="8" rx="2" fill="#2f3640" stroke="#111" stroke-width="2"/><rect x="46" y="24" width="18" height="8" rx="2" fill="#6d4c33" stroke="#111" stroke-width="2"/><rect x="34" y="24" width="10" height="14" rx="2" fill="#6d4c33" stroke="#111" stroke-width="2"/>',
+      rifle: '<rect x="10" y="17" width="52" height="7" rx="2" fill="#2f3640" stroke="#111" stroke-width="2"/><rect x="30" y="24" width="12" height="16" rx="2" fill="#1f262e" stroke="#111" stroke-width="2"/><rect x="46" y="24" width="14" height="8" rx="2" fill="#6d4c33" stroke="#111" stroke-width="2"/>',
+      sniper: '<rect x="6" y="18" width="58" height="5" rx="2" fill="#2f3640" stroke="#111" stroke-width="2"/><rect x="22" y="10" width="20" height="6" rx="2" fill="#1b2027" stroke="#111" stroke-width="2"/><rect x="44" y="23" width="16" height="9" rx="2" fill="#6d4c33" stroke="#111" stroke-width="2"/>'
+    };
+    return '<svg width="' + s2 + '" height="' + Math.round(s2 * 0.7) + '" viewBox="0 0 70 46">' + (parts[id] || parts.pistol) + '</svg>';
+  }
   function drawWeapon() {
     var bobX = Math.sin(S.bob * 0.9) * 7, bobY = Math.abs(Math.cos(S.bob * 0.9)) * 6;
     var rec = (S.recoil || 0);
     ctx.save();
-    ctx.translate(W * 0.66 + bobX, H - 18 + bobY + rec * 16);
+    ctx.translate(W * 0.44 + bobX, H - 12 + bobY + rec * 14);
     ctx.rotate(-0.06 + rec * 0.05);
     var steel = '#2f3640', steel2 = '#4b5563', wood = '#6d4c33';
-    if (curWeapon === 'pistol') {
+    if (GUN.weapon === 'pistol') {
       ctx.fillStyle = steel; ctx.fillRect(-14, -86, 22, 58);
       ctx.fillStyle = steel2; ctx.fillRect(-12, -92, 18, 10);
       ctx.fillStyle = steel; ctx.fillRect(-16, -40, 26, 16);
       ctx.fillStyle = wood; ctx.fillRect(-6, -34, 18, 34);
-    } else if (curWeapon === 'shotgun') {
+    } else if (GUN.weapon === 'shotgun') {
       ctx.fillStyle = steel; ctx.fillRect(-18, -122, 20, 96);
       ctx.fillStyle = steel2; ctx.fillRect(-14, -128, 12, 8);
       ctx.fillStyle = wood; ctx.fillRect(-22, -46, 30, 18); ctx.fillRect(-10, -30, 22, 30);
-    } else if (curWeapon === 'rifle') {
+    } else if (GUN.weapon === 'rifle') {
       ctx.fillStyle = steel; ctx.fillRect(-16, -118, 18, 92);
       ctx.fillStyle = steel2; ctx.fillRect(-14, -124, 14, 8);
       ctx.fillStyle = '#1f262e'; ctx.fillRect(-4, -66, 12, 26);
@@ -419,7 +522,7 @@
     ctx.restore();
     if (rec > 0) {
       ctx.fillStyle = 'rgba(255,214,120,' + (rec * 0.85).toFixed(3) + ')';
-      ctx.beginPath(); ctx.arc(W * 0.66 + 4, H - 132, 10 + rec * 16, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(W * 0.44 + 4, H - 128, 10 + rec * 16, 0, 7); ctx.fill();
     }
   }
 
@@ -667,6 +770,52 @@
     requestAnimationFrame(frame);
   }
 
+
+  /* ---------- arsenal UI ---------- */
+  var arsEl = document.getElementById('arsenal'), arsList = document.getElementById('arsList'), arsCoins = document.getElementById('arsCoins');
+  function renderArsenal() {
+    var coins = window.Malomaa && window.Malomaa.coins ? window.Malomaa.coins() : 0;
+    if (arsCoins) arsCoins.textContent = '🪙 ' + (coins || 0).toLocaleString('ar-EG');
+    if (!arsList) return;
+    var tracks = [['dmg', 'ضرر'], ['mag', 'مخزن'], ['reload', 'سرعة إعادة التحميل']];
+    arsList.innerHTML = Object.keys(WEAPONS).map(function (id) {
+      var w = WEAPONS[id], owned = !!GUN.owned[id], st = gunStat(id), u = GUN.up[id] || { dmg: 0, mag: 0, reload: 0 };
+      var on = GUN.weapon === id;
+      var head = '<div style="display:flex;align-items:center;gap:10px">' + gunIcon(id, 52) +
+        '<div style="flex:1"><div style="font-weight:800">' + w.ar + (on ? ' · مستخدم' : '') + '</div>' +
+        '<div style="font-size:11px;color:#b8a9d9">ضرر ' + st.dmg + ' · مخزن ' + st.mag + ' · ضرب ' + st.rate + 'ث · تحميل ' + st.reload + 'ث</div></div>' +
+        (owned ? (on ? '' : '<button type="button" data-pick="' + id + '" style="background:#4c1d95;color:#fff;border:0;padding:8px 12px;border-radius:10px;font-weight:700">استخدم</button>')
+               : '<button type="button" data-buy="' + id + '" style="background:#ffd23f;color:#2b1055;border:0;padding:8px 12px;border-radius:10px;font-weight:800">' + w.cost.toLocaleString('ar-EG') + '</button>') + '</div>';
+      var ups = owned ? '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">' + tracks.map(function (t) {
+        var lvl = u[t[0]] || 0, maxLvl = t[0] === 'reload' ? 2 : 3, done = lvl >= maxLvl;
+        var cost = done ? 0 : UP_COST[lvl];
+        return '<button type="button" data-up="' + id + ':' + t[0] + '" ' + (done ? 'disabled' : '') +
+          ' style="background:' + (done ? '#2a2140' : '#1f7a5c') + ';color:#fff;border:0;padding:6px 10px;border-radius:9px;font-size:12px">' +
+          t[1] + ' ' + lvl + '/' + maxLvl + (done ? '' : ' · ' + cost.toLocaleString('ar-EG')) + '</button>';
+      }).join('') + '</div>' : '';
+      return '<div style="background:#ffffff10;border:1px solid #ffffff22;border-radius:14px;padding:10px;margin-bottom:8px">' + head + ups + '</div>';
+    }).join('');
+    arsList.querySelectorAll('[data-buy]').forEach(function (b) { b.onclick = function () { buyWeapon(b.dataset.buy); }; });
+    arsList.querySelectorAll('[data-pick]').forEach(function (b) { b.onclick = function () { switchWeapon(b.dataset.pick); }; });
+    arsList.querySelectorAll('[data-up]').forEach(function (b) {
+      b.onclick = function () { var q = b.dataset.up.split(':'); upgradeWeapon(q[0], q[1]); };
+    });
+  }
+  function openArsenal(v) {
+    if (!arsEl) return;
+    arsEl.style.display = v ? 'block' : 'none';
+    if (v) renderArsenal();
+  }
+  document.getElementById('arsBtn').onclick = function () { openArsenal(arsEl.style.display !== 'block'); };
+  document.getElementById('arsClose').onclick = function () { openArsenal(false); };
+  var swapBtn = document.getElementById('swap');
+  if (swapBtn) swapBtn.onclick = function () {
+    var ids = Object.keys(WEAPONS).filter(function (k) { return GUN.owned[k]; });
+    if (!ids.length) return;
+    var i = ids.indexOf(GUN.weapon);
+    switchWeapon(ids[(i + 1) % ids.length]);
+  };
+
   window.__mmZombie = {
     P: P, S: S, zombies: function () { return zombies; },
     turn: function (d) { P.a = norm(P.a + d); },
@@ -675,7 +824,10 @@
     shootOnce: function () { P.fireCd = 0; shoot(); },
     reload: function () { startReload(); },
     spawn: function (n) { for (var i = 0; i < (n || 1); i++) spawnZombie(); },
-    start: function () { reset(); }
+    start: function () { reset(); },
+    guns: function () { return GUN; },
+    arsenal: function (v) { openArsenal(v); },
+    switchTo: function (id) { switchWeapon(id); }
   };
 
   S.run = false;
