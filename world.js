@@ -70,8 +70,15 @@ async function load() {
 async function save(paths, xpAdd) {
   const fs = window.Malomaa.fs;
   const ops = Object.assign({}, paths);
+  // the world node must always carry 'char' (security rules), so include it on every write
+  ops['players/' + uid + '/world/char'] = world.char || 'farmer';
   if (xpAdd) ops['players/' + uid + '/xp'] = (world.xp || 0) + xpAdd;
-  await fs.update(ops);
+  try {
+    await fs.update(ops);
+  } catch (e) {
+    toast('مش قادر أحفظ — جرّب تاني');
+    return;
+  }
   await load();
   render();
 }
