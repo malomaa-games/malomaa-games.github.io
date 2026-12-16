@@ -679,13 +679,19 @@ function spawnTraffic(model, kind) {
    that is still in the distance (not yet visible) gets opened again by easing
    the newest car back; nothing is moved in view. */
 function keepLaneOpen() {
-  for (let i = traffic.length - 1; i >= 0; i--) {
-    const t = traffic[i];
-    const d = t.s - playerS;
-    if (d < 120) continue;
-    const blocked = lanesBlockedAt(t.s);
+  /* Scan the road ahead, not just each car's own position: three cars in
+     different lanes can shut a point between them even when no single car sits
+     on it. When that happens, ease the middle car back and push the front one
+     on until the gap reopens. Nothing is teleported, so it stays smooth. */
+  for (let s = playerS + 110; s <= playerS + 430; s += 4) {
+    const blocked = lanesBlockedAt(s);
     if (blocked.size < 3) continue;
-    t.s += 26;
+    const near = traffic.filter((t) => Math.abs(t.s - s) < 20);
+    if (near.length < 3) continue;
+    near.sort((a, b) => a.s - b.s);
+    near[1].v = Math.max(4, near[1].v * 0.55);
+    near[near.length - 1].v = Math.min(32, near[near.length - 1].v * 1.3);
+    break;
   }
 }
 function placeTraffic() {
