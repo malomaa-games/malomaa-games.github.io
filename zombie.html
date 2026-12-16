@@ -101,12 +101,13 @@
     return MAP[y | 0].charAt(x | 0) === '1' ? 1 : 0;
   }
 
-  var P = { x: 3.5, y: 3.5, a: 0, hp: 100, maxHp: 100, mag: 12, magSize: 12, reserve: 180, reload: 0, fireCd: 0 };
+  var P = { x: 3.5, y: 3.5, a: 0, hp: 100, maxHp: 100, mag: 8, magSize: 8, reserve: 64, reload: 0, fireCd: 0 };
   var S = { run: false, over: false, score: 0, kills: 0, wave: 1, spawnLeft: 0, spawnCd: 0, between: 0, hitFlash: 0, shake: 0 };
   var zombies = [];
   var keys = {}, firing = false, lookDrag = null, joy = { on: false, dx: 0, dy: 0, id: null };
   var best = Number(localStorage.getItem('mm_zombie_best') || 0);
   var zbuf = new Float32Array(W);
+  var bloodDrops = [];
 
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -125,17 +126,17 @@
   }
 
   function reset() {
-    P.x = 3.5; P.y = 3.5; P.a = 0; P.hp = P.maxHp; P.mag = P.magSize; P.reserve = 180; P.reload = 0; P.fireCd = 0;
-    S.run = true; S.over = false; S.score = 0; S.kills = 0; S.wave = 1; S.spawnLeft = 4; S.spawnCd = 0.5; S.between = 0; S.hitFlash = 0; S.shake = 0;
+    P.x = 3.5; P.y = 3.5; P.a = 0; P.hp = P.maxHp; P.mag = P.magSize; P.reserve = 64; P.reload = 0; P.fireCd = 0;
+    S.run = true; S.over = false; S.score = 0; S.kills = 0; S.wave = 1; S.spawnLeft = 6; S.spawnCd = 0.4; S.between = 0; S.hitFlash = 0; S.shake = 0;
     zombies = [];
     overEl.classList.remove('on');
     hud();
   }
 
   var TYPES = {
-    normal: { hp: 2, sp: 0.85, r: 0.30, col: '#7cb342', dmg: 11, pts: 10 },
-    fast: { hp: 1, sp: 1.65, r: 0.24, col: '#c6ff00', dmg: 8, pts: 15 },
-    tank: { hp: 7, sp: 0.55, r: 0.42, col: '#4e7d22', dmg: 20, pts: 30 }
+    normal: { hp: 2, sp: 1.15, r: 0.30, col: '#6d9f31', dmg: 16, pts: 10 },
+    fast: { hp: 1, sp: 2.15, r: 0.24, col: '#b6e02a', dmg: 12, pts: 15 },
+    tank: { hp: 8, sp: 0.8, r: 0.42, col: '#41631b', dmg: 26, pts: 30 }
   };
   function freeCell() {
     for (var i = 0; i < 200; i++) {
@@ -150,7 +151,7 @@
   function spawnZombie() {
     var kind = 'normal', r = Math.random();
     if (S.wave >= 2 && r < 0.3) kind = 'fast';
-    if (S.wave >= 3 && r > 0.8) kind = 'tank';
+    if (S.wave >= 2 && r > 0.72) kind = 'tank';
     var c = freeCell(), t = TYPES[kind], mult = 1 + (S.wave - 1) * 0.08;
     zombies.push({ kind: kind, x: c.x, y: c.y, hp: t.hp * (kind === 'tank' ? 1 + (S.wave - 1) * 0.15 : 1), maxHp: t.hp, sp: t.sp * mult, r: t.r, col: t.col, dmg: t.dmg, pts: t.pts, hit: 0, atk: 0 });
   }
@@ -158,7 +159,7 @@
   function shoot() {
     if (P.reload > 0 || P.fireCd > 0) return;
     if (P.mag <= 0) { startReload(); return; }
-    P.mag--; P.fireCd = 0.16; S.shake = 0.12;
+    P.mag--; P.fireCd = 0.16; S.shake = 0.12; sfxShot();
     var bestHit = null, bestD = 1e9;
     for (var i = 0; i < zombies.length; i++) {
       var z = zombies[i], dx = z.x - P.x, dy = z.y - P.y;
@@ -179,7 +180,7 @@
   }
   function startReload() {
     if (P.reload > 0 || P.mag === P.magSize || P.reserve <= 0) return;
-    P.reload = 1.15;
+    P.reload = 1.15; sfxReload();
   }
   function finishReload() {
     var need = P.magSize - P.mag, take = Math.min(need, P.reserve);
@@ -209,6 +210,78 @@
       setTimeout(paintCoins, 1000);
     }
   }
+
+
+  /* ---------- audio (generated, no files) ---------- */
+  var AC = null, master = null, drone = null, growlT = 0, stepT = 0;
+  function audioInit() {
+    if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+    try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    master = AC.createGain(); master.gain.value = 0.55; master.connect(AC.destination);
+    startDrone();
+  }
+  function noiseBuf(dur, decay) {
+    var n = Math.floor(AC.sampleRate * dur), b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, decay || 1);
+    return b;
+  }
+  function startDrone() {
+    if (!AC || drone) return;
+    var o1 = AC.createOscillator(), o2 = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter();
+    o1.type = 'sine'; o1.frequency.value = 52; o2.type = 'sine'; o2.frequency.value = 78.5;
+    f.type = 'lowpass'; f.frequency.value = 220;
+    g.gain.value = 0.07;
+    o1.connect(f); o2.connect(f); f.connect(g); g.connect(master);
+    o1.start(); o2.start();
+    drone = { o1: o1, o2: o2, g: g };
+  }
+  function sfxShot() {
+    if (!AC) return;
+    var src = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter();
+    src.buffer = noiseBuf(0.22, 1.6); f.type = 'lowpass'; f.frequency.value = 2200;
+    g.gain.setValueAtTime(1.0, AC.currentTime); g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + 0.22);
+    src.connect(f); f.connect(g); g.connect(master); src.start();
+  }
+  function sfxReload() {
+    if (!AC) return;
+    [0, 0.16, 0.34].forEach(function (t, i) {
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'square'; o.frequency.value = i === 2 ? 560 : 300;
+      g.gain.setValueAtTime(0.11, AC.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + t + 0.08);
+      o.connect(g); g.connect(master); o.start(AC.currentTime + t); o.stop(AC.currentTime + t + 0.1);
+    });
+  }
+  function sfxGrowl() {
+    if (!AC) return;
+    var o = AC.createOscillator(), g = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain();
+    o.type = 'sawtooth'; o.frequency.value = 62 + Math.random() * 46;
+    lfo.type = 'sine'; lfo.frequency.value = 5 + Math.random() * 7; lg.gain.value = 16;
+    lfo.connect(lg); lg.connect(o.frequency);
+    g.gain.setValueAtTime(0.0001, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.18, AC.currentTime + 0.2);
+    g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + 1.5);
+    o.connect(g); g.connect(master);
+    o.start(); lfo.start(); o.stop(AC.currentTime + 1.6); lfo.stop(AC.currentTime + 1.6);
+  }
+  function sfxStep() {
+    if (!AC) return;
+    var src = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter();
+    src.buffer = noiseBuf(0.09, 3); f.type = 'lowpass'; f.frequency.value = 420;
+    g.gain.setValueAtTime(0.16, AC.currentTime); g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + 0.1);
+    src.connect(f); f.connect(g); g.connect(master); src.start();
+  }
+  function sfxHurt() {
+    if (!AC) return;
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(180, AC.currentTime);
+    o.frequency.exponentialRampToValueAtTime(60, AC.currentTime + 0.3);
+    g.gain.setValueAtTime(0.25, AC.currentTime); g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + 0.32);
+    o.connect(g); g.connect(master); o.start(); o.stop(AC.currentTime + 0.34);
+  }
+  ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) {
+    window.addEventListener(ev, function () { audioInit(); }, { once: true, passive: true });
+  });
 
   /* input */
   window.addEventListener('keydown', function (e) {
@@ -291,6 +364,9 @@
     if (!wallAt(P.x, ny + (ny > P.y ? 0.22 : -0.22))) P.y = ny;
 
     if (firing) shoot();
+    growlT -= dt; stepT -= dt;
+    if (growlT <= 0 && zombies.length) { growlT = Math.max(0.7, 2.4 - S.wave * 0.15); sfxGrowl(); }
+    if (stepT <= 0 && (mx || my)) { stepT = 0.42; sfxStep(); }
 
     for (var i = 0; i < zombies.length; i++) {
       var z = zombies[i], dx = P.x - z.x, dy = P.y - z.y, d = Math.hypot(dx, dy) || 1;
@@ -301,16 +377,16 @@
         if (!wallAt(z.x, z.y + vy)) z.y += vy;
       } else {
         z.atk -= dt;
-        if (z.atk <= 0) { z.atk = 0.85; P.hp -= z.dmg; S.hitFlash = 0.25; S.shake = 0.2; if (P.hp <= 0) { P.hp = 0; gameOver(); return; } }
+        if (z.atk <= 0) { z.atk = 0.72; P.hp -= z.dmg; S.hitFlash = 0.3; S.shake = 0.25; sfxHurt(); bloodDrops.push({ x: rnd(0, W), y: rnd(0, H), r: rnd(12, 34), a: 1 }); if (P.hp <= 0) { P.hp = 0; gameOver(); return; } }
       }
     }
 
     if (S.spawnLeft > 0) {
       S.spawnCd -= dt;
-      if (S.spawnCd <= 0) { spawnZombie(); S.spawnLeft--; S.spawnCd = Math.max(0.25, 1.1 - S.wave * 0.06); }
+      if (S.spawnCd <= 0) { spawnZombie(); S.spawnLeft--; S.spawnCd = Math.max(0.18, 0.8 - S.wave * 0.07); }
     } else if (zombies.length === 0) {
       if (S.between <= 0) { S.between = 2; S.score += 10 * S.wave; hud(); }
-      else { S.between -= dt; if (S.between <= 0) { S.wave++; S.spawnLeft = 4 + S.wave * 2; S.spawnCd = 0.3; P.reserve += 30; hud(); } }
+      else { S.between -= dt; if (S.between <= 0) { S.wave++; S.spawnLeft = 5 + S.wave * 2; S.spawnCd = 0.25; P.reserve += 16; hud(); } }
     }
     hud();
   }
@@ -371,18 +447,34 @@
       var behind = false;
       for (var q = Math.max(0, left | 0); q < Math.min(W, (left + wpx) | 0); q += 2) if (zbuf[q] < d) { behind = true; break; }
       if (behind) continue;
-      ctx.globalAlpha = clamp(1.15 - d / 16, 0.35, 1);
-      ctx.fillStyle = z.hit > 0 ? '#ffffff' : z.col;
+      ctx.globalAlpha = clamp(1.25 - d / 13, 0.45, 1);
+      var body = z.hit > 0 ? '#ffffff' : z.col, dark = '#22320f';
+      var bw = wpx * 0.62, bh = size * 0.4, by = top + size * 0.30;
+      var legW = bw * 0.22;
+      ctx.fillStyle = z.hit > 0 ? '#ffffff' : '#4f6d1f';
+      ctx.fillRect(sx - bw * 0.34, by + bh * 0.82, legW, bh * 0.55);
+      ctx.fillRect(sx + bw * 0.12, by + bh * 0.82, legW, bh * 0.55);
+      ctx.fillStyle = body;
       ctx.beginPath();
-      ctx.ellipse(sx, top + size * 0.34, wpx * 0.5, size * 0.32, 0, 0, 7);
+      if (ctx.roundRect) { ctx.roundRect(sx - bw / 2, by, bw, bh, bh * 0.28); } else { ctx.rect(sx - bw / 2, by, bw, bh); }
       ctx.fill();
-      ctx.fillStyle = z.hit > 0 ? '#ffffff' : '#8bc34a';
-      ctx.beginPath(); ctx.arc(sx, top + size * 0.14, wpx * 0.26, 0, 7); ctx.fill();
-      ctx.fillStyle = '#1b2a0c';
-      ctx.beginPath(); ctx.arc(sx - wpx * 0.1, top + size * 0.12, Math.max(1, wpx * 0.045), 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.arc(sx + wpx * 0.1, top + size * 0.12, Math.max(1, wpx * 0.045), 0, 7); ctx.fill();
-      ctx.strokeStyle = '#1b2a0c'; ctx.lineWidth = Math.max(1, wpx * 0.05);
-      ctx.beginPath(); ctx.moveTo(sx - wpx * 0.12, top + size * 0.2); ctx.lineTo(sx + wpx * 0.12, top + size * 0.2); ctx.stroke();
+      ctx.strokeStyle = dark; ctx.lineWidth = Math.max(1.2, bw * 0.05); ctx.stroke();
+      var armY = by + bh * 0.28, armL = bw * 0.95;
+      ctx.strokeStyle = body; ctx.lineWidth = Math.max(2, bw * 0.16); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(sx - bw * 0.42, armY); ctx.lineTo(sx - bw * 0.42 - armL, armY + bh * 0.12); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(sx + bw * 0.42, armY); ctx.lineTo(sx + bw * 0.42 + armL, armY + bh * 0.12); ctx.stroke();
+      ctx.fillStyle = z.hit > 0 ? '#ffffff' : '#8fbf3f';
+      ctx.beginPath(); ctx.arc(sx - bw * 0.42 - armL, armY + bh * 0.12, bw * 0.12, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(sx + bw * 0.42 + armL, armY + bh * 0.12, bw * 0.12, 0, 7); ctx.fill();
+      var hr = bw * 0.34, hy = by - hr * 0.55;
+      ctx.fillStyle = z.hit > 0 ? '#ffffff' : '#93c447';
+      ctx.beginPath(); ctx.arc(sx, hy, hr, 0, 7); ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = Math.max(1.2, bw * 0.045); ctx.stroke();
+      ctx.fillStyle = '#ff2d20';
+      ctx.beginPath(); ctx.arc(sx - hr * 0.36, hy - hr * 0.1, Math.max(1.4, hr * 0.17), 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(sx + hr * 0.36, hy - hr * 0.1, Math.max(1.4, hr * 0.17), 0, 7); ctx.fill();
+      ctx.strokeStyle = '#3b0a0a'; ctx.lineWidth = Math.max(1.2, hr * 0.16);
+      ctx.beginPath(); ctx.arc(sx, hy + hr * 0.32, hr * 0.42, 0.15, Math.PI - 0.15); ctx.stroke();
       if (z.hp < z.maxHp) {
         ctx.globalAlpha = 1; ctx.fillStyle = '#00000088';
         ctx.fillRect(sx - wpx * 0.5, top - 8, wpx, 4);
@@ -400,6 +492,38 @@
     ctx.fillStyle = '#ffd23f';
     ctx.fillRect(W - 120, H - 26, 110 * Math.min(1, P.hp / P.maxHp), 6);
     ctx.strokeStyle = '#ffffff44'; ctx.lineWidth = 1; ctx.strokeRect(W - 120, H - 26, 110, 6);
+
+
+    var now = performance.now();
+    var flick = 0.9 + Math.sin(now / 110) * 0.035 + (Math.random() < 0.015 ? -0.16 : 0);
+    var cx = W / 2, cy = H * 0.47;
+    var dark = ctx.createRadialGradient(cx, cy, 24, cx, cy, H * 0.66);
+    dark.addColorStop(0, 'rgba(0,0,0,0)');
+    dark.addColorStop(0.30, 'rgba(0,0,0,0.12)');
+    dark.addColorStop(0.62, 'rgba(0,0,0,0.62)');
+    dark.addColorStop(1, 'rgba(0,0,0,0.94)');
+    ctx.fillStyle = dark; ctx.fillRect(0, 0, W, H);
+    var beam = ctx.createRadialGradient(cx, cy, 0, cx, cy, H * 0.42);
+    beam.addColorStop(0, 'rgba(255,232,160,' + (0.14 * flick).toFixed(3) + ')');
+    beam.addColorStop(0.55, 'rgba(255,232,160,' + (0.05 * flick).toFixed(3) + ')');
+    beam.addColorStop(1, 'rgba(255,232,160,0)');
+    ctx.fillStyle = beam; ctx.fillRect(0, 0, W, H);
+    for (var bd = bloodDrops.length - 1; bd >= 0; bd--) {
+      var b = bloodDrops[bd];
+      b.a -= 0.006;
+      if (b.a <= 0) { bloodDrops.splice(bd, 1); continue; }
+      ctx.fillStyle = 'rgba(120,6,10,' + (b.a * 0.55).toFixed(3) + ')';
+      ctx.beginPath(); ctx.ellipse(b.x, b.y, b.r, b.r * 0.66, 0, 0, 7); ctx.fill();
+    }
+    var hpFrac = P.hp / P.maxHp;
+    if (hpFrac < 0.5) {
+      var pulse = 0.72 + 0.28 * Math.sin(now / 260);
+      var a2 = Math.min(0.72, (0.5 - hpFrac) * 1.5 * pulse);
+      var rv = ctx.createRadialGradient(W / 2, H / 2, H * 0.14, W / 2, H / 2, H * 0.62);
+      rv.addColorStop(0, 'rgba(120,0,0,0)');
+      rv.addColorStop(1, 'rgba(150,0,0,' + a2.toFixed(3) + ')');
+      ctx.fillStyle = rv; ctx.fillRect(0, 0, W, H);
+    }
 
     if (S.between > 0 && !S.over) {
       ctx.fillStyle = '#ffd23f'; ctx.font = 'bold 20px system-ui, sans-serif'; ctx.textAlign = 'center';
