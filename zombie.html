@@ -492,7 +492,8 @@
     var bobX = Math.sin(S.bob * 0.9) * 7, bobY = Math.abs(Math.cos(S.bob * 0.9)) * 6;
     var rec = (S.recoil || 0);
     ctx.save();
-    ctx.translate(W * 0.44 + bobX, H - 12 + bobY + rec * 14);
+    ctx.translate(W * 0.40 + bobX, H - 2 + bobY + rec * 14);
+    ctx.scale(1.28, 1.28);
     ctx.rotate(-0.06 + rec * 0.05);
     var steel = '#2f3640', steel2 = '#4b5563', wood = '#6d4c33';
     if (GUN.weapon === 'pistol') {
@@ -512,8 +513,8 @@
       ctx.strokeStyle = '#0b0f14'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(-2, -44, 11, 0.15, Math.PI - 0.15); ctx.stroke();
       ctx.fillStyle = '#c98f63';
-      ctx.beginPath(); ctx.ellipse(-4, -22, 13, 17, -0.25, 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(-15, -34, 10, 12, 0.35, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(-4, -20, 11, 15, -0.22, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(-16, -32, 8, 10, 0.4, 0, 7); ctx.fill();
     } else if (GUN.weapon === 'shotgun') {
       ctx.fillStyle = steel; ctx.fillRect(-18, -122, 20, 96);
       ctx.fillStyle = steel2; ctx.fillRect(-14, -128, 12, 8);
@@ -536,7 +537,7 @@
     ctx.restore();
     if (rec > 0) {
       ctx.fillStyle = 'rgba(255,214,120,' + (rec * 0.85).toFixed(3) + ')';
-      ctx.beginPath(); ctx.arc(W * 0.44 + 4, H - 128, 10 + rec * 16, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(W * 0.40 + 4, H - 138, 10 + rec * 16, 0, 7); ctx.fill();
     }
   }
 
