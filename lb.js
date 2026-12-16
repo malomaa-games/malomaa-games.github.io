@@ -889,9 +889,16 @@ async function equipItem(id) {
   if (it.kind === 'frame') { ops['players/' + user.uid + '/frame'] = it.value; profile.frame = it.value; }
   if (it.kind === 'theme') { ops['players/' + user.uid + '/theme'] = it.id; profile.theme = it.id; applyTheme(it.id); }
   if (!Object.keys(ops).length) return;
-  /* the equip itself: this must land, so it is written on its own */
+  /* the equip itself: this must land, so it is written on its own. A failure here is
+     logged, never surfaced as a leaderboard message. */
+  const before = { title: profile.title, color: profile.color, frame: profile.frame, theme: profile.theme };
   try { await update(ref(db), ops); }
-  catch (e) { toast(t('offline')); return; }
+  catch (e) {
+    console.warn('[mm] equip write failed', e && e.message);
+    profile.title = before.title; profile.color = before.color; profile.frame = before.frame; profile.theme = before.theme;
+    paintBody();
+    return;
+  }
   paintBody();
   /* leaderboard rows only accept a write when this week's row already exists, so this
      mirror is best-effort and never blocks the equip */
@@ -904,7 +911,7 @@ async function equipItem(id) {
         mirror['scores/' + g + '/' + season + '/' + user.uid + '/frame'] = profile.frame || null;
       });
       await update(ref(db), mirror);
-    } catch (e2) { /* no score row this week — the equipped item still applies */ }
+    } catch (e2) { console.warn('[mm] leaderboard mirror skipped', e2 && e2.message); }
   }
   window.dispatchEvent(new CustomEvent('mm:equip', { detail: { profile: profile } }));
 }
