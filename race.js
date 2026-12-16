@@ -25,7 +25,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
 const HAZE = new THREE.Color(0x2c3547);
-scene.fog = new THREE.Fog(HAZE, 90, 520);
+scene.fog = new THREE.Fog(HAZE, 150, 600);
 
 const camera = new THREE.PerspectiveCamera(64, 1, 0.4, 2000);
 camera.position.set(0, 2.55, 0.4);
@@ -87,11 +87,28 @@ sun.shadow.normalBias = 0.035;
 scene.add(sun);
 scene.add(sun.target);
 
-const hemi = new THREE.HemisphereLight(0xa8bede, 0x4a3a2c, 0.55);
+const hemi = new THREE.HemisphereLight(0xa8bede, 0x4a3a2c, 1.15);
 scene.add(hemi);
 const fill = new THREE.DirectionalLight(0x86a4d8, 0.30);
 fill.position.set(-60, 40, 30);
 scene.add(fill);
+/* Night, but readable: a soft ambient floor plus a small pool of point lights
+   that ride the nearest lamp posts, so the road and lane lines are always
+   visible without lighting every post (that costs frames). */
+const ambient = new THREE.AmbientLight(0xb9c7e6, 0.42);
+scene.add(ambient);
+const lampLights = [];
+for (let i = 0; i < 3; i++) {
+  const pl = new THREE.PointLight(0xffcf95, 0, 30, 1.5);
+  pl.visible = false;
+  scene.add(pl);
+  lampLights.push(pl);
+}
+/* Headlights on the player's car. */
+const head = new THREE.SpotLight(0xfff3d6, 0, 70, 0.62, 0.5, 1.0);
+head.position.set(0, 1.2, -6);
+scene.add(head);
+scene.add(head.target);
 
 /* ---------- the Corniche curve ---------- */
 function roadX(s) { return 16 * Math.sin(s * 0.0034) + 5.5 * Math.sin(s * 0.0089 + 1.7); }
@@ -465,6 +482,29 @@ function placeWorld() {
     sh.mesh.position.set(roadX(sh.s) - baseX, 0.16, -d);
     sh.mesh.visible = d > -14 && d < 320;
   }
+  /* keep the three lamp lights on the nearest posts ahead of the player */
+  const near = [];
+  for (const l of lamps) {
+    const d = l.s - playerS;
+    if (d < -6 || d > 70) continue;
+    near.push({ d, l });
+  }
+  near.sort((a, b) => a.d - b.d);
+  for (let i = 0; i < lampLights.length; i++) {
+    const pl = lampLights[i];
+    const e = near[i];
+    if (!e) { pl.visible = false; pl.intensity = 0; continue; }
+    pl.visible = true;
+    pl.position.set(e.l.mesh.position.x + (e.l.x > 0 ? -1.0 : 1.0), 5.6, e.l.mesh.position.z);
+    pl.intensity = 34;
+    pl.distance = 30;
+  }
+  if (playerCar) {
+    head.position.set(G.lateral, 1.15, -5.6);
+    head.target.position.set(G.lateral, 0.1, -40);
+    head.target.updateMatrixWorld();
+    head.intensity = 110;
+  }
   sea.position.z = -260;
   sun.position.copy(SUN_DIR).multiplyScalar(120).add(new THREE.Vector3(0, 0, -40));
   sun.target.position.set(0, 0, -40);
@@ -585,20 +625,68 @@ const TRAFFIC = [
 const traffic = [];
 let playerCar = null, playerCarId = '1980s-boxy-sedan';
 
+/* Lanes occupied at a point on the road: a car counts as blocking its lane
+   from GAP_BEHIND metres before its bumper to GAP_AHEAD metres after it. */
+const GAP_BEHIND = 9, GAP_AHEAD = 15;
+function lanesBlockedAt(s) {
+  const set = new Set();
+  for (const t of traffic) {
+    if (Math.abs(t.s - s) <= (t.s < s ? GAP_AHEAD : GAP_BEHIND)) set.add(t.lane);
+  }
+  return set;
+}
+function laneFreeAt(s, lane) {
+  for (const t of traffic) {
+    if (t.lane !== lane) continue;
+    if (Math.abs(t.s - s) < 34) return false;
+  }
+  return true;
+}
 function spawnTraffic(model, kind) {
+  /* Try a few spots and keep one that leaves at least one lane open, with room
+     to change lanes into it. Placing blindly used to close all three lanes and
+     made the run unwinnable. */
+  let pick = null;
+  for (let attempt = 0; attempt < 14; attempt++) {
+    const s = playerS + 150 + Math.random() * 330;
+    const lane = (Math.random() * 3) | 0;
+    if (!laneFreeAt(s, lane)) continue;
+    const blocked = lanesBlockedAt(s);
+    blocked.add(lane);
+    if (blocked.size > 2) continue;            /* one lane must stay open */
+    let free = 0;
+    for (let l = 0; l < 3; l++) if (!blocked.has(l) && laneFreeAt(s, l)) free++;
+    if (free < 1) continue;
+    pick = { s, lane };
+    break;
+  }
+  if (!pick) return null;
   const g = model.clone(true);
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   scene.add(g);
   const t = {
     mesh: g, kind,
-    s: playerS + 140 + Math.random() * 320,
-    lane: kind.lane,
+    s: pick.s,
+    lane: pick.lane,
     v: kind.spd[0] + Math.random() * (kind.spd[1] - kind.spd[0]),
     w: kind.w, h: kind.h,
     bob: Math.random() * 6.28
   };
   traffic.push(t);
   return t;
+}
+/* Cars run at different speeds, so gaps close up over time. Anywhere ahead
+   that is still in the distance (not yet visible) gets opened again by easing
+   the newest car back; nothing is moved in view. */
+function keepLaneOpen() {
+  for (let i = traffic.length - 1; i >= 0; i--) {
+    const t = traffic[i];
+    const d = t.s - playerS;
+    if (d < 120) continue;
+    const blocked = lanesBlockedAt(t.s);
+    if (blocked.size < 3) continue;
+    t.s += 26;
+  }
 }
 function placeTraffic() {
   for (const t of traffic) {
@@ -625,7 +713,7 @@ let MM = null;
 /* ---------- game state ---------- */
 const G = {
   state: 'title', speed: 0, top: 0, lateral: 0, lateralV: 0, dist: 0,
-  nitro: 1, boosting: false, passed: 0, t: 0, crash: false, best: 0,
+  nitro: 1, boosting: false, brake: false, passed: 0, t: 0, crash: false, best: 0,
   shake: 0, fov: 64, ready: false, mock: false, timeScale: 1
 };
 const CARSPEC = {
@@ -683,6 +771,15 @@ function wirePad() {
     el.addEventListener('mouseleave', set(false));
   };
   on(l, 'left'); on(r, 'right');
+  const br = document.getElementById('brk');
+  if (br) {
+    const set = (v) => (e) => { e.preventDefault(); G.brake = v; br.classList.toggle('on', v); };
+    br.addEventListener('touchstart', set(true), { passive: false });
+    br.addEventListener('touchend', set(false), { passive: false });
+    br.addEventListener('touchcancel', set(false), { passive: false });
+    br.addEventListener('mousedown', set(true));
+    window.addEventListener('mouseup', set(false));
+  }
 }
 wirePad();
 window.addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; });
@@ -711,6 +808,7 @@ function frame(now) {
   if (G.state === 'play') step(dt);
   placeWorld();
   placeTraffic();
+  keepLaneOpen();
   camera.fov += (G.fov - camera.fov) * Math.min(1, dt * 4);
   camera.updateProjectionMatrix();
   camera.position.x = G.lateral * 0.45 + Math.sin(G.t * 1.7) * 0.012 + (G.shake ? (Math.random() - .5) * G.shake : 0);
@@ -740,7 +838,11 @@ function step(dt) {
   const accel = sp.acc * 0.55;
   let target = top;
   if (G.boosting) target = top * 1.32;
-  if (G.speed < target) G.speed = Math.min(target, G.speed + accel * dt);
+  if (G.brake) {
+    /* held brake: shed speed smoothly, release and it builds again */
+    G.speed = Math.max(0, G.speed - 16 * dt);
+    if (G.boosting) G.boosting = false;
+  } else if (G.speed < target) G.speed = Math.min(target, G.speed + accel * dt);
   else G.speed = Math.max(target, G.speed - 8 * dt);
   G.top = Math.max(G.top, G.speed);
 
@@ -833,6 +935,7 @@ function applyPicked() {
 }
 function startRun() {
   applyPicked();
+  G.brake = false;
   G.state = 'play'; G.speed = 6; G.top = 0; G.lateral = 0; G.lateralV = 0;
   G.dist = 0; G.passed = 0; G.nitro = 1; G.boosting = false; G.crash = false;
   G.shake = 0;
