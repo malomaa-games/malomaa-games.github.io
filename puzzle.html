@@ -322,8 +322,13 @@
     var pts = Math.round(G.score * 0.35);
     $('ovEarn').textContent = '+' + num(pts) + ' نقطة';
     $('over').classList.add('on');
-    if (MM && MM.submit) { MM.submit('puzzle', { score: Math.round(G.score), max: 0 }); $('ovNote').textContent = 'النتيجة اتحفظت في الليدربورد.'; }
-    else $('ovNote').textContent = 'سجّل دخول تحفظ نتيجتك.';
+    if (MM && MM.submit && MM.uid && MM.uid()) {
+      var noteEl = $('ovNote');
+      noteEl.textContent = 'بنتحفظ النتيجة…';
+      Promise.resolve(MM.submit('puzzle', { score: Math.round(G.score), max: 0 }))
+        .then(function () { noteEl.textContent = 'النتيجة اتحفظت في الليدربورد.'; })
+        .catch(function () { noteEl.textContent = 'مقدرناش نحفظ النتيجة — جرّب تاني.'; });
+    } else $('ovNote').textContent = 'سجّل دخول تحفظ نتيجتك.';
   }
 
   /* ---------- particles ---------- */
