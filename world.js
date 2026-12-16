@@ -270,7 +270,7 @@ function houseSVG() {
       if (c.id === 'stairs') {
         out += `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" fill="#efe3d0" stroke="#4a3527" stroke-width="4"/>`;
         out += `<path d="M${c.x + 12} ${c.y + c.h - 8} L${c.x + c.w - 12} ${c.y + c.h - 8} L${c.x + c.w - 12} ${c.y + 10} L${c.x + c.w - 34} ${c.y + 10} L${c.x + c.w - 34} ${c.y + 34} L${c.x + c.w - 56} ${c.y + 34} L${c.x + c.w - 56} ${c.y + 58} L${c.x + c.w - 78} ${c.y + 58} L${c.x + c.w - 78} ${c.y + 82} L${c.x + 12} ${c.y + 82} Z" fill="#c8a06a" stroke="#4a3527" stroke-width="2.5"/>`;
-        out += `<text x="${c.x + c.w / 2}" y="${c.y + c.h - 4}" font-size="9" font-weight="700" fill="#4a3527" text-anchor="middle" direction="rtl">سلم</text>`;
+        out += `<text x="${c.x + c.w / 2}" y="${c.y + 18}" font-size="9" font-weight="700" fill="#4a3527" text-anchor="middle" direction="rtl">سلم</text>`;
         return;
       }
       const open = stage >= meta.stage;
@@ -323,6 +323,7 @@ function yardSVG() {
   out += '</svg>';
   return out;
 }
+window.MMArt = { char: charSVG, decor: decorSVG, outfit: outfitSVG, seed: seedSVG, hero: heroSVG };
 let cssInjected = false;
 function injectSceneCss() {
   if (cssInjected || document.getElementById('mm-scene-css')) { cssInjected = true; return; }
@@ -357,7 +358,7 @@ function render() {
       const owned = o.cost === 0 || !!(world.ownedOutfits && world.ownedOutfits[o.id]);
       const on = (world.outfit || 'plain') === o.id;
       return `<div class="item${on ? ' owned' : ''}"><span class="ic">${outfitSVG(o.id)}</span><span class="nm">${esc(o.ar)}</span>
-        ${on ? '<span class="pr">مختارة ✓</span>' : owned ? `<button type="button" class="ghost" data-wear="${o.id}">ألبسها</button>` : `<button type="button" data-outfit="${o.id}" ${coins < o.cost ? 'disabled' : ''}>${num(o.cost)}</button>`}</div>`;
+        ${on ? '<span class="pr">مختارة <svg width="12" height="12" viewBox="0 0 24 24" style="vertical-align:-1px"><path d="M5 13l4 4 10-10" fill="none" stroke="#1f7a5c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' : owned ? `<button type="button" class="ghost" data-wear="${o.id}">ألبسها</button>` : `<button type="button" data-outfit="${o.id}" ${coins < o.cost ? 'disabled' : ''}>${num(o.cost)}</button>`}</div>`;
     }).join('')}</div>
   </div>`;
 
