@@ -541,7 +541,10 @@ function loadCar(id) {
       const size = box.getSize(new THREE.Vector3());
       root.position.sub(box.getCenter(new THREE.Vector3()));
       if (size.x > size.z) root.rotation.y = -Math.PI / 2;
-      if (CAR_FLIP[id]) root.rotation.y += Math.PI;
+      /* every model in this pack exports facing +Z; the chase camera sits behind
+         the car looking down -Z, so the model needs a half turn or the player
+         sees the bonnet instead of the boot. CAR_FLIP[id] === false opts out. */
+      if (CAR_FLIP[id] !== false) root.rotation.y += Math.PI;
       const wrap = new THREE.Group();
       wrap.add(root);
       wrap.updateMatrixWorld(true);
