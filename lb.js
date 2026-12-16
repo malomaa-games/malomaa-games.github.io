@@ -18,12 +18,12 @@ const CFG = {
 const TZ = 'Africa/Cairo';
 const WEEK_START = 6;                  // 0=Sun .. 6=Sat
 const PRIZE = { ar: 'اسكنة نادرة + لقب لأول ٣', en: 'Rare skin + title for the top 3' };
-const CASH = { perPound: 1000, minPounds: 50 };
+const CASH = { perPound: 1000, minPounds: 50 };   // 1000 points = 1 EGP, minimum payout 50 EGP (manual)
 const DAILY = { cap: 4000 };          // points per account per Cairo day; the database rules enforce this
 const REF = { bonus: 1000, max: 20 }; // referral: 1000 points to each side, at most 20 credited invites
 /* start of the current Cairo day, in ms (Cairo is UTC+2 in winter; the rules use the same fixed offset) */
 const dayStart = (ms = Date.now()) => { const t = ms + 7200000; return t - (t % 86400000); };
-const todayEarned = () => (profile && profile.earned && profile.earned.d === dayStart()) ? (profile.earned.n || 0) : 0;   // 1000 points = 1 EGP, minimum payout 50 EGP (manual)
+const todayEarned = () => (profile && profile.earned && profile.earned.d === dayStart()) ? (profile.earned.n || 0) : 0;
 const EARN = {
   trivia: { perCorrect: 10, bonusAt: 7, bonus: 100 },
   tower:  { perWave: 50, perLife: 10, winBonus: 100 },
