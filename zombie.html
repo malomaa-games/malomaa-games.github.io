@@ -629,7 +629,7 @@
       var slideH = gl * 0.42, slideY = -gl;
       /* grip, angled ~110 degrees from the barrel */
       ctx.save();
-      ctx.translate(0, -slideH * 0.10);
+      ctx.translate(0, 2);
       ctx.rotate(0.20);
       var gg = ctx.createLinearGradient(-sw * 0.34, 0, sw * 0.34, 0);
       gg.addColorStop(0, '#3a2b1e'); gg.addColorStop(0.35, '#7d5a3b'); gg.addColorStop(0.7, '#5b4029'); gg.addColorStop(1, '#2e2117');
@@ -649,7 +649,7 @@
       ctx.strokeStyle = shade(DARK, -0.2); ctx.lineWidth = 5; ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.6; ctx.stroke();
       /* frame */
-      mBox(-sw * 0.50, -slideH * 0.62, sw, slideH * 0.62 + 6, 4, DARK);
+      mBox(-sw * 0.50, -slideH * 1.04, sw, slideH * 1.04 + 14, 4, DARK);
       /* slide (kicks back on recoil) */
       ctx.save();
       ctx.translate(0, rec * 9);
