@@ -88,6 +88,7 @@
   </div>
   <p class="hint">ديسكتوب: WASD/الأسهم للحركة · حرّك الماوس للبص · كليك للضرب · R لإعادة التحميل<br>موبايل: الجويستيك للحركة · اسحب على الشاشة للبص · زرار الضرب</p>
 </div>
+<script data-goatcounter="https://malomaa-games.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <script src="./lb.js?v=23"></script>
 <script>
 (function () {
@@ -442,6 +443,7 @@
   };
   document.getElementById('startBtn').onclick = function () {
     try { goFullscreen(); } catch (e) {}
+    try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: '/start/zombie', title: 'بدأ لعبة الزومبي' }); } catch (e) {}
     audioInit(); goFullscreen();
     startEl.style.display = 'none';
     loadGuns();
