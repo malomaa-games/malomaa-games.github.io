@@ -2,131 +2,118 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f7f4ef">
-<title>ألعاب معلومة — ألعاب عربية مجانية في المتصفح</title>
-<meta name="description" content="ألعاب عربية مجانية في المتصفح من غير تحميل: لعبة أسئلة عامة بالعربي المصري، ولعبة دفاع أبراج بشكل مصري. بتشتغل على الموبايل والكمبيوتر.">
-<link rel="canonical" href="https://malomaa-games.github.io/">
-<meta property="og:type" content="website">
-<meta property="og:title" content="ألعاب معلومة">
-<meta property="og:description" content="ألعاب عربية مجانية في المتصفح: لعبة أسئلة ولعبة دفاع أبراج. من غير تحميل ولا تسجيل.">
-<meta property="og:locale" content="ar_EG">
-<link rel="icon" href="data:,">
+<title>ألعاب معلومة</title>
 <style>
-  :root{
-    --ink:#221436; --ink2:#5a4a72; --paper:#f7f4ef; --card:#ffffff;
-    --purple:#5b21b6; --purple-deep:#2b1055; --gold:#a9741a; --gold-soft:#ffd23f;
-    --line:#e6dfd2;
-  }
+  :root{--ink:#221436;--ink2:#5a4a72;--paper:#f7f4ef;--card:#fff;--line:#e4dbf3;--purple:#4c1d95;--deep:#2b1055;--gold:#ffd23f;--gold2:#e8b100}
   *{box-sizing:border-box}
-  html,body{margin:0;background:var(--paper);color:var(--ink)}
-  body{
-    font-family:Tahoma,"Noto Kufi Arabic","Noto Sans Arabic","Geeza Pro",system-ui,sans-serif;
-    min-height:100svh;padding:clamp(18px,4vw,40px) 16px;
-  }
-  .wrap{width:min(100%,860px);margin:0 auto}
-  nav.top{
-    display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;
-    padding:0 0 14px;border-bottom:1px solid var(--line);font-size:13px;
-  }
-  nav.top a{color:var(--ink2);text-decoration:none;font-weight:700}
-  nav.top a:hover{color:var(--purple)}
-  header{text-align:center;margin:clamp(22px,4vw,34px) 0 clamp(22px,4vw,34px)}
-  .kicker{display:inline-block;font-size:12px;letter-spacing:.08em;color:var(--gold);font-weight:700;margin-bottom:10px}
-  h1{font-size:clamp(28px,6vw,40px);line-height:1.15;margin:0 0 10px}
-  .lead{margin:0 auto;max-width:34ch;font-size:15px;line-height:1.8;color:var(--ink2)}
-  .games{display:grid;gap:16px;grid-template-columns:1fr}
-  @media(min-width:700px){.games{grid-template-columns:1fr 1fr}}
-  .game{
-    display:flex;flex-direction:column;gap:12px;padding:22px;border-radius:22px;
-    background:var(--card);border:1px solid var(--line);text-decoration:none;color:inherit;
-    box-shadow:0 10px 30px rgba(43,16,85,.06);transition:transform .18s ease, box-shadow .18s ease;
-  }
-  .game:hover,.game:focus-visible{transform:translateY(-3px);box-shadow:0 16px 38px rgba(43,16,85,.12);outline:none}
-  .tag{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--ink2)}
-  .dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:800}
-  .trivia .dot{background:var(--gold-soft);color:var(--purple-deep)}
-  .tower .dot{background:#fbe9c8;color:#8a5a12}
-  h2{font-size:22px;line-height:1.3;margin:0}
-  .desc{margin:0;font-size:14px;line-height:1.75;color:var(--ink2);flex:1}
-  .play{
-    align-self:flex-start;margin-top:4px;padding:11px 20px;border-radius:999px;
-    font-size:14px;font-weight:700;color:#fff;background:var(--purple-deep);
-  }
-  .tower .play{background:#8a5a12}
-  .more{margin-top:clamp(28px,5vw,40px)}
-  .more h2{font-size:18px;margin:0 0 12px;text-align:center;color:var(--purple-deep)}
-  .more ul{list-style:none;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:1fr}
-  @media(min-width:640px){.more ul{grid-template-columns:1fr 1fr}}
-  .more a{
-    display:block;padding:14px 18px;border-radius:16px;background:var(--card);
-    border:1px solid var(--line);text-decoration:none;color:var(--ink);
-  }
-  .more a b{display:block;font-size:15px;margin-bottom:3px}
-  .more a span{font-size:13px;color:var(--ink2);line-height:1.6}
-  footer{margin-top:clamp(26px,5vw,40px);text-align:center;font-size:12px;color:#8b7f9a;line-height:1.9}
-  footer .links{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-bottom:10px}
-  footer a{color:#6b5f7d;text-decoration:none;font-weight:600}
+  html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font-family:Tahoma,"Noto Sans Arabic",system-ui,sans-serif}
+  body{display:flex;flex-direction:column;min-height:100svh}
+  .head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--deep);color:#fff;position:sticky;top:0;z-index:20}
+  .brand{font-weight:800;font-size:16px;flex:1}
+  .acct{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:#ffd23f}
+  .acct button{font:inherit;font-size:13px;font-weight:800;padding:8px 11px;border-radius:999px;border:0;background:#ffd23f;color:#2b1055;cursor:pointer}
+  .tabs{display:flex;gap:6px;padding:10px 12px 0;background:var(--deep);position:sticky;top:52px;z-index:19}
+  .tabs button{flex:1;font:inherit;font-size:14px;font-weight:800;padding:11px 6px;border:0;border-radius:12px 12px 0 0;background:rgba(255,255,255,.12);color:#e8dffa;cursor:pointer}
+  .tabs button.on{background:var(--paper);color:var(--purple)}
+  main{flex:1;padding:14px 12px 28px;max-width:760px;width:100%;margin:0 auto}
+  section{display:none}
+  section.on{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+  .game-row{display:flex;align-items:center;gap:12px}
+  .game-row .ic{font-size:30px}
+  .game-row h3{margin:0 0 4px;font-size:16px}
+  .game-row p{margin:0;color:var(--ink2);font-size:13px;line-height:1.6}
+  .game-row button{font:inherit;font-weight:800;font-size:14px;padding:11px 14px;border-radius:12px;border:0;background:var(--gold);color:var(--deep);box-shadow:0 2px 0 var(--gold2);cursor:pointer;white-space:nowrap}
+  .stage{position:fixed;inset:0;background:var(--paper);z-index:40;display:none;flex-direction:column}
+  .stage.on{display:flex}
+  .stage .bar{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--deep);color:#fff}
+  .stage .bar button{font:inherit;font-size:14px;font-weight:800;padding:8px 12px;border-radius:10px;border:0;background:rgba(255,255,255,.15);color:#fff;cursor:pointer}
+  .stage .bar .sw{display:flex;gap:6px;margin-inline-start:auto}
+  .stage .bar .sw button.on{background:var(--gold);color:var(--deep)}
+  .stage iframe{flex:1;width:100%;border:0;background:var(--paper)}
+  .note{color:var(--ink2);font-size:12px;text-align:center;margin:8px 0}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <nav class="top">
-    <a href="./how-to-play.html">طريقة اللعب</a>
-    <a href="./tips.html">نصايح واستراتيجيات</a>
-    <a href="./faq.html">أسئلة شائعة</a>
-    <a href="./about.html">عن الموقع</a>
-    <a href="./contact.html">تواصل معانا</a>
-  </nav>
-
-  <header>
-    <span class="kicker">الرئيسية</span>
-    <h1>ألعاب معلومة</h1>
-    <p class="lead">اختار لعبة وابدأ. الصفحتين شغالين على الموبايل والكمبيوتر من غير تحميل.</p>
-  </header>
-
-  <main class="games">
-    <a class="game trivia" href="./trivia.html">
-      <span class="tag"><span class="dot">؟</span> لعبة أسئلة</span>
-      <h2>معلومة على الماشي</h2>
-      <p class="desc">٥١ سؤال متنوع، تجيب صح وتجمع نقاط. مناسبة للعب السريع لوحدك أو مع أصحابك.</p>
-      <span class="play">العب دلوقتي</span>
-    </a>
-
-    <a class="game tower" href="./tower.html">
-      <span class="tag"><span class="dot">♜</span> لعبة دفاع</span>
-      <h2>حصن المعبد</h2>
-      <p class="desc">دافع عن الحصن ورا الأسوار، رتّب دفاعاتك وصمّم على الموجات اللي جاية.</p>
-      <span class="play">ابدأ الدفاع</span>
-    </a>
-  </main>
-
-  <section class="more">
-    <h2>قبل ما تلعب</h2>
-    <ul>
-      <li><a href="./how-to-play.html"><b>طريقة اللعب</b><span>قواعد اللعبتين: عدد الأسئلة، وقت السؤال، أنواع الأبراج وأسعارها، والموجات.</span></a></li>
-      <li><a href="./tips.html"><b>نصايح واستراتيجيات</b><span>إزاي تقرا السؤال صح، وإزاي توزّع أبراجك وتصرف فلوسك في حصن المعبد.</span></a></li>
-      <li><a href="./faq.html"><b>أسئلة شائعة</b><span>الحساب، الموبايل، الأسئلة جاية منين، والنقط.</span></a></li>
-      <li><a href="./about.html"><b>عن الموقع</b><span>مين ورا ألعاب معلومة، والمحتوى جاي منين.</span></a></li>
-    </ul>
-  </section>
-
-  <footer>
-    <div class="links">
-      <a href="./about.html">عن الموقع</a>
-      <a href="./how-to-play.html">طريقة اللعب</a>
-      <a href="./tips.html">نصايح</a>
-      <a href="./faq.html">أسئلة شائعة</a>
-      <a href="./contact.html">تواصل</a>
-      <a href="./privacy.html">الخصوصية</a>
-      <a href="./terms.html">الشروط</a>
+<header class="head">
+  <div class="brand">ألعاب معلومة</div>
+  <div class="acct"><span id="acctName">…</span><span id="acctCoins"></span><button id="acctBtn" type="button">حسابي</button></div>
+</header>
+<nav class="tabs">
+  <button type="button" data-tab="games" class="on">الألعاب</button>
+  <button type="button" data-tab="shop">المتجر</button>
+  <button type="button" data-tab="home">بيتي</button>
+  <button type="button" data-tab="board">الليدربورد</button>
+</nav>
+<main>
+  <section id="tab-games" class="on">
+    <div class="card game-row">
+      <div class="ic">❓</div>
+      <div style="flex:1"><h3>معلومة على الماشي</h3><p>٥١ سؤال، جولة ١٠ أسئلة و٢٠ ثانية للسؤال.</p></div>
+      <button type="button" data-play="trivia">العب</button>
     </div>
-    <div>ألعاب معلومة — ألعاب عربية مجانية في المتصفح</div>
-  </footer>
+    <div class="card game-row">
+      <div class="ic">♜</div>
+      <div style="flex:1"><h3>حصن المعبد</h3><p>دافع عن الحصن ورا الأسوار ضد الموجات.</p></div>
+      <button type="button" data-play="tower">العب</button>
+    </div>
+    <p class="note">النقط بتتجمّع في نفس المحفظة من اللعبتين، وبتتصرف في المتجر وفي بيتك.</p>
+  </section>
+  <section id="tab-shop"><div id="shop-app"></div></section>
+  <section id="tab-home"><div id="world-app"></div></section>
+  <section id="tab-board"><div class="card"><p class="note">الليدربورد بيتفتح من هنا.</p><button id="openBoard" type="button" style="font:inherit;font-weight:800;padding:12px;border-radius:12px;border:0;background:#ffd23f;color:#2b1055;width:100%;cursor:pointer">افتح الليدربورد</button></div></section>
+</main>
+
+<div class="stage" id="stage">
+  <div class="bar">
+    <button type="button" id="backBtn">→ رجوع</button>
+    <div class="sw">
+      <button type="button" data-sw="trivia" id="swTrivia">أسئلة</button>
+      <button type="button" data-sw="tower" id="swTower">دفاع</button>
+    </div>
+  </div>
+  <iframe id="frame" title="لعبة" allow="autoplay"></iframe>
 </div>
 
+<script type="module" src="lb.js"></script>
+<script type="module" src="world.js"></script>
+<script type="module">
+  const tabs = document.querySelectorAll('.tabs button');
+  const sections = { games: document.getElementById('tab-games'), shop: document.getElementById('tab-shop'), home: document.getElementById('tab-home'), board: document.getElementById('tab-board') };
+  function showTab(id) {
+    tabs.forEach(b => b.classList.toggle('on', b.dataset.tab === id));
+    Object.keys(sections).forEach(k => sections[k].classList.toggle('on', k === id));
+    if (id === 'shop' && window.Malomaa && window.Malomaa.renderShopInto) window.Malomaa.renderShopInto(document.getElementById('shop-app'));
+    if (id === 'board' && window.Malomaa) window.Malomaa.open('board');
+    refreshAccount();
+  }
+  tabs.forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  document.getElementById('openBoard').onclick = () => window.Malomaa.open('board');
+  document.getElementById('acctBtn').onclick = () => window.Malomaa.open('me');
 
+  const stage = document.getElementById('stage'), frame = document.getElementById('frame');
+  function play(game) {
+    frame.src = '/' + game + '.html';
+    stage.classList.add('on');
+    document.getElementById('swTrivia').classList.toggle('on', game === 'trivia');
+    document.getElementById('swTower').classList.toggle('on', game === 'tower');
+  }
+  document.querySelectorAll('[data-play]').forEach(b => b.onclick = () => play(b.dataset.play));
+  document.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => play(b.dataset.sw));
+  document.getElementById('backBtn').onclick = () => { stage.classList.remove('on'); frame.src = 'about:blank'; refreshAccount(); };
+
+  function refreshAccount() {
+    const p = window.Malomaa && window.Malomaa.profile();
+    const name = p ? p.nick : 'زائر';
+    document.getElementById('acctName').textContent = '👤 ' + name;
+    document.getElementById('acctCoins').textContent = p ? '🪙 ' + new Intl.NumberFormat('ar-EG').format(p.coins || 0) : '';
+  }
+  window.addEventListener('mm:ready', refreshAccount);
+  setInterval(refreshAccount, 8000);
+  refreshAccount();
+</script>
 <script data-goatcounter="https://malomaa-games.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
