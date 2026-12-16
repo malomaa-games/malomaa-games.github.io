@@ -919,9 +919,13 @@ function crash() {
   $('over').classList.add('on');
   const pts = Math.round(G.dist * 0.3 + G.passed * 4);
   $('ovEarn').textContent = '+' + fmt(pts) + ' نقطة';
-  if (MM && MM.submit) {
-    MM.submit('race', { score: Math.round(G.dist), max: 0 });
-    $('ovNote').textContent = 'المسافة اتحفظت في الليدربورد.';
+  if (MM && MM.submit && MM.uid && MM.uid()) {
+    /* Only claim it was saved once the write actually resolves. */
+    const noteEl = $('ovNote');
+    noteEl.textContent = 'بنتحفظ النتيجة…';
+    Promise.resolve(MM.submit('race', { score: Math.round(G.dist), max: 0 }))
+      .then(function () { noteEl.textContent = 'المسافة اتحفظت في الليدربورد.'; })
+      .catch(function () { noteEl.textContent = 'مقدرناش نحفظ النتيجة — جرّب تاني.'; });
   } else {
     $('ovNote').textContent = 'سجّل دخول تحفظ نتيجتك في الليدربورد.';
   }
