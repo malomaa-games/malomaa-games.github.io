@@ -100,7 +100,12 @@
       <div style="flex:1"><h3>حصن المعبد</h3><p>دافع عن الحصن ورا الأسوار ضد الموجات.</p></div>
       <button type="button" data-play="tower">العب</button>
     </div>
-    <p class="note">النقط بتتجمّع في نفس المحفظة من اللعبتين، وبتتصرف في المتجر وفي بيتك.</p>
+    <div class="card game-row">
+      <div class="ic"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><path d="M14 6h12l4 5v8l-3 4 2 3v8h-6v-6h-6v6H9v-9l3-3-2-4V11z" fill="#7fa03a" stroke="#22320f" stroke-width="2.4" stroke-linejoin="round"/><circle cx="16" cy="16" r="3.1" fill="#c62828"/><circle cx="24" cy="16" r="3.1" fill="#c62828"/><circle cx="16" cy="16" r="1.2" fill="#ff5252"/><circle cx="24" cy="16" r="1.2" fill="#ff5252"/><path d="M15 25h10l-1 4h-8z" fill="#3b0d0d" stroke="#22320f" stroke-width="1.8"/><path d="M16 25v4M19 25v4M22 25v4" stroke="#e8e3d0" stroke-width="1.6"/><path d="M12 9l4 3M28 9l-4 3" stroke="#22320f" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <div style="flex:1"><h3>زومبي</h3><p>شوتر منظور أول: انزل المبنى المظلم، جهّز سلاحك من الترسانة، واقاوم الموجات.</p></div>
+      <button type="button" data-play="zombie">العب</button>
+    </div>
+    <p class="note">النقط بتتجمّع في نفس المحفظة من كل الألعاب، وبتتصرف في المتجر وفي بيتك.</p>
   </section>
   <section id="tab-shop"><div id="shop-app"></div></section>
   <section id="tab-home"><div id="world-app"></div></section>
@@ -113,6 +118,7 @@
     <div class="sw">
       <button type="button" data-sw="trivia" id="swTrivia">أسئلة</button>
       <button type="button" data-sw="tower" id="swTower">دفاع</button>
+      <button type="button" data-sw="zombie" id="swZombie">زومبي</button>
     </div>
   </div>
   <iframe id="frame" title="لعبة" allow="autoplay"></iframe>
@@ -140,6 +146,7 @@
     stage.classList.add('on');
     document.getElementById('swTrivia').classList.toggle('on', game === 'trivia');
     document.getElementById('swTower').classList.toggle('on', game === 'tower');
+    document.getElementById('swZombie').classList.toggle('on', game === 'zombie');
   }
   document.querySelectorAll('[data-play]').forEach(b => b.onclick = () => play(b.dataset.play));
   document.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => play(b.dataset.sw));
