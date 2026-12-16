@@ -96,7 +96,7 @@ const SCENE_CSS = `
 .room.s4{--wall:#fff8e6;--wall2:#f6e8c8;--floor:#efe3d0;--floor2:#e2d3bb;--trim:#e8c766;--winW:32%;--glow:#ffd76a}
 .room .wall{position:absolute;left:0;right:0;top:0;height:62%;background:linear-gradient(180deg,var(--wall),var(--wall2))}
 .room .wall:after{content:"";position:absolute;left:0;right:0;bottom:0;height:18%;background:var(--wall2);opacity:.55}
-.room .floor{position:absolute;left:0;right:0;bottom:0;height:40%;background:repeating-linear-gradient(180deg,var(--floor),var(--floor) 13px,var(--floor2) 13px,var(--floor2) 26px);box-shadow:inset 0 8px 12px #00000022}
+.room .floor{position:absolute;left:0;right:0;bottom:0;height:38%;background:repeating-linear-gradient(180deg,var(--floor),var(--floor) 13px,var(--floor2) 13px,var(--floor2) 26px);box-shadow:inset 0 8px 12px #00000022}
 .room .floor:before{content:"";position:absolute;left:0;right:0;top:-7px;height:8px;background:var(--trim);box-shadow:0 2px 4px #00000018}
 .room .glow{position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 18%,var(--glow),transparent 70%);opacity:.55;pointer-events:none}
 .room .win{position:absolute;top:14%;right:11%;width:var(--winW);height:36%;background:linear-gradient(#cfe9ff,#eaf7ff);border:4px solid var(--trim);border-radius:6px;box-shadow:inset 0 0 0 3px #ffffff, inset 0 0 12px #8fcdf0}
@@ -104,18 +104,18 @@ const SCENE_CSS = `
 .room .win:after{content:"";position:absolute;top:50%;left:0;right:0;height:2px;background:var(--trim);transform:translateY(-1px)}
 .room .door{position:absolute;left:5%;bottom:38%;width:15%;height:46%;background:linear-gradient(90deg,#a9744f,#8f5f3f);border:3px solid #7d5233;border-radius:7px 7px 0 0}
 .room .door:after{content:"";position:absolute;right:10%;top:48%;width:5px;height:5px;border-radius:50%;background:#ffd23f}
-.room .hero{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);font-size:40px;line-height:1;z-index:4;filter:drop-shadow(0 3px 3px #00000022)}
+.room .hero{position:absolute;left:50%;bottom:14%;transform:translateX(-50%);font-size:44px;line-height:1;z-index:4;filter:drop-shadow(0 3px 3px #00000022)}
 .room .hero .fit{font-size:18px;vertical-align:top}
 .room .d{position:absolute;line-height:1;z-index:3;filter:drop-shadow(0 1px 2px #00000018)}
 .room .d.lamp{left:50%;top:2%;transform:translateX(-50%);font-size:20px}
 .room .d.lamp:before{content:"";position:absolute;left:50%;top:-14px;width:1px;height:14px;background:#8a7a5e}
 .room .d.clock{right:5%;top:12%;font-size:17px}
 .room .d.painting{left:34%;top:10%;font-size:18px}
-.room .d.rug{left:34%;bottom:10%;font-size:28px}
-.room .d.chair{right:13%;bottom:16%;font-size:21px}
-.room .d.table{right:26%;bottom:26%;font-size:20px}
-.room .d.bed{left:9%;bottom:14%;font-size:24px}
-.room .d.plant{left:4%;bottom:22%;font-size:19px}
+.room .d.rug{left:36%;bottom:22%;font-size:30px}
+.room .d.chair{right:14%;bottom:30%;font-size:22px}
+.room .d.table{right:28%;bottom:40%;font-size:21px}
+.room .d.bed{left:8%;bottom:26%;font-size:26px}
+.room .d.plant{left:5%;bottom:42%;font-size:20px}
 .room .tag{position:absolute;top:8px;left:9px;background:#2b1055cc;color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;z-index:5}
 @media (max-width:420px){.room{aspect-ratio:16/12}.room .hero{font-size:34px}.room .d.rug{font-size:22px}}
 `;
