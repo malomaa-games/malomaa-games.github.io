@@ -1128,6 +1128,9 @@ async function activateCode(code){
   renderTechStatus();
   return s;
 }
+const LRI='\u2066', PDI='\u2069';
+/* رقم بإشارة معزول اتجاهيًا: -١٠ تفضل -١٠ ومتقريش ١٠- */
+function arIso(n){ return LRI + arNum(n) + PDI; }
 function renderTechStatus(){
   var el=$('#techStatus'); if(!el) return;
   var s=getSettings();
@@ -1137,6 +1140,7 @@ function renderTechStatus(){
   }else{
     el.innerHTML='مش محتاج غير الكود: اكتبه فوق واضغط «تفعيل الكود» مرة واحدة. مفيش تسجيل دخول ولا إيميل ولا أي حاجة تانية.';
   }
+  el.dataset.base=el.innerHTML;
   if(typeof refreshOfficeBanner==='function') refreshOfficeBanner();
 }
 async function loadMyBalance(uid){
@@ -1148,7 +1152,7 @@ async function loadMyBalance(uid){
     var bal=0; keys.forEach(function(k){ bal+=(Number(d[k]&&d[k].points)||0); });
     var el=$('#techStatus');
     if(!el) return;
-    el.innerHTML+='<br>رصيدك: <b>'+arNum(bal)+'</b> نقطة ('+arNum(keys.length)+' حركة)';
+    el.innerHTML=(el.dataset.base||el.innerHTML)+'<br>رصيدك: <b>'+arIso(bal)+'</b> نقطة ('+arNum(keys.length)+' حركة)';
   }catch(e){}
 }
 

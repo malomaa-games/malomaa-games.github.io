@@ -7,7 +7,7 @@
 <title>تركيبات الفايبر — المكتب</title>
 <meta name="theme-color" content="#0d9488">
 <link rel="manifest" href="fiber-dash.webmanifest">
-<link rel="icon" href="fiber-icon-192.png">
+<link rel="icon" href="fiber-dash-icon-192.png">
 <link rel="apple-touch-icon" href="fiber-dash-icon-512.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -272,6 +272,9 @@ const fmtTime = iso => { const d=new Date(iso); return pad2(d.getHours())+':'+pa
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const AR = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
 const ar = n => String(n).split('').map(c => AR[+c]!==undefined?AR[+c]:c).join('');
+const LRI='\u2066', PDI='\u2069';
+/* رقم بإشارة معزول اتجاهيًا: -١٠ تفضل -١٠ ومتقريش ١٠- */
+const arIso = n => LRI + ar(n) + PDI;
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2600); }
 
 if(!SDK_OK){ throw new Error('firebase sdk missing'); }
@@ -447,7 +450,7 @@ function renderTechs(){
     const st=$('.tp-st',row);
     st.className='tp-st '+(t.active?'on':'off');
     st.textContent=t.active?'فعّال':'موقوف';
-    $('.tp-meta',row).textContent='تركيبات: '+ar(installsOf(uid))+' · رصيد: '+ar(balanceOf(uid))+' نقطة'+(t.code?' · كود: '+t.code:'');
+    $('.tp-meta',row).textContent='تركيبات: '+ar(installsOf(uid))+' · رصيد: '+arIso(balanceOf(uid))+' نقطة'+(t.code?' · كود: '+t.code:'');
     $('[data-regen]',row).addEventListener('click',async()=>{
       try{
         const code=randCode(6);
@@ -477,7 +480,7 @@ function renderTechs(){
         try{
           const key='adj_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
           await officeWrite('/fiber/ledger/'+uid+'/'+key,{type:'adjust',points:-pts,reason:why,by:(auth.currentUser&&auth.currentUser.email)||'',at:new Date().toISOString()});
-          await loadAll(); toast('اتخصم '+pts+' نقطة');
+          await loadAll(); toast('اتخصم '+ar(pts)+' — رصيده بقى '+arIso(balanceOf(uid))+' نقطة');
         }catch(e){ toast('مش قادر: '+e.message); }
       });
     });
@@ -555,16 +558,16 @@ function renderTechSummary(){
   const map={};
   sorted().forEach(r=>{
     const name=r.tech||'بدون اسم';
-    if(!map[name]) map[name]={name:name,total:0,accepted:0,points:0};
+    if(!map[name]) map[name]={name:name,total:0,accepted:0,points:0,uid:r.__tech||''};
     map[name].total++;
     const rv=reviewOf(r);
-    if(rv && rv.state==='accepted'){ map[name].accepted++; map[name].points += (rv.points||50); }
+    if(rv && rv.state==='accepted'){ map[name].accepted++; }
   });
-  const rows=Object.keys(map).map(k=>map[k]).sort((a,b)=>b.points-a.points);
+  const rows=Object.keys(map).map(k=>{ const x=map[k]; x.points=balanceOf(x.uid); return x; }).sort((a,b)=>b.points-a.points);
   if(!rows.length){ el.hidden=true; return; }
   el.hidden=false;
   el.innerHTML='<div class="ts-h">ملخص الفنيين</div>'+rows.map(x=>
-    '<div class="ts-row"><span class="ts-n">'+esc(x.name)+'</span><span class="ts-v">'+ar(x.accepted)+' مقبول من '+ar(x.total)+' · <b>'+ar(x.points)+'</b> نقطة</span></div>'
+    '<div class="ts-row"><span class="ts-n">'+esc(x.name)+'</span><span class="ts-v">'+ar(x.accepted)+' مقبول من '+ar(x.total)+' · <b>'+arIso(x.points)+'</b> نقطة</span></div>'
   ).join('');
 }
 function card(r){
