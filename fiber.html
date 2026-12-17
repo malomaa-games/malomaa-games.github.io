@@ -983,7 +983,7 @@ function getSettings(){
 function saveSettings(s){
   try{ localStorage.setItem(SET_KEY, JSON.stringify(s)); }catch(e){}
 }
-function officeCode(){ return getSettings().office; }
+function officeCode(){ var s=getSettings(); return s.office||s.code||''; }
 
 function putJson(path,obj){
   return fetch(RTDB+path+'.json',{
@@ -1167,7 +1167,7 @@ function saveCurrent(){
   cur.tech=(s.tech||'').trim();
   cur.savedAt=cur.savedAt||new Date().toISOString();
   cur.updatedAt=new Date().toISOString();
-  cur.sync = (s.autoSend && s.office) ? {state:'pending',tries:0} : {state:'off'};
+  cur.sync = (s.autoSend && (s.office||s.code)) ? {state:'pending',tries:0} : {state:'off'};
   var snap=clone(cur);
   if(navigator.storage && navigator.storage.persist){ try{ navigator.storage.persist(); }catch(e){} }
   return Store.put(snap).then(function(){
