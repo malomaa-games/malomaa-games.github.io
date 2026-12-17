@@ -1203,7 +1203,7 @@ function renderMyBar(){
     if(!rows.length){ h.innerHTML='<div class="myh-e">لسه مفيش حركات. أول تركيب يتقبل من المكتب هيظهر هنا.</div>'; return; }
     h.innerHTML='<div class="myh-t">آخر الحركات</div>'+rows.slice(0,5).map(function(m){
       var p=Number(m.points)||0;
-      var lbl=(m.type==='accept')?'قبول':'خصم';
+      var lbl=(m.type==='accept')?'قبول':(m.type==='bonus'?'بونص':'خصم');
       var val=arIso(p>0?('+'+p):String(p));
       var when=m.at?fmtStamp(m.at):'';
       var why=(m.type!=='accept'&&m.reason)?(' · '+esc(m.reason)):'';

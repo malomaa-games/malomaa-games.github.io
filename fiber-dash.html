@@ -444,7 +444,7 @@ function renderTechs(){
     const t=techs[uid]||{};
     const row=document.createElement('div'); row.className='tp-row';
     row.innerHTML='<span class="tp-n"></span><span class="tp-st"></span>'+
-      '<div class="tp-btns"><button data-regen>كود جديد</button><button data-revoke>إيقاف</button><button data-deduct>خصم</button></div>'+
+      '<div class="tp-btns"><button data-regen>كود جديد</button><button data-revoke>إيقاف</button><button data-bonus>بونص</button><button data-deduct>خصم</button><button data-deltech>حذف الفني</button></div>'+
       '<div class="tp-meta"></div>';
     $('.tp-n',row).textContent=t.name||'فني بدون اسم';
     const st=$('.tp-st',row);
@@ -466,6 +466,32 @@ function renderTechs(){
         await officeWrite('/fiber/techs/'+uid,Object.assign({},t,{active:!t.active,code:null}));
         await loadAll(); toast(t.active?'اتوقف':'اتفعل تاني');
       }catch(e){ toast('مش قادر: '+e.message); }
+    });
+    $('[data-bonus]',row).addEventListener('click',()=>{
+      if($('.deduct',row)) return;
+      const d=document.createElement('div'); d.className='deduct';
+      d.innerHTML='<input type="number" placeholder="عدد" min="1"><input type="text" placeholder="سبب البونص (مطلوب)"><button class="btn-mini" data-do>تأكيد</button>';
+      row.appendChild(d);
+      $('[data-do]',d).addEventListener('click',async()=>{
+        const pts=Math.abs(parseInt($('input[type=number]',d).value,10)||0);
+        const why=($('input[type=text]',d).value||'').trim();
+        if(!pts){ toast('اكتب العدد'); return; }
+        if(!why){ toast('السبب مطلوب'); return; }
+        try{
+          const key='bon_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+          await officeWrite('/fiber/ledger/'+uid+'/'+key,{type:'bonus',points:pts,reason:why,by:(auth.currentUser&&auth.currentUser.email)||'',at:new Date().toISOString()});
+          await loadAll(); toast('اتضاف بونص '+ar(pts)+' — الرصيد بقى '+arIso(balanceOf(uid)));
+        }catch(e){ toast('مش قادر: '+e.message); }
+      });
+    });
+    $('[data-deltech]',row).addEventListener('click',async function(){
+      if(this.dataset.armed!=='1'){ this.dataset.armed='1'; this.textContent='متأكد؟ احذف'; this.style.background='#b91c1c'; this.style.color='#fff'; return; }
+      this.disabled=true;
+      try{
+        if(t.code) await officeWrite('/fiber/codes/'+t.code,null,'DELETE');
+        await officeWrite('/fiber/techs/'+uid,null,'DELETE');
+        await loadAll(); toast('اتحذف الفني — تركيباته القديمة فضلت في المكتب');
+      }catch(e){ this.disabled=false; toast('مش قادر: '+e.message); }
     });
     $('[data-deduct]',row).addEventListener('click',()=>{
       if($('.deduct',row)) return;
