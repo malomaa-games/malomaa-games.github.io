@@ -1,7 +1,11 @@
-/* كاش بسيط لصفحة تركيب الفايبر عشان تشتغل من غير نت بعد أول فتح.
-   بيمسك ملفات التطبيق بس، وأي حاجة تانية بيسيبها للشبكة زي ما هي. */
-var CACHE = 'fiber-v1';
-var ASSETS = ['./fiber.html', './fiber.webmanifest', './fiber-icon-512.png'];
+/* كاش بسيط لصفحتي تركيب الفايبر (الفني والمكتب) عشان يفتحوا من غير نت بعد أول فتح.
+   بيمسك ملفات التطبيق بس (الصفحات + المانيفست + الأيقونات).
+   أي طلب تاني — فايربيز، تسجيل الدخول، جوجل — بيسيبه للشبكة ومبيلمسوش. */
+var CACHE = 'fiber-v2';
+var ASSETS = [
+  './fiber.html', './fiber.webmanifest', './fiber-icon-192.png', './fiber-icon-512.png',
+  './fiber-dash.html', './fiber-dash.webmanifest'
+];
 
 self.addEventListener('install', function (e) {
   self.skipWaiting();
@@ -22,25 +26,27 @@ self.addEventListener('activate', function (e) {
   );
 });
 
+/* تحويل مسارات الصفحات لاسم ثابت في الكاش */
 function pageKey(path) {
   if (path === '/fiber.html' || path === '/fiber' || path === '/fiber/' || path === '/fiber/index.html') return './fiber.html';
+  if (path === '/fiber-dash.html' || path === '/fiber-dash') return './fiber-dash.html';
   return null;
 }
+var ASSET_PATHS = ['/fiber.webmanifest', '/fiber-icon-192.png', '/fiber-icon-512.png', '/fiber-dash.webmanifest'];
 
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
   var url;
   try { url = new URL(req.url); } catch (err) { return; }
-  if (url.origin !== self.location.origin) return;   // الشبكة الخارجية بتاعة المكتب مش من شغلنا
+  if (url.origin !== self.location.origin) return;   /* فايربيز/جوجل/الـauth مش من شغلنا */
 
-  var path = url.pathname;
-  var key = pageKey(path);
-  var isAsset = path === '/fiber.webmanifest' || path === '/fiber-icon-512.png';
-  if (!key && !isAsset) return;                       // باقي الموقع زي ما هو
+  var key = pageKey(url.pathname);
+  var isAsset = ASSET_PATHS.indexOf(url.pathname) >= 0;
+  if (!key && !isAsset) return;                       /* باقي الموقع زي ما هو */
 
   if (key) {
-    // الصفحة: نجيب من الشبكة الأول (عشان التحديثات توصل)، ولو مفيش نت نرجع للكاش
+    /* الصفحة: الشبكة الأول (عشان التحديثات توصل)، ولو مفيش نت نرجع للكاش */
     e.respondWith(
       fetch(req).then(function (res) {
         if (res && res.ok) {
@@ -57,7 +63,7 @@ self.addEventListener('fetch', function (e) {
     return;
   }
 
-  // الأيقونة والمانيفست: من الكاش الأول
+  /* الأيقونات والمانيفست: من الكاش الأول */
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then(function (hit) {
       return hit || fetch(req).then(function (res) {

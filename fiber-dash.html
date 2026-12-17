@@ -6,7 +6,12 @@
 <meta name="robots" content="noindex,nofollow">
 <title>تركيبات الفايبر — المكتب</title>
 <meta name="theme-color" content="#0f172a">
-<link rel="icon" href="fiber-icon-512.png">
+<link rel="manifest" href="fiber-dash.webmanifest">
+<link rel="icon" href="fiber-icon-192.png">
+<link rel="apple-touch-icon" href="fiber-icon-512.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="تركيبات المكتب">
 <style>
 :root{
   --bg:#f1f5f9;--card:#fff;--ink:#0f172a;--ink2:#475569;--ink3:#94a3b8;
@@ -126,6 +131,9 @@ img{display:block;max-width:100%}
     <button class="icon-btn" id="btnCopy" hidden aria-label="انسخ لينك الصفحة">
       <svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M6 15H5a2 2 0 01-2-2V5a2 2 0 012-2h8a2 2 0 012 2v1"/></svg>
     </button>
+    <button class="icon-btn" id="btnInstall" hidden aria-label="تثبيت التطبيق">
+      <svg viewBox="0 0 24 24"><path d="M12 3v11m0 0l-4-4m4 4l4-4M5 19h14"/></svg>
+    </button>
     <button class="icon-btn" id="btnOut" hidden aria-label="خروج">
       <svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3"/><path d="M10 8l-4 4 4 4M6 12h9"/></svg>
     </button>
@@ -136,6 +144,10 @@ img{display:block;max-width:100%}
   <div class="notice">
     <svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9.5 12l1.8 1.8 3.4-3.6"/></svg>
     <span>الصفحة دي للمكتب بس: محتاجة حساب المكتب. اللي معاه الحساب هو اللي يقدر يشوف التركيبات.</span>
+  </div>
+  <div class="notice" style="background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">
+    <svg viewBox="0 0 24 24"><path d="M12 3v11m0 0l-4-4m4 4l4-4M5 19h14"/></svg>
+    <span>تثبيت على الموبايل: أندرويد (كروم) من القائمة ⋮ ← «إضافة إلى الشاشة الرئيسية». آيفون (سفاري) من زرار المشاركة ← «إضافة إلى الشاشة الرئيسية».</span>
   </div>
 
   <div class="filters">
@@ -525,6 +537,13 @@ $('#btnIn').addEventListener('click',async ()=>{
 });
 getRedirectResult(auth).catch(()=>{});
 $('#btnOut').addEventListener('click',()=>signOut(auth));
+let installEvt=null;
+window.addEventListener('beforeinstallprompt',(e)=>{ e.preventDefault(); installEvt=e; const b=$('#btnInstall'); if(b) b.hidden=false; });
+$('#btnInstall').addEventListener('click',async ()=>{
+  if(installEvt){ try{ installEvt.prompt(); await installEvt.userChoice; }catch(e){} installEvt=null; $('#btnInstall').hidden=true; }
+  else toast('من قايمة المتصفح: إضافة إلى الشاشة الرئيسية');
+});
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('fiber-sw.js').catch(()=>{}); }); }
 
 function startApp(){
   if(started) return;
