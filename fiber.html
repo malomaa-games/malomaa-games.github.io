@@ -387,7 +387,7 @@ img{display:block;max-width:100%}
       <input id="st-tech" type="text" placeholder="مثال: محمود" autocomplete="off" enterkeyhint="done">
       <div class="hint">بيتبعت مع كل تركيب، وبيبان للمكتب وفي ورقة الـPDF. بيتحفظ على التليفون.</div>
     </div>
-    <div class="field">
+    <div class="field" id="legacyKeyField" hidden>
       <label for="st-office">كود الفني (مفتاح الرفع)</label>
       <input id="st-office" type="text" dir="ltr" placeholder="كود ٣٢ حرف" autocomplete="off" spellcheck="false">
       <div class="hint">بتاخده من المكتب وتكتبه مرة واحدة. الكود ده للرفع بس: مش بيقدر يقرا تركيب فني تاني ولا يشوف قايمة المكتب.</div>
@@ -1135,7 +1135,7 @@ function renderTechStatus(){
     el.innerHTML='مفعّل ✓ — المكتب مسجلك باسم <b>'+esc(s.techName||'فني بدون اسم')+'</b>';
     loadMyBalance(s.uid);
   }else{
-    el.innerHTML='لسه مش مفعّل. لو المكتب باعتلك كود، اكتبه فوق.';
+    el.innerHTML='مش محتاج غير الكود: اكتبه فوق واضغط «تفعيل الكود» مرة واحدة. مفيش تسجيل دخول ولا إيميل ولا أي حاجة تانية.';
   }
   if(typeof refreshOfficeBanner==='function') refreshOfficeBanner();
 }
