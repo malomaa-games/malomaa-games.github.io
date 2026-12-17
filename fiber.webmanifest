@@ -5,7 +5,7 @@
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./fiber.html",
-  "scope": "./",
+  "scope": "./fiber.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f1f5f9",
@@ -29,5 +29,6 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "id": "./fiber.html"
 }
