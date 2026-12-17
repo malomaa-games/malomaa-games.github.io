@@ -292,7 +292,9 @@
   }
 
   function spawn() {
-    var gap = Math.max(9, 26 - S.speed * 0.55);
+    /* spacing in seconds, not metres: the old gap put two obstacles 0.34s
+       apart at top speed while a jump takes 0.63s, so they were unwinnable */
+    var gap = Math.max(9, S.speed * 1.05);
     var last = 0;
     for (var i = 0; i < S.objs.length; i++) last = Math.max(last, S.objs[i].z);
     while (last < S.d + 70) {
@@ -310,7 +312,7 @@
   }
 
   function jumpNow() {
-    S.jumping = true; S.vy = 9.6; S.airT = 0; S.jumpBuf = 0; whoosh();
+    S.jumping = true; S.vy = 8.6; S.airT = 0; S.jumpBuf = 0; whoosh();
   }
   function tryJump() {
     if (S.sliding > 0) return;
@@ -335,7 +337,7 @@
     if (S.jumping) {
       S.airT += dt;
       /* lighter gravity on the way up gives the player time to read the obstacle */
-      S.vy -= (S.vy > 0 ? 20 : 27) * dt;
+      S.vy -= (S.vy > 0 ? 24 : 34) * dt;
       S.y += S.vy * dt;
       if (S.y <= 0) {
         S.y = 0; S.vy = 0; S.jumping = false; S.airT = 0; S.land = 0.20; thud();
@@ -353,20 +355,23 @@
       var o = S.objs[i], d = o.z - S.d;
       if (d < -4) { S.objs.splice(i, 1); continue; }
       var ox = LANES[o.lane];
-      if (d < 2.6 && d > -0.6) {
-        var near = Math.abs(ox - S.laneX) < (o.w * 0.5 + 0.62);
-        if (o.kind === 'coin') {
-          if (near && S.y < 2.15) {
-            S.coins++; S.combo++; S.comboT = 1.6;
-            $('combo').textContent = '×' + S.combo + ' جعارين';
-            $('combo').classList.add('on');
-            ping(1 + Math.min(6, S.combo) * 0.06);
-            S.objs.splice(i, 1);
-            continue;
-          }
-        } else if (near) {
+      if (o.kind === 'coin') {
+        if (d < 2.6 && d > -0.6 && Math.abs(ox - S.laneX) < (o.w * 0.5 + 0.62) && S.y < 1.7) {
+          S.coins++; S.combo++; S.comboT = 1.6;
+          $('combo').textContent = '×' + S.combo + ' جعارين';
+          $('combo').classList.add('on');
+          ping(1 + Math.min(6, S.combo) * 0.06);
+          S.objs.splice(i, 1);
+          continue;
+        }
+      } else if (!o.checked && d < 0.9 && d > -0.9) {
+        /* one instant test as the obstacle reaches you, not every frame of a
+           long window: being airborne when it arrives is what counts */
+        o.checked = true;
+        if (Math.abs(ox - S.laneX) < (o.w * 0.5 + 0.62)) {
           var clear = false;
-          if (o.kind === 'fire' || o.kind === 'block') clear = S.y > 1.15;
+          if (o.kind === 'fire') clear = S.y > 0.6;
+          if (o.kind === 'block') clear = S.y > 1.02;
           if (o.kind === 'beam') clear = S.sliding > 0;
           if (!clear) { if (!S.mock) { crash(); return; } }
         }
