@@ -450,7 +450,7 @@ function renderTechs(){
     const st=$('.tp-st',row);
     st.className='tp-st '+(t.active?'on':'off');
     st.textContent=t.active?'فعّال':'موقوف';
-    $('.tp-meta',row).textContent='تركيبات: '+ar(installsOf(uid))+' · رصيد: '+arIso(balanceOf(uid))+' نقطة'+(t.code?' · كود: '+t.code:'');
+    $('.tp-meta',row).textContent='تركيبات: '+ar(installsOf(uid))+' · الرصيد: '+arIso(balanceOf(uid))+(t.code?' · كود: '+t.code:'');
     $('[data-regen]',row).addEventListener('click',async()=>{
       try{
         const code=randCode(6);
@@ -475,12 +475,12 @@ function renderTechs(){
       $('[data-do]',d).addEventListener('click',async()=>{
         const pts=Math.abs(parseInt($('input[type=number]',d).value,10)||0);
         const why=($('input[type=text]',d).value||'').trim();
-        if(!pts){ toast('اكتب عدد النقاط'); return; }
+        if(!pts){ toast('اكتب العدد'); return; }
         if(!why){ toast('السبب مطلوب'); return; }
         try{
           const key='adj_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
           await officeWrite('/fiber/ledger/'+uid+'/'+key,{type:'adjust',points:-pts,reason:why,by:(auth.currentUser&&auth.currentUser.email)||'',at:new Date().toISOString()});
-          await loadAll(); toast('اتخصم '+ar(pts)+' — رصيده بقى '+arIso(balanceOf(uid))+' نقطة');
+          await loadAll(); toast('اتخصم '+ar(pts)+' — الرصيد بقى '+arIso(balanceOf(uid)));
         }catch(e){ toast('مش قادر: '+e.message); }
       });
     });
@@ -513,7 +513,7 @@ function renderReview(box, chip, r){
     line.className='rvline';
     const who = (rv.by||'')+' · '+(rv.at?fmtDate(rv.at)+' '+fmtTime(rv.at):'');
     if(rv.state==='accepted'){
-      line.innerHTML='<b>مقبول</b> · +'+ar(rv.points||50)+' نقطة · '+esc(who);
+      line.innerHTML='<b>مقبول</b> · +'+ar(rv.points||50)+' · '+esc(who);
     }else{
       line.innerHTML='<b>مرفوض</b> · السبب: '+esc(rv.reason||'—')+'<br>'+esc(who);
     }
@@ -567,7 +567,7 @@ function renderTechSummary(){
   if(!rows.length){ el.hidden=true; return; }
   el.hidden=false;
   el.innerHTML='<div class="ts-h">ملخص الفنيين</div>'+rows.map(x=>
-    '<div class="ts-row"><span class="ts-n">'+esc(x.name)+'</span><span class="ts-v">'+ar(x.accepted)+' مقبول من '+ar(x.total)+' · <b>'+arIso(x.points)+'</b> نقطة</span></div>'
+    '<div class="ts-row"><span class="ts-n">'+esc(x.name)+'</span><span class="ts-v">'+ar(x.accepted)+' مقبول من '+ar(x.total)+' · الرصيد <b>'+arIso(x.points)+'</b></span></div>'
   ).join('');
 }
 function card(r){

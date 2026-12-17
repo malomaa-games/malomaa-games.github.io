@@ -61,6 +61,19 @@ img{display:block;max-width:100%}
   margin-bottom:12px;
 }
 .card-h{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px;font-weight:700;color:var(--ink)}
+.mybar{background:var(--card);border-radius:var(--r);padding:12px 14px;box-shadow:0 1px 2px rgba(15,23,42,.06);margin-bottom:12px}
+.mybar-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mybar-lbl{font-size:12.5px;color:var(--ink2);font-weight:600}
+.mybar-val{font-size:22px;font-weight:800;color:var(--accent-d);line-height:1}
+.mybar-sep{flex:1}
+.mybar-i{font-size:12.5px;color:var(--ink2)}
+.mybar-i b{color:var(--ink)}
+.myh-t{font-size:11.5px;font-weight:700;color:var(--ink3);margin:10px 0 4px}
+.myh-e{font-size:12px;color:var(--ink3);margin-top:8px}
+.myh-r{display:flex;align-items:baseline;gap:8px;font-size:12.5px;padding:5px 0;border-top:1px dashed var(--line)}
+.myh-l{font-weight:700;color:var(--ink2);min-width:38px}
+.myh-p{color:var(--accent-d)}
+.myh-d{color:var(--ink3);font-size:11.5px;flex:1;text-align:left}
 .card-h .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:0 0 auto}
 .card-h .spacer{flex:1}
 .muted{color:var(--ink2);font-size:13.5px}
@@ -231,6 +244,16 @@ img{display:block;max-width:100%}
 <!-- ============ FORM ============ -->
 <main class="view" id="view-form">
 <div class="wrap">
+
+  <div class="mybar" id="myBar" hidden>
+    <div class="mybar-top">
+      <span class="mybar-lbl">رصيدك</span>
+      <b class="mybar-val" id="myBal">—</b>
+      <span class="mybar-sep"></span>
+      <span class="mybar-i">تركيبات مرفوعة من التليفون ده: <b id="myCount">٠</b></span>
+    </div>
+    <div id="myHist"></div>
+  </div>
 
   <div id="draftBanner" class="banner" hidden>
     <span>فيه تركيب مفتوح من <b id="draftDate"></b> — بتكمّل عليه.</span>
@@ -1126,6 +1149,7 @@ async function activateCode(code){
   s.uid=d.uid; s.code=code; s.techName=info.name||'';
   saveSettings(s);
   renderTechStatus();
+  renderMyBar();
   return s;
 }
 const LRI='\u2066', PDI='\u2069';
@@ -1152,8 +1176,42 @@ async function loadMyBalance(uid){
     var bal=0; keys.forEach(function(k){ bal+=(Number(d[k]&&d[k].points)||0); });
     var el=$('#techStatus');
     if(!el) return;
-    el.innerHTML=(el.dataset.base||el.innerHTML)+'<br>رصيدك: <b>'+arIso(bal)+'</b> نقطة ('+arNum(keys.length)+' حركة)';
+    el.innerHTML=(el.dataset.base||el.innerHTML);
   }catch(e){}
+}
+
+/* ============ شريط الرصيد أول الشاشة ============ */
+function renderMyBar(){
+  var el=$('#myBar'); if(!el) return;
+  var s=getSettings();
+  if(!s.uid){ el.hidden=true; return; }
+  el.hidden=false;
+  Store.list().then(function(items){
+    var sent=(items||[]).filter(function(r){ return r.sync && r.sync.state==='sent'; }).length;
+    var c=$('#myCount'); if(c) c.textContent=arNum(sent);
+  }).catch(function(){});
+  fetch(RTDB+'/fiber/ledger/'+encodeURIComponent(s.uid)+'.json',{cache:'no-store'}).then(function(r){
+    if(!r.ok) throw new Error('ledger');
+    return r.json();
+  }).then(function(d){
+    d=d||{};
+    var keys=Object.keys(d), bal=0, rows=[];
+    keys.forEach(function(k){ var m=d[k]||{}; bal+=(Number(m.points)||0); rows.push(m); });
+    var b=$('#myBal'); if(b) b.textContent=arIso(bal);
+    rows.sort(function(x,y){ return String(y.at||'').localeCompare(String(x.at||'')); });
+    var h=$('#myHist'); if(!h) return;
+    if(!rows.length){ h.innerHTML='<div class="myh-e">لسه مفيش حركات. أول تركيب يتقبل من المكتب هيظهر هنا.</div>'; return; }
+    h.innerHTML='<div class="myh-t">آخر الحركات</div>'+rows.slice(0,5).map(function(m){
+      var p=Number(m.points)||0;
+      var lbl=(m.type==='accept')?'قبول':'خصم';
+      var val=arIso(p>0?('+'+p):String(p));
+      var when=m.at?fmtStamp(m.at):'';
+      var why=(m.type!=='accept'&&m.reason)?(' · '+esc(m.reason)):'';
+      return '<div class="myh-r"><span class="myh-l">'+lbl+'</span><b class="myh-p">'+val+'</b><span class="myh-d">'+esc(when)+why+'</span></div>';
+    }).join('');
+  }).catch(function(){
+    var b=$('#myBal'); if(b) b.textContent='—';
+  });
 }
 
 /* ============ الحفظ ============ */
@@ -1183,7 +1241,7 @@ function saveCurrent(){
     refreshList();
     if(rec.sync.state==='pending'){
       toast('بيتبعت للمكتب…');
-      flushQueue().then(function(n){ if(n>0) toast('وصل للمكتب ✓'); });
+      flushQueue().then(function(n){ if(n>0){ toast('وصل للمكتب ✓'); renderMyBar(); } });
     }
     return rec;
   }).catch(function(){
@@ -1399,6 +1457,7 @@ function boot(){
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) flushQueue(); });
 }
 boot();
+renderMyBar();
 
 /* service worker للعمل بدون نت بعد أول فتح */
 if('serviceWorker' in navigator){
