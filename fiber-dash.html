@@ -484,6 +484,21 @@ function renderTechs(){
     box.appendChild(row);
   });
 }
+function delBtn(r){
+  const del=document.createElement('button'); del.className='btn-del'; del.textContent='حذف التركيب';
+  let armed=false;
+  del.addEventListener('click',async()=>{
+    if(!armed){ armed=true; del.textContent='متأكد؟ احذف'; del.style.background='#b91c1c'; del.style.color='#fff'; return; }
+    del.disabled=true; del.textContent='بيحذف…';
+    try{
+      for(const sl of (r.slots||[])){ await officeWrite('/fiber/in/'+r.__tech+'/p/'+r.id+'/'+sl,null,'DELETE').catch(()=>{}); }
+      await officeWrite('/fiber/in/'+r.__tech+'/i/'+r.id,null,'DELETE');
+      await officeWrite('/fiber/review/'+r.__tech+'/'+r.id,null,'DELETE').catch(()=>{});
+      await loadAll(); toast('اتحذف من المكتب');
+    }catch(e){ del.disabled=false; del.textContent='حذف التركيب'; toast('مش قادر: '+e.message); }
+  });
+  return del;
+}
 function reviewOf(r){ return reviews[r.__tech+'|'+r.id] || null; }
 function renderReview(box, chip, r){
   const rv=reviewOf(r);
@@ -500,25 +515,15 @@ function renderReview(box, chip, r){
       line.innerHTML='<b>مرفوض</b> · السبب: '+esc(rv.reason||'—')+'<br>'+esc(who);
     }
     box.appendChild(line);
+    const after=document.createElement('div'); after.className='rvacts'; after.appendChild(delBtn(r));
+    box.appendChild(after);
     return;
   }
   const acts=document.createElement('div');
   acts.className='rvacts';
   const ok=document.createElement('button'); ok.className='btn-ok'; ok.textContent='قبول (+٥٠)';
   const no=document.createElement('button'); no.className='btn-no'; no.textContent='رفض';
-  const del=document.createElement('button'); del.className='btn-del'; del.textContent='حذف التركيب';
-  acts.appendChild(ok); acts.appendChild(no); acts.appendChild(del);
-  let armed=false;
-  del.addEventListener('click',async()=>{
-    if(!armed){ armed=true; del.textContent='متأكد؟ احذف'; del.style.background='#b91c1c'; del.style.color='#fff'; return; }
-    del.disabled=true; del.textContent='بيحذف…';
-    try{
-      for(const sl of (r.slots||[])){ await officeWrite('/fiber/in/'+r.__tech+'/p/'+r.id+'/'+sl,null,'DELETE').catch(()=>{}); }
-      await officeWrite('/fiber/in/'+r.__tech+'/i/'+r.id,null,'DELETE');
-      await officeWrite('/fiber/review/'+r.__tech+'/'+r.id,null,'DELETE').catch(()=>{});
-      await loadAll(); toast('اتحذف من المكتب');
-    }catch(e){ del.disabled=false; del.textContent='حذف التركيب'; toast('مش قادر: '+e.message); }
-  });
+  acts.appendChild(ok); acts.appendChild(no); acts.appendChild(delBtn(r));
   const why=document.createElement('div'); why.className='rvwhy'; why.hidden=true;
   why.innerHTML='<textarea placeholder="سبب الرفض (مطلوب)"></textarea><div class="rvwhy-btns"><button data-confirm>تأكيد الرفض</button><button data-cancel>إلغاء</button></div>';
   box.appendChild(acts); box.appendChild(why);
