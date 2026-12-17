@@ -1137,6 +1137,7 @@ function renderTechStatus(){
   }else{
     el.innerHTML='لسه مش مفعّل. لو المكتب باعتلك كود، اكتبه فوق.';
   }
+  if(typeof refreshOfficeBanner==='function') refreshOfficeBanner();
 }
 async function loadMyBalance(uid){
   try{
