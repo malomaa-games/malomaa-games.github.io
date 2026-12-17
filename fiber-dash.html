@@ -162,7 +162,7 @@ img{display:block;max-width:100%}
   <div id="list"></div>
 </div>
 
-<div class="gate" id="gate" hidden>
+<div class="gate" id="gate">
   <h2>صفحة المكتب</h2>
   <p>ادخل بحساب المكتب عشان تشوف تركيبات الفنيين.</p>
   <button class="gbtn" id="btnIn">
@@ -179,8 +179,22 @@ img{display:block;max-width:100%}
 <div id="toast"></div>
 
 <script type="module">
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInWithPopup, signOut, GoogleAuthProvider } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
+/* بنحمّل مكتبة فايربيز بالديناميك، ولو النت أو حجب الإعلانات منعها بنقول للمستخدم بصراحة
+   بدل ما الصفحة تفضل فاضية */
+let initializeApp, getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect,
+    getRedirectResult, signOut, GoogleAuthProvider;
+let SDK_OK = true;
+try{
+  const A = await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js');
+  const B = await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js');
+  initializeApp=A.initializeApp; getAuth=B.getAuth; onAuthStateChanged=B.onAuthStateChanged;
+  signInWithPopup=B.signInWithPopup; signInWithRedirect=B.signInWithRedirect;
+  getRedirectResult=B.getRedirectResult; signOut=B.signOut; GoogleAuthProvider=B.GoogleAuthProvider;
+}catch(e){
+  SDK_OK=false;
+  const w=document.getElementById('gateWarn');
+  if(w){ w.hidden=false; w.textContent='مش قادر يحمّل مكتبة الدخول. اتأكد إن النت شغال، وجرّب تحديث الصفحة.'; }
+}
 
 const CFG = {
   apiKey: "AIzaSyBHbi-UxGYqzqyHzdK8WY1JVFLnwodOo1A",
@@ -205,6 +219,7 @@ const AR = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
 const ar = n => String(n).split('').map(c => AR[+c]!==undefined?AR[+c]:c).join('');
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2600); }
 
+if(!SDK_OK){ throw new Error('firebase sdk missing'); }
 const app = initializeApp(CFG);
 const auth = getAuth(app);
 
@@ -489,13 +504,26 @@ $('#btnCopy').addEventListener('click',()=>{
 });
 $('#lightX').addEventListener('click',()=>{ $('#light').hidden=true; $('#lightImg').src=''; });
 $('#light').addEventListener('click',e=>{ if(e.target.id==='light'){ $('#light').hidden=true; } });
-$('#btnIn').addEventListener('click',()=>{
+function gateErr(msg){ const w=$('#gateWarn'); w.hidden=false; w.textContent=msg; }
+$('#btnIn').addEventListener('click',async ()=>{
   const provider=new GoogleAuthProvider();
-  signInWithPopup(auth,provider).catch(err=>{
-    $('#gateWarn').hidden=false;
-    $('#gateWarn').textContent='مش عارف يسجل الدخول: '+(err.code||err.message);
-  });
+  const btn=$('#btnIn');
+  btn.disabled=true;
+  try{
+    await signInWithPopup(auth,provider);
+  }catch(err){
+    const code=(err&&err.code)||'';
+    if(code==='auth/popup-blocked'||code==='auth/operation-not-supported-in-this-environment'||code==='auth/popup-closed-by-user'||code==='auth/cancelled-popup-request'){
+      try{ await signInWithRedirect(auth,provider); return; }
+      catch(e2){ gateErr('مش عارف يفتح تسجيل الدخول: '+((e2&&e2.code)||'')); }
+    }else if(code==='auth/unauthorized-domain'){
+      gateErr('النطاق مش مصرح له في فايربيز.');
+    }else{
+      gateErr('مش عارف يسجل الدخول: '+(code||(err&&err.message)||''));
+    }
+  }finally{ btn.disabled=false; }
 });
+getRedirectResult(auth).catch(()=>{});
 $('#btnOut').addEventListener('click',()=>signOut(auth));
 
 function startApp(){
