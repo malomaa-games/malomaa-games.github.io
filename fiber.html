@@ -1398,9 +1398,7 @@ boot();
 
 /* service worker للعمل بدون نت بعد أول فتح */
 if('serviceWorker' in navigator){
-  window.addEventListener('load',function(){
-    navigator.serviceWorker.register('fiber-sw.js',{scope:'./fiber.html'}).catch(function(){});
-  });
+  navigator.serviceWorker.register('fiber-sw.js',{scope:'./fiber.html'}).catch(function(){});
 }
 })();
 </script>
