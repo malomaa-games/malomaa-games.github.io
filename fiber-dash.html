@@ -77,7 +77,8 @@ img{display:block;max-width:100%}
 .rvacts{display:flex;gap:8px}
 .rvacts button{flex:1;border-radius:10px;padding:9px;font-weight:700;font-size:14px;border:1.5px solid var(--line);background:#fff}
 .rvacts .btn-ok{background:#16a34a;color:#fff;border-color:#16a34a}
-.rvacts .btn-no{background:#fff;color:#b91c1c;border-color:#fecaca}
+.rvacts .btn-del{background:#fff;color:#b91c1c;border:1.5px solid #fecaca;border-radius:10px;padding:9px 12px;font-weight:700;font-size:13px}
+.btn-no{background:#fff;color:#b91c1c;border-color:#fecaca}
 .rvwhy{margin-top:8px}
 .rvwhy textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:9px;min-height:56px;font-family:inherit;font-size:14px}
 .rvwhy-btns{display:flex;gap:8px;margin-top:6px}
@@ -505,7 +506,19 @@ function renderReview(box, chip, r){
   acts.className='rvacts';
   const ok=document.createElement('button'); ok.className='btn-ok'; ok.textContent='قبول (+٥٠)';
   const no=document.createElement('button'); no.className='btn-no'; no.textContent='رفض';
-  acts.appendChild(ok); acts.appendChild(no);
+  const del=document.createElement('button'); del.className='btn-del'; del.textContent='حذف التركيب';
+  acts.appendChild(ok); acts.appendChild(no); acts.appendChild(del);
+  let armed=false;
+  del.addEventListener('click',async()=>{
+    if(!armed){ armed=true; del.textContent='متأكد؟ احذف'; del.style.background='#b91c1c'; del.style.color='#fff'; return; }
+    del.disabled=true; del.textContent='بيحذف…';
+    try{
+      for(const sl of (r.slots||[])){ await officeWrite('/fiber/in/'+r.__tech+'/p/'+r.id+'/'+sl,null,'DELETE').catch(()=>{}); }
+      await officeWrite('/fiber/in/'+r.__tech+'/i/'+r.id,null,'DELETE');
+      await officeWrite('/fiber/review/'+r.__tech+'/'+r.id,null,'DELETE').catch(()=>{});
+      await loadAll(); toast('اتحذف من المكتب');
+    }catch(e){ del.disabled=false; del.textContent='حذف التركيب'; toast('مش قادر: '+e.message); }
+  });
   const why=document.createElement('div'); why.className='rvwhy'; why.hidden=true;
   why.innerHTML='<textarea placeholder="سبب الرفض (مطلوب)"></textarea><div class="rvwhy-btns"><button data-confirm>تأكيد الرفض</button><button data-cancel>إلغاء</button></div>';
   box.appendChild(acts); box.appendChild(why);
