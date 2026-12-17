@@ -373,6 +373,11 @@ img{display:block;max-width:100%}
     <h2 class="card-h"><span class="dot"></span>ربط المكتب</h2>
     <p class="muted" style="margin:-6px 0 12px">لما تحفظ تركيب، البرنامج يرفعه لوحده على قاعدة بيانات المكتب: بيانات العميل + الصور التلاتة. لو النت قطع، التركيب بيستنى على التليفون وبيترفع أول ما يرجع.</p>
     <div class="field">
+      <label for="st-tech">اسم الفني</label>
+      <input id="st-tech" type="text" placeholder="مثال: محمود" autocomplete="off" enterkeyhint="done">
+      <div class="hint">بيتبعت مع كل تركيب، وبيبان للمكتب وفي ورقة الـPDF. بيتحفظ على التليفون.</div>
+    </div>
+    <div class="field">
       <label for="st-office">كود الفني (مفتاح الرفع)</label>
       <input id="st-office" type="text" dir="ltr" placeholder="كود ٣٢ حرف" autocomplete="off" spellcheck="false">
       <div class="hint">بتاخده من المكتب وتكتبه مرة واحدة. الكود ده للرفع بس: مش بيقدر يقرا تركيب فني تاني ولا يشوف قايمة المكتب.</div>
@@ -738,7 +743,11 @@ function buildSheet(rec){
 
     /* ---- بيانات العميل ---- */
     var top=246, labelW=250, rowGap=14;
-    var rows=[['اسم العميل',rec.name||'—'],['رقم الموبايل',rec.phone||'—'],['العنوان',rec.address||'—']];
+    var rows=[];
+    rows.push(['اسم العميل',rec.name||'—']);
+    rows.push(['رقم الموبايل',rec.phone||'—']);
+    rows.push(['العنوان',rec.address||'—']);
+    if(rec.tech) rows.push(['الفني',rec.tech]);
     if(rec.orderNo) rows.push(['رقم الطلب',rec.orderNo]);
     x.font='bold 46px '+FONT;
     var prepared=rows.map(function(r){
@@ -939,12 +948,13 @@ var RTDB='https://malomaa-games-default-rtdb.europe-west1.firebasedatabase.app';
 var SET_KEY='fiber.settings.v1';
 
 function getSettings(){
-  var s={office:'',autoSend:true};
+  var s={office:'',autoSend:true,tech:''};
   try{
     var raw=JSON.parse(localStorage.getItem(SET_KEY)||'{}');
     if(raw && typeof raw==='object'){
       s.office=(raw.office||'').trim();
       s.autoSend=raw.autoSend!==false;
+      s.tech=(raw.tech||'').trim();
     }
   }catch(e){}
   return s;
@@ -983,6 +993,7 @@ function sendToOffice(rec){
       address:rec.address||'',
       orderNo:rec.orderNo||'',
       notes:rec.notes||'',
+      tech:rec.tech||'',
       savedAt:rec.savedAt||rec.createdAt,
       createdAt:rec.createdAt||'',
       slots:photosIn(rec).map(function(s){ return s.k; }),
@@ -1087,6 +1098,7 @@ function saveCurrent(){
   if(!validate()) return Promise.resolve(null);
   var s=getSettings();
   cur.status='saved';
+  cur.tech=(s.tech||'').trim();
   cur.savedAt=cur.savedAt||new Date().toISOString();
   cur.updatedAt=new Date().toISOString();
   cur.sync = (s.autoSend && s.office) ? {state:'pending',tries:0} : {state:'off'};
@@ -1227,6 +1239,7 @@ $('#btnCloseModal').addEventListener('click',function(){ $('#modal').hidden=true
 function openSettings(){
   var s=getSettings();
   $('#st-office').value=s.office;
+  $('#st-tech').value=s.tech;
   $('#st-auto').checked=s.autoSend;
   renderSyncStatus();
   showView('settings');
@@ -1236,7 +1249,7 @@ $('#btnOfficeSetup').addEventListener('click',openSettings);
 $('#st-save').addEventListener('click',function(){
   var code=$('#st-office').value.trim();
   if(code && !/^[A-Za-z0-9_-]{8,64}$/.test(code)){ toast('الكود شكله مش مظبوط'); return; }
-  saveSettings({office:code, autoSend:$('#st-auto').checked});
+  saveSettings({office:code, autoSend:$('#st-auto').checked, tech:$('#st-tech').value.trim()});
   refreshOfficeBanner();
   renderSyncStatus();
   toast(code?'اتحفظ ✓':'الكود اتشال');

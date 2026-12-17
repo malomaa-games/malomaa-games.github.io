@@ -59,6 +59,10 @@ img{display:block;max-width:100%}
 .who .nm{font-weight:700;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who .sub{font-size:12.5px;color:var(--ink2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .when{font-size:12px;color:var(--ink3);font-weight:700;white-space:nowrap}
+.tchip{font-size:11.5px;font-weight:700;background:#ccfbf1;color:#0f766e;border-radius:20px;padding:3px 9px;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.tchip.none{background:#e2e8f0;color:#64748b}
+.techsel{margin-top:9px}
+.techsel select{width:100%;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;color:var(--ink2)}
 .arrow{width:18px;height:18px;fill:none;stroke:var(--ink3);stroke-width:2;transition:transform .18s;flex:0 0 auto}
 .card.open .arrow{transform:rotate(90deg)}
 .card-b{padding:0 14px 14px;border-top:1px solid var(--line);display:none}
@@ -129,6 +133,7 @@ img{display:block;max-width:100%}
       <label>من<input type="date" id="d1"></label>
       <label>إلى<input type="date" id="d2"></label>
     </div>
+    <div class="techsel"><select id="techFilter"><option value="">كل الفنيين</option></select></div>
   </div>
 
   <div class="summary" id="summary"></div>
@@ -239,9 +244,11 @@ function subscribeAll(){
 
 function matches(r){
   if(q){
-    const hay = ((r.name||'')+' '+(r.phone||'')+' '+(r.address||'')+' '+(r.orderNo||'')).toLowerCase();
+    const hay = ((r.name||'')+' '+(r.phone||'')+' '+(r.address||'')+' '+(r.orderNo||'')+' '+(r.tech||'')).toLowerCase();
     if(hay.indexOf(q)<0) return false;
   }
+  const tf = $('#techFilter') ? $('#techFilter').value : '';
+  if(tf && ((r.tech||'بدون اسم')!==tf)) return false;
   if(range!=='all'){
     const d = dstr(r.savedAt||r.createdAt);
     const now = new Date();
@@ -263,8 +270,17 @@ function sorted(){
     .filter(r=>r && (r.name||r.phone||r.savedAt))
     .sort((a,b)=>String(b.savedAt||b.createdAt||'').localeCompare(String(a.savedAt||a.createdAt||'')));
 }
+function fillTechOptions(){
+  const sel=$('#techFilter'); if(!sel) return;
+  const cur=sel.value;
+  const names=Array.from(new Set(sorted().map(r=>r.tech||'بدون اسم'))).sort();
+  sel.innerHTML='<option value="">كل الفنيين</option>';
+  names.forEach(n=>{ const o=document.createElement('option'); o.value=n; o.textContent=n; sel.appendChild(o); });
+  sel.value = names.indexOf(cur)>=0 ? cur : '';
+}
 function render(){
   const all = sorted();
+  fillTechOptions();
   const items = all.filter(matches);
   const today = all.filter(r=>dstr(r.savedAt||r.createdAt)===dstr(new Date().toISOString())).length;
   $('#sub').textContent = ar(all.length)+' تركيب محفوظ · '+ar(today)+' النهارده';
@@ -295,9 +311,11 @@ function card(r){
     '<button class="card-h" type="button">'+
       '<svg class="arrow" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>'+
       '<div class="who"><div class="nm"></div><div class="sub"></div></div>'+
+      '<span class="tchip" data-tech></span>'+
       '<div class="when"></div>'+
     '</button>'+
     '<div class="card-b">'+
+      '<div class="kv"><span class="k">الفني</span><span class="v" data-tech2></span></div>'+
       '<div class="kv"><span class="k">الموبايل</span><span class="v" data-phone></span></div>'+
       '<div class="kv"><span class="k">العنوان</span><span class="v" data-addr></span></div>'+
       (r.orderNo?'<div class="kv"><span class="k">رقم الطلب</span><span class="v" data-order></span></div>':'')+
@@ -308,6 +326,10 @@ function card(r){
   $('.nm',el).textContent = r.name||'بدون اسم';
   $('.sub',el).textContent = (r.phone||'—')+(r.address?(' · '+r.address):'');
   $('.when',el).textContent = fmtTime(r.savedAt||r.createdAt)+' · '+ar(n)+' صور';
+  const tc=$('[data-tech]',el);
+  tc.textContent = r.tech||'بدون اسم';
+  if(!r.tech) tc.classList.add('none');
+  $('[data-tech2]',el).textContent = r.tech||'بدون اسم';
   $('[data-phone]',el).innerHTML = r.phone?('<a href="tel:'+esc(r.phone)+'">'+esc(r.phone)+'</a>'):'—';
   $('[data-addr]',el).textContent = r.address||'—';
   if(r.orderNo) $('[data-order]',el).textContent = r.orderNo;
@@ -364,6 +386,7 @@ $('#chips').addEventListener('click',e=>{
 });
 $('#d1').addEventListener('change',render);
 $('#d2').addEventListener('change',render);
+$('#techFilter').addEventListener('change',render);
 $('#btnCopy').addEventListener('click',()=>{
   const link=location.origin+location.pathname;
   if(navigator.clipboard&&navigator.clipboard.writeText){
