@@ -1008,6 +1008,7 @@ function flushQueue(){
           rec.sync={state:'sent',at:new Date().toISOString()};
           return Store.put(clone(rec));
         }).catch(function(e){
+          if(e && e.message==='الكود مش مقبول') badKeyBanner();
           var tries=((rec.sync&&rec.sync.tries)||0)+1;
           rec.sync={state:tries>=8?'failed':'pending',at:null,tries:tries,error:(e&&e.message)||'فشل'};
           return Store.put(clone(rec));
@@ -1036,10 +1037,20 @@ function syncClass(r){
 }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 
+var badKeyShown=false;
+function badKeyBanner(){
+  if(badKeyShown) return;
+  badKeyShown=true;
+  var b=$('#officeBanner');
+  if(!b) return;
+  var sp=b.querySelector('span');
+  if(sp) sp.textContent='كود الفني مش مقبول — التركيب مش هيترفع للمكتب. ظبطه من الإعدادات.';
+  b.hidden=false;
+}
 function refreshOfficeBanner(){
   var b=$('#officeBanner');
   if(!b) return;
-  b.hidden=!!officeCode();
+  b.hidden = !!officeCode() && !badKeyShown;
 }
 function renderSyncStatus(){
   var el=$('#st-status'); if(!el) return;
