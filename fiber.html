@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>تركيب فايبر</title>
-<meta name="theme-color" content="#0d9488">
+<meta name="theme-color" content="#1d4ed8">
 <meta name="description" content="تسجيل تركيب الفايبر بالصور وإخراج ورقة PDF">
 <link rel="manifest" href="fiber.webmanifest">
 <link rel="icon" href="fiber-icon-512.png">
@@ -16,7 +16,7 @@
 <style>
 :root{
   --bg:#f1f5f9; --card:#fff; --ink:#0f172a; --ink2:#475569; --ink3:#94a3b8;
-  --line:#e2e8f0; --accent:#0d9488; --accent-d:#0f766e; --accent-l:#ccfbf1;
+  --line:#e2e8f0; --accent:#1d4ed8; --accent-d:#1e40af; --accent-l:#dbeafe;
   --danger:#dc2626; --ok:#16a34a;
   --r:16px;
 }
@@ -37,7 +37,7 @@ img{display:block;max-width:100%}
 /* ---------- layout ---------- */
 .top{
   position:sticky; top:0; z-index:15;
-  background:linear-gradient(180deg,#0d9488,#0f766e);
+  background:linear-gradient(180deg,#2563eb,#1d4ed8);
   color:#fff; padding:calc(10px + env(safe-area-inset-top)) 16px 12px;
   display:flex; align-items:center; gap:10px;
   box-shadow:0 1px 0 rgba(0,0,0,.06);
@@ -751,7 +751,7 @@ function buildSheet(rec){
     x.fillStyle='#ffffff'; x.fillRect(0,0,PW,PH);
 
     /* ---- ترويسة ---- */
-    x.fillStyle='#0d9488'; x.fillRect(0,0,PW,200);
+    x.fillStyle='#1d4ed8'; x.fillRect(0,0,PW,200);
     x.fillStyle='#ffffff'; x.textAlign='right'; x.font='bold 66px '+FONT;
     x.fillText('ورقة تركيب فايبر', PW-MARG, 112);
     x.font='38px '+FONT; x.fillStyle='rgba(255,255,255,.92)';

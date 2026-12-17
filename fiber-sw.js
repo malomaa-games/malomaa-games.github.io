@@ -1,10 +1,11 @@
 /* كاش بسيط لصفحتي تركيب الفايبر (الفني والمكتب) عشان يفتحوا من غير نت بعد أول فتح.
    بيمسك ملفات التطبيق بس (الصفحات + المانيفست + الأيقونات).
    أي طلب تاني — فايربيز، تسجيل الدخول، جوجل — بيسيبه للشبكة ومبيلمسوش. */
-var CACHE = 'fiber-v2';
+var CACHE = 'fiber-v3';
 var ASSETS = [
   './fiber.html', './fiber.webmanifest', './fiber-icon-192.png', './fiber-icon-512.png',
-  './fiber-dash.html', './fiber-dash.webmanifest'
+  './fiber-dash.html', './fiber-dash.webmanifest',
+  './fiber-dash-icon-192.png', './fiber-dash-icon-512.png'
 ];
 
 self.addEventListener('install', function (e) {
@@ -32,7 +33,7 @@ function pageKey(path) {
   if (path === '/fiber-dash.html' || path === '/fiber-dash') return './fiber-dash.html';
   return null;
 }
-var ASSET_PATHS = ['/fiber.webmanifest', '/fiber-icon-192.png', '/fiber-icon-512.png', '/fiber-dash.webmanifest'];
+var ASSET_PATHS = ['/fiber.webmanifest', '/fiber-icon-192.png', '/fiber-icon-512.png', '/fiber-dash.webmanifest', '/fiber-dash-icon-192.png', '/fiber-dash-icon-512.png'];
 
 self.addEventListener('fetch', function (e) {
   var req = e.request;
