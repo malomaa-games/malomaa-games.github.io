@@ -708,7 +708,7 @@ $('#btnInstall').addEventListener('click',async ()=>{
   if(installEvt){ try{ installEvt.prompt(); await installEvt.userChoice; }catch(e){} installEvt=null; $('#btnInstall').hidden=true; }
   else toast('من قايمة المتصفح: إضافة إلى الشاشة الرئيسية');
 });
-if('serviceWorker' in navigator){ navigator.serviceWorker.register('fiber-sw.js',{scope:'./fiber-dash.html'}).catch(()=>{}); }
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('fiber-dash-sw.js',{scope:'./fiber-dash.html'}).catch(()=>{}); }
 
 function startApp(){
   if(started) return;
