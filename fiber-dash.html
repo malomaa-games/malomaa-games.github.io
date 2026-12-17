@@ -83,6 +83,31 @@ img{display:block;max-width:100%}
 .rvwhy-btns{display:flex;gap:8px;margin-top:6px}
 .rvwhy-btns button{flex:1;border-radius:10px;padding:8px;font-weight:700;font-size:13.5px;border:1.5px solid var(--line);background:#fff}
 .rvwhy-btns [data-confirm]{background:#b91c1c;color:#fff;border-color:#b91c1c}
+.techpanel{background:#fff;border-radius:var(--r);padding:12px;box-shadow:0 1px 2px rgba(15,23,42,.06);margin-bottom:14px}
+.tp-h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink2);margin-bottom:8px}
+.tp-h span{flex:1}
+.btn-mini{font-size:12.5px;font-weight:700;background:var(--accent);color:#fff;border-radius:9px;padding:6px 10px}
+.tp-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:13.5px;flex-wrap:wrap}
+.tp-row:last-child{border-bottom:0}
+.tp-n{font-weight:700;flex:1;min-width:90px}
+.tp-st{font-size:11px;font-weight:700;border-radius:20px;padding:2px 8px}
+.tp-st.on{background:#dcfce7;color:#166534}
+.tp-st.off{background:#fee2e2;color:#991b1b}
+.tp-meta{font-size:11.5px;color:var(--ink2);width:100%}
+.tp-btns{display:flex;gap:6px}
+.tp-btns button{font-size:11.5px;font-weight:700;border:1.5px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff;color:var(--ink2)}
+#addTechBox{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+#newTechName{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
+.code-line{display:flex;align-items:center;gap:8px;background:#f0fdfa;border:1.5px dashed #5eead4;border-radius:10px;padding:10px;margin:8px 0}
+.code-line b{font-size:20px;letter-spacing:3px;direction:ltr;flex:1}
+.link-line{font-size:11.5px;color:var(--ink2);direction:ltr;text-align:left;word-break:break-all;background:#f8fafc;border-radius:8px;padding:8px;margin-bottom:8px}
+.code-acts{display:flex;gap:6px;flex-wrap:wrap}
+.code-acts button,.code-acts a{font-size:12.5px;font-weight:700;border:1.5px solid var(--line);border-radius:9px;padding:7px 10px;background:#fff;text-decoration:none;color:var(--ink)}
+.code-acts a{background:#25d366;color:#fff;border-color:#25d366}
+.deduct{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.deduct input{border:1.5px solid var(--line);border-radius:9px;padding:7px;font-size:12.5px}
+.deduct input[type=number]{width:74px}
+.deduct input[type=text]{flex:1;min-width:110px}
 .techsum{background:#fff;border-radius:var(--r);padding:12px;box-shadow:0 1px 2px rgba(15,23,42,.06);margin-bottom:14px}
 .ts-h{font-size:13px;font-weight:700;color:var(--ink2);margin-bottom:8px}
 .ts-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
@@ -169,6 +194,23 @@ img{display:block;max-width:100%}
     <div class="techsel"><select id="techFilter"><option value="">كل الفنيين</option></select></div>
   </div>
 
+  <div class="techpanel" id="techPanel">
+    <div class="tp-h"><span>الفنيين</span><button class="btn-mini" id="btnAddTech">+ إضافة فني</button></div>
+    <div id="techList"></div>
+    <div id="addTechBox" hidden>
+      <input id="newTechName" placeholder="اسم الفني" autocomplete="off">
+      <div class="code-acts"><button id="btnMakeCode">إنشاء كود دعوة</button><button id="btnCancelAdd">إلغاء</button></div>
+      <div id="codeOut" hidden>
+        <div class="code-line"><b id="codeVal"></b><button class="btn-mini" id="btnCopyCode">نسخ الكود</button></div>
+        <div class="link-line" id="codeLink"></div>
+        <div class="code-acts">
+          <button id="btnCopyLink">نسخ اللينك</button>
+          <a id="waLink" target="_blank" rel="noopener">إرسال على واتساب</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="summary" id="summary"></div>
   <div class="techsum" id="techSum" hidden></div>
   <div id="list"></div>
@@ -236,6 +278,7 @@ const app = initializeApp(CFG);
 const auth = getAuth(app);
 
 let TOKEN=null, records={}, reviews={}, photoCache={}, range='all', q='', subs=[], started=false;
+let techs={}, ledger={};
 
 function setLive(on){
   $('#live').classList.toggle('off',!on);
@@ -273,6 +316,10 @@ async function loadAll(){
     const rv = rvres.ok ? (await rvres.json()||{}) : {};
     reviews = {};
     Object.keys(rv).forEach(k=>{ const m=rv[k]||{}; Object.keys(m).forEach(id=>{ reviews[k+'|'+id]=m[id]; }); });
+    const tr = await fetch(RTDB+'/fiber/techs.json?auth='+encodeURIComponent(t),{cache:'no-store'});
+    techs = tr.ok ? (await tr.json()||{}) : {};
+    const lr = await fetch(RTDB+'/fiber/ledger.json?auth='+encodeURIComponent(t),{cache:'no-store'});
+    ledger = lr.ok ? (await lr.json()||{}) : {};
     setLive(true);
     render();
   }catch(e){ setLive(false); }
@@ -335,6 +382,7 @@ function render(){
   const all = sorted();
   fillTechOptions();
   const items = all.filter(matches);
+  renderTechs();
   renderTechSummary();
   const today = all.filter(r=>dstr(r.savedAt||r.createdAt)===dstr(new Date().toISOString())).length;
   $('#sub').textContent = ar(all.length)+' تركيب محفوظ · '+ar(today)+' النهارده';
@@ -356,6 +404,83 @@ function render(){
       list.appendChild(h);
     }
     list.appendChild(card(r));
+  });
+}
+async function officeWrite(path,data,method){
+  const t=await token(false);
+  const res=await fetch(RTDB+path+'.json?auth='+encodeURIComponent(t),{
+    method:method||'PUT',
+    headers:{'Content-Type':'application/json'},
+    body:(method==='DELETE')?undefined:JSON.stringify(data)
+  });
+  if(!res.ok) throw new Error(res.status===401?'مش مسموح':'خطأ '+res.status);
+  return true;
+}
+function randCode(n){
+  const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s=''; for(let i=0;i<n;i++) s+=A[Math.floor(Math.random()*A.length)];
+  return s;
+}
+function randUid(){ return 't'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function balanceOf(uid){
+  const m=ledger[uid]||{}; let b=0;
+  Object.keys(m).forEach(k=>{ b+=(Number(m[k]&&m[k].points)||0); });
+  return b;
+}
+function installsOf(uid){
+  return Object.keys(records).filter(k=>records[k].__tech===uid).length;
+}
+function renderTechs(){
+  const box=$('#techList'); if(!box) return;
+  const uids=Object.keys(techs);
+  if(!uids.length){ box.innerHTML='<div class="muted" style="font-size:12.5px">لسه مفيش فنيين. اضغط «إضافة فني» وابعتله الكود.</div>'; return; }
+  box.innerHTML='';
+  uids.sort((a,b)=>String(techs[a].createdAt||'').localeCompare(String(techs[b].createdAt||'')));
+  uids.forEach(uid=>{
+    const t=techs[uid]||{};
+    const row=document.createElement('div'); row.className='tp-row';
+    row.innerHTML='<span class="tp-n"></span><span class="tp-st"></span>'+
+      '<div class="tp-btns"><button data-regen>كود جديد</button><button data-revoke>إيقاف</button><button data-deduct>خصم</button></div>'+
+      '<div class="tp-meta"></div>';
+    $('.tp-n',row).textContent=t.name||'فني بدون اسم';
+    const st=$('.tp-st',row);
+    st.className='tp-st '+(t.active?'on':'off');
+    st.textContent=t.active?'فعّال':'موقوف';
+    $('.tp-meta',row).textContent='تركيبات: '+ar(installsOf(uid))+' · رصيد: '+ar(balanceOf(uid))+' نقطة'+(t.code?' · كود: '+t.code:'');
+    $('[data-regen]',row).addEventListener('click',async()=>{
+      try{
+        const code=randCode(6);
+        if(t.code) await officeWrite('/fiber/codes/'+t.code,null,'DELETE');
+        await officeWrite('/fiber/codes/'+code,{uid:uid});
+        await officeWrite('/fiber/techs/'+uid,Object.assign({},t,{code:code,active:true}));
+        await loadAll(); toast('كود جديد: '+code);
+      }catch(e){ toast('مش قادر: '+e.message); }
+    });
+    $('[data-revoke]',row).addEventListener('click',async()=>{
+      try{
+        if(t.code) await officeWrite('/fiber/codes/'+t.code,null,'DELETE');
+        await officeWrite('/fiber/techs/'+uid,Object.assign({},t,{active:!t.active,code:null}));
+        await loadAll(); toast(t.active?'اتوقف':'اتفعل تاني');
+      }catch(e){ toast('مش قادر: '+e.message); }
+    });
+    $('[data-deduct]',row).addEventListener('click',()=>{
+      if($('.deduct',row)) return;
+      const d=document.createElement('div'); d.className='deduct';
+      d.innerHTML='<input type="number" placeholder="عدد" min="1"><input type="text" placeholder="سبب الخصم (مطلوب)"><button class="btn-mini" data-do>تأكيد</button>';
+      row.appendChild(d);
+      $('[data-do]',d).addEventListener('click',async()=>{
+        const pts=Math.abs(parseInt($('input[type=number]',d).value,10)||0);
+        const why=($('input[type=text]',d).value||'').trim();
+        if(!pts){ toast('اكتب عدد النقاط'); return; }
+        if(!why){ toast('السبب مطلوب'); return; }
+        try{
+          const key='adj_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+          await officeWrite('/fiber/ledger/'+uid+'/'+key,{type:'adjust',points:-pts,reason:why,by:(auth.currentUser&&auth.currentUser.email)||'',at:new Date().toISOString()});
+          await loadAll(); toast('اتخصم '+pts+' نقطة');
+        }catch(e){ toast('مش قادر: '+e.message); }
+      });
+    });
+    box.appendChild(row);
   });
 }
 function reviewOf(r){ return reviews[r.__tech+'|'+r.id] || null; }
@@ -398,11 +523,13 @@ function renderReview(box, chip, r){
   });
 }
 async function writeReview(r, data){
-  const t=await token(false);
-  const body=Object.assign({by:(auth.currentUser&&auth.currentUser.email)||'', at:new Date().toISOString()}, data);
-  const res=await fetch(RTDB+'/fiber/review/'+encodeURIComponent(r.__tech)+'/'+r.id+'.json?auth='+encodeURIComponent(t),{
-    method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
-  if(!res.ok) throw new Error(res.status===401?'مش مسموح':'خطأ '+res.status);
+  const by=(auth.currentUser&&auth.currentUser.email)||'';
+  const at=new Date().toISOString();
+  await officeWrite('/fiber/review/'+r.__tech+'/'+r.id, Object.assign({by:by, at:at}, data));
+  if(data.state==='accepted'){
+    /* حركة القبول مفتاحها رقم التركيب: مينفعش تتكرر */
+    await officeWrite('/fiber/ledger/'+r.__tech+'/acc_'+r.id, {type:'accept', points:50, installId:r.id, by:by, at:at});
+  }
   await loadAll();
 }
 function renderTechSummary(){
@@ -536,6 +663,26 @@ $('#btnIn').addEventListener('click',async ()=>{
   }finally{ btn.disabled=false; }
 });
 getRedirectResult(auth).catch(()=>{});
+$('#btnAddTech').addEventListener('click',()=>{ $('#addTechBox').hidden=false; $('#newTechName').focus(); });
+$('#btnCancelAdd').addEventListener('click',()=>{ $('#addTechBox').hidden=true; $('#codeOut').hidden=true; $('#newTechName').value=''; });
+$('#btnMakeCode').addEventListener('click',async()=>{
+  const name=($('#newTechName').value||'').trim();
+  if(!name){ toast('اكتب اسم الفني'); return; }
+  try{
+    const uid=randUid(); const code=randCode(6);
+    await officeWrite('/fiber/techs/'+uid,{name:name,active:true,code:code,createdAt:new Date().toISOString()});
+    await officeWrite('/fiber/codes/'+code,{uid:uid});
+    const link=location.origin+location.pathname.replace(/fiber-dash\.html.*$/,'fiber.html')+'?t='+code;
+    $('#codeVal').textContent=code;
+    $('#codeLink').textContent=link;
+    $('#waLink').href='https://wa.me/?text='+encodeURIComponent('كود تفعيل تطبيق التركيب بتاعك: '+code+'\n'+link);
+    $('#codeOut').hidden=false;
+    $('#newTechName').value='';
+    await loadAll();
+  }catch(e){ toast('مش قادر: '+e.message); }
+});
+$('#btnCopyCode').addEventListener('click',()=>{ const v=$('#codeVal').textContent; navigator.clipboard&&navigator.clipboard.writeText(v).then(()=>toast('اتنسخ')).catch(()=>toast(v)); });
+$('#btnCopyLink').addEventListener('click',()=>{ const v=$('#codeLink').textContent; navigator.clipboard&&navigator.clipboard.writeText(v).then(()=>toast('اتنسخ')).catch(()=>toast(v)); });
 $('#btnOut').addEventListener('click',()=>signOut(auth));
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',(e)=>{ e.preventDefault(); installEvt=e; const b=$('#btnInstall'); if(b) b.hidden=false; });

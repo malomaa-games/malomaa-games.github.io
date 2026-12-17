@@ -374,6 +374,15 @@ img{display:block;max-width:100%}
     <h2 class="card-h"><span class="dot"></span>ربط المكتب</h2>
     <p class="muted" style="margin:-6px 0 12px">لما تحفظ تركيب، البرنامج يرفعه لوحده على قاعدة بيانات المكتب: بيانات العميل + الصور التلاتة. لو النت قطع، التركيب بيستنى على التليفون وبيترفع أول ما يرجع.</p>
     <div class="field">
+      <label for="st-code">كود الدعوة (من المكتب)</label>
+      <input id="st-code" type="text" dir="ltr" placeholder="مثال: K7M2Q9" autocomplete="off" spellcheck="false">
+      <div class="hint">لو المكتب باعتلك لينك فيه <b>?t=</b> الكود بيتفعل لوحده. أو اكتبه هنا مرة واحدة واضغط تفعيل.</div>
+    </div>
+    <div style="display:flex;gap:8px;margin:-2px 0 12px">
+      <button class="btn ghost" id="st-activate" style="flex:1">تفعيل الكود</button>
+    </div>
+    <div id="techStatus" class="muted" style="margin:0 0 12px"></div>
+    <div class="field">
       <label for="st-tech">اسم الفني</label>
       <input id="st-tech" type="text" placeholder="مثال: محمود" autocomplete="off" enterkeyhint="done">
       <div class="hint">بيتبعت مع كل تركيب، وبيبان للمكتب وفي ورقة الـPDF. بيتحفظ على التليفون.</div>
@@ -957,13 +966,16 @@ var RTDB='https://malomaa-games-default-rtdb.europe-west1.firebasedatabase.app';
 var SET_KEY='fiber.settings.v1';
 
 function getSettings(){
-  var s={office:'',autoSend:true,tech:''};
+  var s={office:'',autoSend:true,tech:'',uid:'',techName:'',code:''};
   try{
     var raw=JSON.parse(localStorage.getItem(SET_KEY)||'{}');
     if(raw && typeof raw==='object'){
       s.office=(raw.office||'').trim();
       s.autoSend=raw.autoSend!==false;
       s.tech=(raw.tech||'').trim();
+      s.uid=(raw.uid||'').trim();
+      s.techName=(raw.techName||'').trim();
+      s.code=(raw.code||'').trim();
     }
   }catch(e){}
   return s;
@@ -989,7 +1001,9 @@ function photosIn(rec){
 function sendToOffice(rec){
   var code=officeCode();
   if(!code) return Promise.reject(new Error('مفيش كود مكتب'));
-  var base='/fiber/in/'+encodeURIComponent(code);
+  var s0=getSettings();
+  var pathId=(s0.uid||code);
+  var base='/fiber/in/'+encodeURIComponent(pathId);
   var chain=Promise.resolve();
   photosIn(rec).forEach(function(s){
     chain=chain.then(function(){ return putJson(base+'/p/'+rec.id+'/'+s.k, rec.photos[s.k].dataUrl); });
@@ -1002,7 +1016,8 @@ function sendToOffice(rec){
       address:rec.address||'',
       landline:rec.landline||'',
       notes:rec.notes||'',
-      tech:rec.tech||'',
+      tech:(getSettings().techName||rec.tech||''),
+      uid:(getSettings().uid||''),
       savedAt:rec.savedAt||rec.createdAt,
       createdAt:rec.createdAt||'',
       slots:photosIn(rec).map(function(s){ return s.k; }),
@@ -1092,6 +1107,48 @@ function renderSyncStatus(){
     if(!navigator.onLine) html+='<br>النت واقف دلوقتي — هيترفع أول ما يرجع.';
     el.innerHTML=html;
   });
+}
+
+/* ============ تفعيل الفني بكود الدعوة ============ */
+function genUid(){ return 't'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+async function activateCode(code){
+  code=String(code||'').trim().toUpperCase();
+  if(!code) throw new Error('اكتب الكود الأول');
+  var r=await fetch(RTDB+'/fiber/codes/'+encodeURIComponent(code)+'.json',{cache:'no-store'});
+  if(!r.ok) throw new Error('مش قادر أوصل للسيرفر');
+  var d=await r.json();
+  if(!d||!d.uid) throw new Error('الكود مش صح أو اتلغى');
+  var t=await fetch(RTDB+'/fiber/techs/'+encodeURIComponent(d.uid)+'.json',{cache:'no-store'});
+  var info=t.ok?(await t.json()):null;
+  if(!info) throw new Error('الكود مش موجود');
+  if(info.active!==true) throw new Error('الكود متوقف — كلم المكتب');
+  var s=getSettings();
+  s.uid=d.uid; s.code=code; s.techName=info.name||'';
+  saveSettings(s);
+  renderTechStatus();
+  return s;
+}
+function renderTechStatus(){
+  var el=$('#techStatus'); if(!el) return;
+  var s=getSettings();
+  if(s.uid){
+    el.innerHTML='مفعّل ✓ — المكتب مسجلك باسم <b>'+esc(s.techName||'فني بدون اسم')+'</b>';
+    loadMyBalance(s.uid);
+  }else{
+    el.innerHTML='لسه مش مفعّل. لو المكتب باعتلك كود، اكتبه فوق.';
+  }
+}
+async function loadMyBalance(uid){
+  try{
+    var r=await fetch(RTDB+'/fiber/ledger/'+encodeURIComponent(uid)+'.json',{cache:'no-store'});
+    if(!r.ok) return;
+    var d=await r.json()||{};
+    var keys=Object.keys(d);
+    var bal=0; keys.forEach(function(k){ bal+=(Number(d[k]&&d[k].points)||0); });
+    var el=$('#techStatus');
+    if(!el) return;
+    el.innerHTML+='<br>رصيدك: <b>'+arNum(bal)+'</b> نقطة ('+arNum(keys.length)+' حركة)';
+  }catch(e){}
 }
 
 /* ============ الحفظ ============ */
@@ -1249,6 +1306,7 @@ $('#btnCloseModal').addEventListener('click',function(){ $('#modal').hidden=true
 function openSettings(){
   var s=getSettings();
   $('#st-office').value=s.office;
+  renderTechStatus();
   $('#st-tech').value=s.tech;
   $('#st-auto').checked=s.autoSend;
   renderSyncStatus();
@@ -1256,6 +1314,12 @@ function openSettings(){
 }
 $('#btnSettings').addEventListener('click',openSettings);
 $('#btnOfficeSetup').addEventListener('click',openSettings);
+$('#st-activate').addEventListener('click',function(){
+  activateCode($('#st-code').value).then(function(s){
+    toast('اتفعلت ✓ اسمك: '+(s.techName||'فني بدون اسم'));
+    $('#st-code').value='';
+  }).catch(function(e){ toast(e.message||'الكود مش شغال'); });
+});
 $('#st-save').addEventListener('click',function(){
   var code=$('#st-office').value.trim();
   if(code && !/^[A-Za-z0-9_-]{8,64}$/.test(code)){ toast('الكود شكله مش مظبوط'); return; }
@@ -1309,6 +1373,13 @@ $('#btnInstall').addEventListener('click',function(){
 function boot(){
   tickClock();
   bindSlots();
+  var m=/[?&]t=([A-Za-z0-9]{4,12})/.exec(location.search||'');
+  if(m){
+    activateCode(m[1]).then(function(){
+      toast('اتفعلت ✓');
+      try{ history.replaceState(null,'',location.pathname); }catch(e){}
+    }).catch(function(e){ toast(e.message||'الكود مش شغال'); });
+  }
   refreshOfficeBanner();
   showView('form');
   Store.draft().then(function(d){
