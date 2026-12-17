@@ -1246,11 +1246,11 @@ $('#st-test').addEventListener('click',function(){
   var code=$('#st-office').value.trim();
   if(!code){ toast('اكتب الكود الأول'); return; }
   toast('بنجرب…');
-  var probe='/fiber/in/'+encodeURIComponent(code)+'/i/__probe.json';
+  var probe='/fiber/in/'+encodeURIComponent(code)+'/i/__probe';
   putJson(probe,{name:'__probe',savedAt:new Date().toISOString()})
     .then(function(){
       toast('الكود شغال ✓');
-      return fetch(RTDB+probe,{method:'DELETE'});
+      return fetch(RTDB+probe+'.json',{method:'DELETE'});
     })
     .catch(function(e){
       toast((e&&e.message==='الكود مش مقبول')?'الكود مش مقبول — راجعه مع المكتب':'مش عارف أوصل، جرّب تاني');
