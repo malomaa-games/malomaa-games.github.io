@@ -101,6 +101,7 @@
     shakeT: 0, okT: 0, okWord: '', parts: [], busy: false, wordList: [], best: 0
   };
   var WHEEL = { cx: 0, cy: 0, r: 0, tr: 0 };
+  var BACK = { x: 0, y: 0, r: 26 };
   var SLOTS = { x: 0, y: 0, w: 0, rowH: 0 };
 
   function layout() {
@@ -114,6 +115,9 @@
     WHEEL.tr = WHEEL.r * 0.34;
     SLOTS.x = W * 0.08; SLOTS.w = W * 0.84;
     SLOTS.y = H * 0.20; SLOTS.rowH = Math.min(46, H * 0.055);
+    BACK.r = Math.max(24, Math.min(30, W * 0.075));
+    BACK.x = W - BACK.r - 14;
+    BACK.y = WHEEL.cy - WHEEL.r - WHEEL.tr - 46;
   }
   window.addEventListener('resize', layout);
 
@@ -182,14 +186,20 @@
 
   /* ---------- interaction ---------- */
   function letterAt(x, y) {
-    for (var i = 0; i < G.letters.length; i++) {
-      var a = -Math.PI / 2 + (i / G.letters.length) * Math.PI * 2 + Math.PI / 2;
-      var lx = WHEEL.cx + Math.cos(a) * WHEEL.r, ly = WHEEL.cy + Math.sin(a) * WHEEL.r;
-      if (G.used.indexOf(i) >= 0) continue;
-      var dx = x - lx, dy = y - ly;
-      if (dx * dx + dy * dy < (WHEEL.tr * 1.32) * (WHEEL.tr * 1.32)) return i;
+    /* any tap inside the ring band picks the nearest unused letter, so a thumb
+       that lands between two stones still registers instead of doing nothing */
+    var dx0 = x - WHEEL.cx, dy0 = y - WHEEL.cy;
+    var d = Math.sqrt(dx0 * dx0 + dy0 * dy0);
+    if (Math.abs(d - WHEEL.r) > WHEEL.tr * 1.75) return -1;
+    var n = G.letters.length, ang = Math.atan2(dy0, dx0);
+    var best = -1, bestD = 1e9;
+    for (var k = 0; k < n; k++) {
+      if (G.used.indexOf(k) >= 0) continue;
+      var a = (k / n) * Math.PI * 2;
+      var diff = Math.abs(((ang - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+      if (diff < bestD) { bestD = diff; best = k; }
     }
-    return -1;
+    return best;
   }
   function pushLetter(i) {
     if (G.mode !== 'play' || G.busy) return;
@@ -312,6 +322,17 @@
     ctx.fillText(G.cur.length ? G.cur.join('') : 'اكتب كلمة', W / 2, cwY);
     ctx.restore();
 
+    /* backspace stone */
+    if (G.cur.length) {
+      ctx.save();
+      stone(ctx, BACK.x - BACK.r, BACK.y - BACK.r, BACK.r * 2, BACK.r * 2, BACK.r * 0.34, false);
+      ctx.fillStyle = '#3a2610';
+      ctx.font = '900 ' + Math.round(BACK.r * 1.15) + 'px "Noto Naskh Arabic", Tahoma, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('⌫', BACK.x, BACK.y + 1);
+      ctx.restore();
+    }
+
     /* wheel */
     ctx.save();
     var wg = ctx.createRadialGradient(WHEEL.cx, WHEEL.cy, WHEEL.r * 0.2, WHEEL.cx, WHEEL.cy, WHEEL.r * 1.25);
@@ -366,9 +387,15 @@
     layout();
     function onTap(x, y) {
       audioInit();
+      if (G.mode !== 'play') return;
+      /* the backspace stone is the only place a tap undoes a letter; a tap that
+         misses the ring does nothing instead of wiping the word */
+      var bx = x - BACK.x, by = y - BACK.y;
+      if (bx * bx + by * by < BACK.r * BACK.r) { popLetter(); return; }
       var i = letterAt(x, y);
       if (i >= 0) { pushLetter(i); return; }
-      if (y > WHEEL.cy - WHEEL.r * 1.6) popLetter();
+      var cwY = WHEEL.cy - WHEEL.r - WHEEL.tr - 46;
+      if (Math.abs(y - cwY) < 34 && Math.abs(x - W / 2) < W * 0.32) popLetter();
     }
     if (window.PointerEvent) {
       cv.addEventListener('pointerdown', function (e) { onTap(e.clientX, e.clientY); }, { passive: true });
