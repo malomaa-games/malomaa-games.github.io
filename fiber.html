@@ -240,7 +240,7 @@ img{display:block;max-width:100%}
   <div class="steps"><i class="on" id="st1"></i><i id="st2"></i><i id="st3"></i></div>
 
   <div class="banner" id="officeBanner" hidden>
-    <span>الإرسال التلقائي للمكتب مش متظبط — التركيب هيفضل على التليفون بس.</span>
+    <span>كود الفني مش متظبط — التركيب هيفضل على التليفون ومش هيترفع للمكتب.</span>
     <button class="btn" id="btnOfficeSetup">ظبط</button>
   </div>
 
@@ -371,11 +371,11 @@ img{display:block;max-width:100%}
 <div class="wrap">
   <section class="card">
     <h2 class="card-h"><span class="dot"></span>ربط المكتب</h2>
-    <p class="muted" style="margin:-6px 0 12px">لما تحفظ تركيب، البرنامج يرفعه لوحده على صفحة المكتب (البيانات + الصور التلاتة). لو النت قطع، التركيب بيستنى على التليفون وبيترفع أول ما النت يرجع.</p>
+    <p class="muted" style="margin:-6px 0 12px">لما تحفظ تركيب، البرنامج يرفعه لوحده على قاعدة بيانات المكتب: بيانات العميل + الصور التلاتة. لو النت قطع، التركيب بيستنى على التليفون وبيترفع أول ما يرجع.</p>
     <div class="field">
-      <label for="st-office">كود المكتب</label>
+      <label for="st-office">كود الفني (مفتاح الرفع)</label>
       <input id="st-office" type="text" dir="ltr" placeholder="كود ٣٢ حرف" autocomplete="off" spellcheck="false">
-      <div class="hint">بتاخده من المكتب وتكتبه مرة واحدة. بيتحفظ على التليفون بس.</div>
+      <div class="hint">بتاخده من المكتب وتكتبه مرة واحدة. الكود ده للرفع بس: مش بيقدر يقرا تركيب فني تاني ولا يشوف قايمة المكتب.</div>
     </div>
     <label class="switch"><input type="checkbox" id="st-auto"><span>ارفع التركيب للمكتب أول ما أحفظ</span></label>
     <div style="display:flex;gap:10px;margin-top:14px">
@@ -392,7 +392,9 @@ img{display:block;max-width:100%}
 
   <section class="card">
     <h2 class="card-h"><span class="dot"></span>عن البرنامج</h2>
-    <p class="muted" style="margin:0">البيانات والصور بتتخزن على التليفون نفسه. مفيش حسابات ولا سيرفر، والبرنامج شغال من غير نت بعد أول فتح.</p>
+    <p class="muted" style="margin:0 0 8px"><b>على التليفون:</b> كل التركيبات وصورها بتتخزن محليًا، والبرنامج شغال من غير نت بعد أول فتح.</p>
+    <p class="muted" style="margin:0 0 8px"><b>على قاعدة بيانات المكتب:</b> كل تركيب بتعمله بيترفع لوحده (البيانات + الصور التلاتة) على فايربيز، عشان المكتب يتابع التركيبات أول بأول.</p>
+    <p class="muted" style="margin:0"><b>مين يشوف إيه:</b> المكتب بيشوف كل التركيبات من كل الفنيين. الفني بكوده يقدر يرفع بس — مش يقدر يقرا تركيب فني تاني ولا يشوف قايمة المكتب.</p>
   </section>
 </div>
 </main>
@@ -968,7 +970,7 @@ function photosIn(rec){
 function sendToOffice(rec){
   var code=officeCode();
   if(!code) return Promise.reject(new Error('مفيش كود مكتب'));
-  var base='/fiber/'+encodeURIComponent(code);
+  var base='/fiber/in/'+encodeURIComponent(code);
   var chain=Promise.resolve();
   photosIn(rec).forEach(function(s){
     chain=chain.then(function(){ return putJson(base+'/p/'+rec.id+'/'+s.k, rec.photos[s.k].dataUrl); });
@@ -1233,12 +1235,15 @@ $('#st-test').addEventListener('click',function(){
   var code=$('#st-office').value.trim();
   if(!code){ toast('اكتب الكود الأول'); return; }
   toast('بنجرب…');
-  fetch(RTDB+'/fiber/'+encodeURIComponent(code)+'/i.json?shallow=true')
-    .then(function(r){
-      if(r.status===200) toast('الكود شغال ✓');
-      else if(r.status===401) toast('الكود مش مقبول — راجعه مع المكتب');
-      else toast('مش عارف أوصل، جرّب تاني');
-    }).catch(function(){ toast('النت مش واصل'); });
+  var probe='/fiber/in/'+encodeURIComponent(code)+'/i/__probe.json';
+  putJson(probe,{name:'__probe',savedAt:new Date().toISOString()})
+    .then(function(){
+      toast('الكود شغال ✓');
+      return fetch(RTDB+probe,{method:'DELETE'});
+    })
+    .catch(function(e){
+      toast((e&&e.message==='الكود مش مقبول')?'الكود مش مقبول — راجعه مع المكتب':'مش عارف أوصل، جرّب تاني');
+    });
 });
 $('#st-flush').addEventListener('click',function(){
   toast('بيحاول يرفع…');
