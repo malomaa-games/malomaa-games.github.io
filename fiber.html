@@ -262,9 +262,10 @@ img{display:block;max-width:100%}
       <textarea id="in-address" rows="2" placeholder="الشارع، رقم العمارة، الدور، المنطقة" enterkeyhint="next"></textarea>
     </div>
 
-    <div class="field">
-      <label for="in-order">رقم الطلب <span style="color:var(--ink3);font-weight:400">(اختياري)</span></label>
-      <input id="in-order" type="text" inputmode="text" placeholder="لو موجود" enterkeyhint="next">
+    <div class="field" id="f-land">
+      <label for="in-land">رقم الأرضي <span style="color:var(--ink3);font-weight:400">(اختياري)</span></label>
+      <input id="in-land" type="tel" inputmode="numeric" placeholder="02xxxxxxxx" enterkeyhint="next" maxlength="11">
+      <div class="hint">أرقام بس، من ٨ لـ١١ رقم.</div>
     </div>
 
     <div class="field">
@@ -529,11 +530,11 @@ var lastPdf=null;    // {blob, name, imgUrl}
 function newRecord(){
   var now=new Date().toISOString();
   return {id:uid(), createdAt:now, updatedAt:now, savedAt:null, status:'draft',
-          name:'', phone:'', address:'', orderNo:'', notes:'', photos:{}};
+          name:'', phone:'', address:'', landline:'', notes:'', photos:{}};
 }
 function hasContent(r){
   if(!r) return false;
-  if(r.name||r.phone||r.address||r.orderNo||r.notes) return true;
+  if(r.name||r.phone||r.address||r.landline||r.notes) return true;
   return !!(r.photos && (r.photos.box||r.photos.install||r.photos.meter));
 }
 
@@ -560,7 +561,7 @@ function fillForm(rec){
   $('#in-name').value=rec.name||'';
   $('#in-phone').value=rec.phone||'';
   $('#in-address').value=rec.address||'';
-  $('#in-order').value=rec.orderNo||'';
+  $('#in-land').value=rec.landline||'';
   $('#in-notes').value=rec.notes||'';
   ['name','phone','address'].forEach(function(k){ $('#f-'+k).classList.remove('err'); });
   SLOTS.forEach(function(s){ renderSlot(s.k); });
@@ -674,6 +675,13 @@ function validate(){
   if(!$('#in-name').value.trim()){ $('#f-name').classList.add('err'); errs.push('اسم العميل'); }
   if(!$('#in-phone').value.trim()){ $('#f-phone').classList.add('err'); errs.push('رقم الموبايل'); }
   if(!$('#in-address').value.trim()){ $('#f-address').classList.add('err'); errs.push('العنوان'); }
+  var land=$('#in-land').value.replace(/[^0-9]/g,'');
+  if(land && (land.length<8 || land.length>11)){
+    $('#f-land').classList.add('err');
+    toast('رقم الأرضي لازم يكون من ٨ لـ١١ رقم');
+    $('#f-land').scrollIntoView({block:'center'});
+    return false;
+  }
   var missing=[];
   SLOTS.forEach(function(s){
     if(!(cur.photos && cur.photos[s.k])){ missing.push(s.label); $('.shot[data-slot="'+s.k+'"]').classList.add('err'); }
@@ -748,7 +756,7 @@ function buildSheet(rec){
     rows.push(['رقم الموبايل',rec.phone||'—']);
     rows.push(['العنوان',rec.address||'—']);
     if(rec.tech) rows.push(['الفني',rec.tech]);
-    if(rec.orderNo) rows.push(['رقم الطلب',rec.orderNo]);
+    if(rec.landline) rows.push(['رقم الأرضي',rec.landline]);
     x.font='bold 46px '+FONT;
     var prepared=rows.map(function(r){
       return {label:r[0], lines:wrapText(x,r[1],PW-2*MARG-labelW-40)};
@@ -991,7 +999,7 @@ function sendToOffice(rec){
       name:rec.name||'',
       phone:rec.phone||'',
       address:rec.address||'',
-      orderNo:rec.orderNo||'',
+      landline:rec.landline||'',
       notes:rec.notes||'',
       tech:rec.tech||'',
       savedAt:rec.savedAt||rec.createdAt,
@@ -1090,7 +1098,7 @@ function collectForm(){
   cur.name=$('#in-name').value.trim();
   cur.phone=$('#in-phone').value.trim();
   cur.address=$('#in-address').value.trim();
-  cur.orderNo=$('#in-order').value.trim();
+  cur.landline=$('#in-land').value.replace(/[^0-9]/g,'').trim();
   cur.notes=$('#in-notes').value.trim();
 }
 function saveCurrent(){
@@ -1156,7 +1164,7 @@ function openRecord(id){
     html+='<div class="kv"><span class="k">الاسم</span><span class="v" id="rv-name"></span></div>';
     html+='<div class="kv"><span class="k">الموبايل</span><span class="v" id="rv-phone"></span></div>';
     html+='<div class="kv"><span class="k">العنوان</span><span class="v" id="rv-address"></span></div>';
-    if(r.orderNo) html+='<div class="kv"><span class="k">رقم الطلب</span><span class="v" id="rv-order"></span></div>';
+    if(r.landline) html+='<div class="kv"><span class="k">رقم الأرضي</span><span class="v" id="rv-land" dir="ltr" style="text-align:right"></span></div>';
     html+='<div class="kv"><span class="k">التاريخ</span><span class="v" id="rv-date" dir="ltr" style="text-align:right"></span></div>';
     html+='<div class="kv"><span class="k">المكتب</span><span class="v" id="rv-sync"></span></div>';
     if(r.notes) html+='<div class="kv"><span class="k">ملاحظات</span><span class="v" id="rv-notes"></span></div>';
@@ -1169,7 +1177,7 @@ function openRecord(id){
     $('#rv-name').textContent=r.name||'—';
     $('#rv-phone').textContent=r.phone||'—';
     $('#rv-address').textContent=r.address||'—';
-    if(r.orderNo) $('#rv-order').textContent=r.orderNo;
+    if(r.landline) $('#rv-land').textContent=r.landline;
     $('#rv-date').textContent=fmtDT(r.savedAt||r.createdAt);
     var sc=document.createElement('span');
     sc.className='chip '+syncClass(r); sc.textContent=syncLabel(r);
@@ -1223,12 +1231,13 @@ $('#btnNewInstall').addEventListener('click',function(){
   if(!confirm('تبدأ تركيب جديد؟ اللي مكتوب هيتشال.')) return;
   var r=newRecord(); Store.put(clone(r)); fillForm(r); toast('تركيب جديد');
 });
-['in-name','in-phone','in-address','in-order','in-notes'].forEach(function(id){
+['in-name','in-phone','in-address','in-land','in-notes'].forEach(function(id){
   $('#'+id).addEventListener('input',function(){
     collectForm(); updateProgress(); persistSoon();
     if(id==='in-name') $('#f-name').classList.remove('err');
     if(id==='in-phone') $('#f-phone').classList.remove('err');
     if(id==='in-address') $('#f-address').classList.remove('err');
+    if(id==='in-land') $('#f-land').classList.remove('err');
   });
 });
 $('#btnShare').addEventListener('click',sharePdf);

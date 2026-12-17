@@ -270,7 +270,7 @@ function subscribeAll(){
 
 function matches(r){
   if(q){
-    const hay = ((r.name||'')+' '+(r.phone||'')+' '+(r.address||'')+' '+(r.orderNo||'')+' '+(r.tech||'')).toLowerCase();
+    const hay = ((r.name||'')+' '+(r.phone||'')+' '+(r.address||'')+' '+(r.landline||'')+' '+(r.tech||'')).toLowerCase();
     if(hay.indexOf(q)<0) return false;
   }
   const tf = $('#techFilter') ? $('#techFilter').value : '';
@@ -411,7 +411,7 @@ function card(r){
       '<div class="kv"><span class="k">الفني</span><span class="v" data-tech2></span></div>'+
       '<div class="kv"><span class="k">الموبايل</span><span class="v" data-phone></span></div>'+
       '<div class="kv"><span class="k">العنوان</span><span class="v" data-addr></span></div>'+
-      (r.orderNo?'<div class="kv"><span class="k">رقم الطلب</span><span class="v" data-order></span></div>':'')+
+      (r.landline?'<div class="kv"><span class="k">رقم الأرضي</span><span class="v" data-land dir="ltr" style="text-align:right"></span></div>':'')+
       '<div class="kv"><span class="k">الوقت</span><span class="v" data-time dir="ltr" style="text-align:right"></span></div>'+
       (r.notes?'<div class="kv"><span class="k">ملاحظات</span><span class="v" data-notes></span></div>':'')+
       '<div class="photos" data-photos></div>'+
@@ -426,7 +426,7 @@ function card(r){
   renderReview($('[data-rv]',el), $('[data-rchip]',el), r);
   $('[data-phone]',el).innerHTML = r.phone?('<a href="tel:'+esc(r.phone)+'">'+esc(r.phone)+'</a>'):'—';
   $('[data-addr]',el).textContent = r.address||'—';
-  if(r.orderNo) $('[data-order]',el).textContent = r.orderNo;
+  if(r.landline) $('[data-land]',el).textContent = r.landline;
   $('[data-time]',el).textContent = fmtDate(r.savedAt||r.createdAt)+' - '+fmtTime(r.savedAt||r.createdAt);
   if(r.notes) $('[data-notes]',el).textContent = r.notes;
   $('.card-h',el).addEventListener('click',()=>{
