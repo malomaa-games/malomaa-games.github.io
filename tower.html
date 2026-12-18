@@ -207,7 +207,7 @@
   function drawTemple(g, x, y) {
     var w = Math.min(CELL * 2.1, W * 0.34), h = CELL * 1.5;
     var tx = Math.min(Math.max(x - w / 2, 2), W - w - 2);
-    var ty = Math.min(Math.max(y - h * .62, 2), H - h - 2);
+    var ty = Math.min(Math.max(y - h * 0.95, 2), H - h - 2);
     g.save(); g.translate(tx, ty);
     g.fillStyle = '#c8a86a'; g.fillRect(0, h * .18, w, h * .82);
     g.fillStyle = '#b08f52'; g.fillRect(0, h * .18, w, h * .10);
