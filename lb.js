@@ -658,6 +658,20 @@ async function requestCash(node) {
   if (!(amt >= CASH.minPounds)) { fail('أقل سحب ' + num(CASH.minPounds) + ' جنيه'); return; }
   if ((profile.coins || 0) < points) { fail('نقطك مش كفاية للمبلغ ده'); return; }
   if (!/^01[0-9]{9}$/.test(phone)) { fail('اكتب رقم محفظة مصري صحيح (11 رقم بيبدأ بـ 01)'); return; }
+  /* the published terms promise a cash-out needs a score on this week's board */
+  try {
+    const season = seasonOf();
+    const games = ['trivia', 'tower', 'zombie', 'runner', 'puzzle', 'words', 'race'];
+    let played = false;
+    for (const g of games) {
+      const sn = await get(ref(db, 'scores/' + g + '/' + season + '/' + user.uid));
+      if (sn.exists()) { played = true; break; }
+    }
+    if (!played) { fail('لازم تلعب جولة واحدة على الأقل في الأسبوع اللي بتسحب فيه وتكون نتيجتك مسجلة في الليدربورد'); return; }
+  } catch (e) {
+    fail('مقدرناش نتأكد من نتيجتك في الليدربورد، جرّب تاني');
+    return;
+  }
   if (!window.confirm('تأكيد طلب سحب ' + amt + ' جنيه؟ هيتخصم ' + points + ' نقطة، والتحويل يدوي في خلال أيام.')) return;
   fail('');
   const id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -982,8 +996,9 @@ new MutationObserver(() => { paintBar(); if (veil.classList.contains('on')) { pa
 window.Malomaa = {
   submit: submit,
   fs: {
+    /* No raw set(): a signed-in player could open the console and write coins
+       directly. Reads and the app's own multi-path updates stay. */
     get: p => get(ref(db, p)),
-    set: (p, v) => set(ref(db, p), v),
     update: o => update(ref(db), o)
   },
   signIn: doSignIn,
