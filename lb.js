@@ -16,6 +16,7 @@ const CFG = {
 
 /* ---------- tune everything here ---------- */
 const TZ = 'Africa/Cairo';
+const DAILY_CAP = 4000;               // max coins one player can earn per Cairo day (matches the published terms)
 const WEEK_START = 6;                  // 0=Sun .. 6=Sat
 const PRIZE = { ar: 'اسكنة نادرة + لقب لأول ٣', en: 'Rare skin + title for the top 3' };
 const CASH = { perPound: 1000, minPounds: 50 };   // 1000 points = 1 EGP, minimum payout 50 EGP (manual)
@@ -72,6 +73,7 @@ const T = {
     signout: 'خروج', since: 'من', best: 'أحسن نتيجة', prize: 'جايزة', board: 'الليدربورد',
     shop: 'المتجر', me: 'حسابي', loading: 'لحظة…', offline: 'الليدربورد مش متاح دلوقتي',
     saved: 'نتيجتك اتسجلت', rankNow: 'أنت رقم', inWeek: 'في الأسبوع ده',
+    capHit: 'وصلت حد النهارده (٤٠٠٠ نقطة) — النقط الزيادة مش هتتحسب',
     inv: 'حاجتك', use: 'استخدم', coins: 'نقطك', earnHint: 'اكسب نقط باللعب في أي لعبة',
     powerNone: 'مش معاك من الحاجة دي', archive: 'أرشيف الأسابيع', terms: 'الشروط', renameTitle: 'تغيير الاسم', retryHint: 'لو نافذة جوجل ما فتحتش من أول مرة، اضغط الزرار تاني.'
   },
@@ -86,6 +88,7 @@ const T = {
     signout: 'Sign out', since: 'since', best: 'Best', prize: 'Prize', board: 'Leaderboard',
     shop: 'Shop', me: 'Account', loading: 'one sec…', offline: 'Leaderboard is unavailable right now',
     saved: 'Score saved', rankNow: 'You are #', inWeek: 'this week',
+    capHit: 'Daily limit reached (4,000 points) — extra points are not added',
     inv: 'Your items', use: 'Use', coins: 'Your coins', earnHint: 'Earn coins by playing either game',
     powerNone: 'You do not have that item', archive: 'Past weeks', terms: 'Terms', renameTitle: 'Change name', retryHint: 'If the Google window does not open the first time, press the button again.'
   }
@@ -121,6 +124,8 @@ function localDate(now) {
   f.formatToParts(now).forEach(p => { if (p.type !== 'literal') o[p.type] = +p.value; });
   return new Date(Date.UTC(o.year, o.month - 1, o.day));
 }
+/* midnight of the current Cairo day as a UTC ms stamp — the shape the DB rules expect in players/<uid>/earned/d */
+function dayStamp(now = new Date()) { const ms = now.getTime() + 2 * 3600000; return ms - (ms % 86400000); }
 function seasonOf(now = new Date()) {
   const d = localDate(now);
   d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() - WEEK_START + 7) % 7));
@@ -877,9 +882,18 @@ async function submit(game, data) {
     if (profile.frame) entry.frame = profile.frame;
     if (isVip()) entry.badge = 'VIP';
     const bestBefore = (profile.best && profile.best[game]) || 0;
+    /* daily cap: at most DAILY_CAP coins per Cairo day, counted across every game */
+    const day = dayStamp();
+    const rec = profile.earned || {};
+    const dayN = (rec.d === day) ? Math.max(0, Number(rec.n) || 0) : 0;
+    const granted = Math.min(earned, Math.max(0, DAILY_CAP - dayN));
+    const capped = granted < earned;
     const ops = {};
     if (payload.score > prev) ops['scores/' + game + '/' + season + '/' + user.uid] = entry;
-    ops['players/' + user.uid + '/coins'] = (profile.coins || 0) + earned;
+    if (granted > 0) {
+      ops['players/' + user.uid + '/coins'] = (profile.coins || 0) + granted;
+      ops['players/' + user.uid + '/earned'] = { d: day, n: dayN + granted };
+    }
     ops['players/' + user.uid + '/best/' + game] = Math.max(bestBefore, payload.score);
     ops['players/' + user.uid + '/lastPlayed'] = Date.now();
     const xpNext = (profile.xp || 0) + 10;
@@ -888,14 +902,15 @@ async function submit(game, data) {
     // audit log is best-effort: a rules hiccup here must never block earning
     try {
       const lid = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      await set(ref(db, 'ledger/' + user.uid + '/' + lid), { kind: 'score', game: game, season: season, score: payload.score, coins: earned, at: Date.now() });
+      await set(ref(db, 'ledger/' + user.uid + '/' + lid), { kind: 'score', game: game, season: season, score: payload.score, coins: granted, at: Date.now() });
     } catch (e) { /* ignore */ }
-    profile.coins = (profile.coins || 0) + earned;
+    profile.coins = (profile.coins || 0) + granted;
+    profile.earned = { d: day, n: dayN + granted };
     profile.best = Object.assign({}, profile.best, {});
     profile.best[game] = Math.max(bestBefore, payload.score);
     profile.xp = xpNext;
     paintBar();
-    toast(t('saved') + (earned ? ' · +' + num(earned) + ' 🪙' : ''));
+    toast(capped ? t('capHit') : (t('saved') + (granted ? ' · +' + num(granted) + ' 🪙' : '')));
   } catch (e) { toast(t('offline')); }
 }
 
