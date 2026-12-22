@@ -34,6 +34,16 @@
   .rowk .b .k{font-size:10px;color:#c0a880;font-weight:800}
   .rowk .b .v{font-size:17px;font-weight:900;margin-top:2px;color:#ffe6b0}
   .earn{margin:12px 0 0;font-size:13px;font-weight:900;color:#ffcf4d}
+
+  /* ---- site footer (links to the content pages) ---- */
+  .sitefoot{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(10,8,6,.94);
+    border-top:1px solid rgba(255,207,77,.22);padding:9px 10px calc(9px + env(safe-area-inset-bottom));
+    font-size:11.5px;text-align:center;backdrop-filter:blur(6px)}
+  .sitefoot nav{display:flex;flex-wrap:wrap;gap:6px 13px;justify-content:center;align-items:center;max-width:760px;margin:0 auto}
+  .sitefoot a{color:#e6cfa6;text-decoration:none;font-weight:700;white-space:nowrap}
+  .sitefoot a:hover,.sitefoot a:active{color:#ffcf4d;text-decoration:underline}
+  .screen{padding-bottom:70px}
+  body.playing .sitefoot{display:none}
 </style>
 </head>
 <body>
@@ -500,6 +510,41 @@
     var iv = setInterval(function () { if (window.Malomaa) { MM = window.Malomaa; clearInterval(iv); } }, 250);
   }
   boot();
+})();
+</script>
+
+<footer class="sitefoot" id="sitefoot">
+  <nav aria-label="روابط الموقع">
+      <a href="about.html">عن الموقع</a>
+      <a href="how-to-play.html">طريقة اللعب</a>
+      <a href="tips.html">نصائح</a>
+      <a href="faq.html">أسئلة شائعة</a>
+      <a href="privacy.html">الخصوصية</a>
+      <a href="terms.html">الشروط</a>
+      <a href="contact.html">تواصل معنا</a>
+  </nav>
+</footer>
+<script>
+(function () {
+  var ft = document.getElementById('sitefoot');
+  /* inside the hub's preview iframe the hub already carries the navigation,
+     and following a link here would load it inside the frame */
+  if (window.self !== window.top) { if (ft) ft.style.display = 'none'; return; }
+  var title = document.getElementById('title'), over = document.getElementById('over');
+  if (!title || !over) return;
+  function sync() {
+    var menu = title.classList.contains('on') || over.classList.contains('on');
+    if (document.body.classList.contains('playing') === !menu) return;
+    document.body.classList.toggle('playing', !menu);
+  }
+  var mo = null;
+  try {
+    mo = new MutationObserver(sync);
+    mo.observe(title, { attributes: true, attributeFilter: ['class'] });
+    mo.observe(over, { attributes: true, attributeFilter: ['class'] });
+  } catch (e) {}
+  sync();
+  setInterval(sync, 500);
 })();
 </script>
 </body>
