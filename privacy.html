@@ -45,10 +45,10 @@
 <p>الليدربورد اختياري. لو اخترت تسجل دخول بحساب جوجل، بنستقبل من جوجل البيانات الأساسية اللي بتأكد مين انت (الاسم والإيميل)، وبنخزن <b>اسم العرض اللي بتظهر بيه في الليدربورد</b>، و<b>نقطك وترتيبك</b> لكل لعبة ولكل أسبوع. البيانات دي بتتحفظ على Firebase (خدمة من جوجل). <b>إيميلك مش بيظهر لأي لاعب.</b> مش بنشوف كلمة سر حسابك، ومش بنوصل لأي حاجة تانية في حسابك (مش بنقرا إيميلاتك ولا ملفاتك).</p>
 <p>لو عايز تمسح بيانات الليدربورد بتاعتك، كلمنا وهنمسحها.</p>
 
-<h3>٥. لو طلبت سحب أو اشتريت باقة VIP</h3>
-<p>لو طلبت سحب فلوس، بنستقبل منك <b>رقم المحفظة</b> والمبلغ ووقت الطلب، وبنستخدمهم للتحويل والرجوع ليهم لو حصل خلاف بس. الرقم مش بيظهر لأي لاعب تاني، وبيتحذف بعد إتمام التحويل.</p>
-<p>ولو اشتريت باقة VIP مدفوعة، بنستقبل منك
- إثبات التحويل اللي فيه رقم المحفظة اللي حوّلت منها والمبلغ ووقت العملية. بنستخدم البيانات دي للتحقق من الدفع وتفعيل الباقة والرجوع ليها لو حصل خلاف بس. مش بننشرها، ومش بنستخدمها في أي حاجة تانية، ومش بنشاركها مع حد برّه الموقع.</p>
+<h3>٥. لو اشتريت باقة VIP أو طلبت سحب فلوس</h3>
+<p><b>باقة VIP:</b> بنستقبل منك إثبات التحويل اللي فيه رقم المحفظة اللي حوّلت منها والمبلغ ووقت العملية، وبنستخدمه للتحقق من الدفع وتفعيل الباقة والرجوع ليه لو حصل خلاف بس.</p>
+<p><b>طلب سحب:</b> بناخد <b>رقم المحفظة</b> اللي عايز الفلوس تتحوّل عليه، والمبلغ، ورقم عملية التحويل بعد ما يتم. بنستخدمهم لتحويل المبلغ ومتابعة الطلب والرجوع ليهم في حالة خلاف بس. رقم المحفظة بيظهر لصاحب الموقع بس، مش لأي لاعب تاني، وبيتحذف بعد إتمام التحويل.</p>
+<p>في الحالتين: مش بننشر البيانات دي، ومش بنستخدمها في أي حاجة تانية، ومش بنشاركها مع حد برّه الموقع أو البنك/المحفظة اللي بتتعامل معاها.</p>
 
 <h3>٦. الاستضافة</h3>
 <p>الموقع مستضاف على GitHub Pages. زي أي استضافة، السيرفر بيسجل بيانات تقنية أساسية عن الطلبات (زي وقت الزيارة ونوع المتصفح) لأغراض التشغيل والأمان، وده بيتم على مستوى GitHub مش على مستوى اللعبة.</p>
@@ -56,7 +56,7 @@
 <h2>اللي مش بنعمله</h2>
 <ul>
   <li>مبنبيعش بيانات ولا بنشاركها مع معلنين أو وسطاء بيانات.</li>
-  <li>مبنطلبش منك رقم موبايل ولا عنوان ولا بيانات دفع عشان تلعب. رقم المحفظة بيتطلب بس وقت طلب السحب، وبيتحذف بعد التحويل.</li>
+  <li>مبنطلبش منك رقم موبايل أو عنوان أو بيانات دفع عشان تلعب.</li>
   <li>مبنستخدمش كوكيز تتبع إعلانية من عندنا.</li>
   <li>مبنبعتش رسائل تسويقية.</li>
 </ul>
@@ -88,9 +88,9 @@
   <li><b>On your device:</b> nothing is stored. The game sets no cookies of its own and saves no data in your browser; the language and sound choices reset when you reload.</li>
   <li><b>Visit counts:</b> we use GoatCounter, a cookie-free analytics service, to count page views and see which game is played more. We only see aggregate numbers.</li>
   <li><b>Optional Google sign-in:</b> if you choose to save scores to the leaderboard, Google gives us the basic account details that identify you (name and email), and we store the display name you appear under plus your points and rank per game and week, using Google Firebase. Your email is never shown to other players. We never see your password and never access your email or files.</li>
-  <li><b>Paid VIP purchases:</b> if you buy a paid package, we receive your proof of transfer, which shows the wallet number you sent from, the amount and the time. We use it only to verify the payment, activate the package and settle a dispute. We never publish or share it.</li>
+  <li><b>Paid VIP purchases and cash-out requests:</b> for a package we receive your proof of transfer (the wallet number you sent from, the amount and the time) and use it only to verify the payment, activate the package and settle a dispute. For a withdrawal we collect the wallet number you want to be paid to, the amount, and the transfer reference, and use them only to pay you and track the request. Your wallet number is visible only to the site owner and is deleted once the transfer is complete. We never publish or share either.</li>
   <li><b>Hosting:</b> the site is served by GitHub Pages, which keeps standard technical request logs for operations and security.</li>
-  <li><b>We never sell data</b> and send no marketing messages. We never ask for a phone number, address or payment details to play; a wallet number is collected only when you request a withdrawal, and deleted after the transfer.</li>
+  <li><b>We never sell data</b>, never ask for a phone number, address or payment details to play, and send no marketing messages.</li>
   <li><b>Ads:</b> there are no ads on the site today. If ads are added, this page will be updated first and a link to the ad network's cookie policy will be included.</li>
 </ul>
 <p>To ask about your data or have leaderboard data deleted, use the contact page.</p>
