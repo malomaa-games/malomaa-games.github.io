@@ -19,7 +19,7 @@ const TZ = 'Africa/Cairo';
 const DAILY_CAP = 4000;               // max coins one player can earn per Cairo day (matches the published terms)
 const WEEK_START = 6;                  // 0=Sun .. 6=Sat
 const PRIZE = { ar: 'اسكنة نادرة + لقب لأول ٣', en: 'Rare skin + title for the top 3' };
-const CASH = { perPound: 1000, minPounds: 50 };   // 1000 points = 1 EGP, minimum payout 50 EGP (manual)
+const CASH = { perPound: 1000, minPounds: 50, rejectCooldown: 24 * 3600 * 1000 };   // 1000 points = 1 EGP, minimum payout 50 EGP (manual)
 const EARN = {
   trivia: { perCorrect: 10, bonusAt: 7, bonus: 100 },
   tower:  { perWave: 50, perLife: 10, winBonus: 100 },
@@ -546,33 +546,53 @@ async function paintReqs() {
     crows.sort((a, b) => (b.at || 0) - (a.at || 0));
     if (!rows.length && !crows.length) { bodyEl.innerHTML = `<p class="note">${lang() === 'ar' ? 'مفيش طلبات مفتوحة' : 'No pending requests'}</p>`; return; }
     bodyEl.innerHTML = crows.map(r => `<div class="item"><div class="ic">💵</div>
-      <div class="nm">${esc(r.nick || '—')}<div class="pr">${num(r.pounds)} EGP · ${num(r.points)} pts · ${esc(r.phone)} · ${esc(fmtAt(r.at))}</div></div>
-      <button type="button" data-cok="${esc(r.key)}">✓ تم</button>
+      <div class="nm">${esc(r.nick || '—')}<div class="pr">${num(r.pounds)} EGP · ${num(r.points)} pts · ${esc(r.phone)} · ${esc(fmtAt(r.at))}</div>
+      <input class="ct" data-t="${esc(r.key)}" inputmode="text" placeholder="رقم عملية التحويل" style="font:inherit;font-size:12px;padding:7px;border:1px solid #d8d2f7;border-radius:9px;margin-top:6px;width:100%;box-sizing:border-box"></div>
+      <button type="button" data-cok="${esc(r.key)}" disabled style="opacity:.5">✓ تم</button>
       <button type="button" class="alt" data-cno="${esc(r.key)}">✕</button></div>`).join('') + rows.map(r => `<div class="item"><div class="ic">👑</div>
       <div class="nm">${esc(r.nick || '—')}<div class="pr">${esc(r.plan)} · ${num(r.price)} EGP · ${esc(r.txn)} · ${esc(fmtAt(r.at))}</div></div>
       <button type="button" data-ok="${esc(r.key)}">✓</button>
       <button type="button" class="alt" data-no="${esc(r.key)}">✕</button></div>`).join('');
     bodyEl.querySelectorAll('[data-ok]').forEach(b => { b.onclick = () => decideReq(b.dataset.ok, true); });
     bodyEl.querySelectorAll('[data-no]').forEach(b => { b.onclick = () => decideReq(b.dataset.no, false); });
-    bodyEl.querySelectorAll('[data-cok]').forEach(b => { b.onclick = () => decideCash(b.dataset.cok, true); });
+    bodyEl.querySelectorAll('[data-cok]').forEach(b => {
+      const key = b.dataset.cok;
+      const inp = bodyEl.querySelector('[data-t="' + key + '"]');
+      const sync = () => { const ok = !!(inp && inp.value.trim().length >= 4); b.disabled = !ok; b.style.opacity = ok ? '1' : '.5'; };
+      if (inp) inp.addEventListener('input', sync);
+      sync();
+      b.onclick = () => decideCash(key, true, inp ? inp.value : '');
+    });
     bodyEl.querySelectorAll('[data-cno]').forEach(b => { b.onclick = () => decideCash(b.dataset.cno, false); });
   } catch (e) { bodyEl.innerHTML = `<p class="err">${esc(t('offline'))}</p>`; }
 }
-async function decideCash(key, paid) {
+async function decideCash(key, paid, txn) {
   const [uid, rid] = key.split('/');
   try {
     const sn = await get(ref(db, 'cashrequests/' + uid + '/' + rid));
     const v = sn.val() || {};
     if (v.status !== 'pending') { paintReqs(); return; }
+    /* a payout is only recorded once the owner has the transfer reference in hand */
+    if (paid && !(txn && String(txn).trim().length >= 4)) { toast('اكتب رقم عملية التحويل الأول'); return; }
     const ops = {};
     ops['cashrequests/' + uid + '/' + rid + '/status'] = paid ? 'paid' : 'rejected';
     ops['cashrequests/' + uid + '/' + rid + '/decidedAt'] = Date.now();
-    if (!paid) {
+    if (paid) {
+      ops['cashrequests/' + uid + '/' + rid + '/txn'] = String(txn).trim();
+      ops['cashrequests/' + uid + '/' + rid + '/paidAt'] = Date.now();
+      ops['cashrequests/' + uid + '/' + rid + '/approvedBy'] = (profile && profile.nick) || user.uid;
+    } else {
       const cur = await get(ref(db, 'players/' + uid + '/coins'));
       ops['players/' + uid + '/coins'] = (cur.exists() ? cur.val() : 0) + (v.points || 0);
     }
     await update(ref(db), ops);
-    toast(paid ? 'اتسجل إنه اتحوّل' : 'اترفض والنقط رجعت');
+    if (!paid) {
+      try {
+        await set(ref(db, 'ledger/' + uid + '/r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+          { kind: 'refund', coins: (v.points || 0), pounds: v.pounds || 0, request: rid, at: Date.now() });
+      } catch (e) { /* best effort */ }
+    }
+    toast(paid ? 'اتسجل التحويل مع رقم العملية' : 'اترفض والنقط رجعت');
     paintReqs();
   } catch (e) { toast(t('offline')); }
 }
@@ -677,6 +697,21 @@ async function requestCash(node) {
     fail('مقدرناش نتأكد من نتيجتك في الليدربورد، جرّب تاني');
     return;
   }
+  /* one open request per account, and a cooldown after a rejection */
+  try {
+    const mine = await get(ref(db, 'cashrequests/' + user.uid));
+    let openOne = false, lastReject = 0;
+    mine.forEach(r => {
+      const v = r.val() || {};
+      if (v.status === 'pending') openOne = true;
+      if (v.status === 'rejected' && (v.decidedAt || 0) > lastReject) lastReject = v.decidedAt || 0;
+    });
+    if (openOne) { fail('عندك طلب سحب مفتوح — استنى لحد ما يتراجع'); return; }
+    if (lastReject) {
+      const wait = CASH.rejectCooldown - (Date.now() - lastReject);
+      if (wait > 0) { fail('الطلب اللي فات اترفض — تقدر تطلب تاني بعد ' + Math.ceil(wait / 3600000) + ' ساعة'); return; }
+    }
+  } catch (e) { fail('مقدرناش نراجع طلباتك، جرّب تاني'); return; }
   if (!window.confirm('تأكيد طلب سحب ' + amt + ' جنيه؟ هيتخصم ' + points + ' نقطة، والتحويل يدوي في خلال أيام.')) return;
   fail('');
   const id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
