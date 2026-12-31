@@ -651,6 +651,8 @@ async function paintCash(node) {
     return;
   }
   const can = CASH.enabled && coins >= minPts;
+  /* while cash-out is paused the request form is not rendered at all — only the notice */
+  if (CASH.enabled) {
   h += `<div style="${card}"><h3 style="margin:0 0 8px;font-size:15px">اطلب سحب</h3>
     <label style="font-size:12px;color:#5a4a72">المبلغ بالجنيه (من ${num(CASH.minPounds)} لحد ${num(pounds)})</label>
     <input class="cash-amt" type="number" inputmode="numeric" min="${CASH.minPounds}" max="${Math.max(pounds, CASH.minPounds)}" value="${can ? Math.min(pounds, CASH.minPounds) : CASH.minPounds}" ${can ? '' : 'disabled'} style="font:inherit;width:100%;padding:11px;border:1px solid #d8d2f7;border-radius:11px;margin:4px 0 10px">
@@ -659,6 +661,7 @@ async function paintCash(node) {
     <p class="cash-err" style="margin:0 0 8px;font-size:13px;color:#b3263c"></p>
     <button type="button" class="cash-go" ${can ? '' : 'disabled'} style="font:inherit;font-weight:800;padding:12px;border-radius:12px;border:0;background:${can ? '#1f7a5c' : '#cfc7e0'};color:#fff;width:100%;cursor:${can ? 'pointer' : 'not-allowed'}">${!CASH.enabled ? 'السحب موقوف مؤقتًا' : (can ? 'اطلب سحب' : 'السحب مقفول تحت ' + num(CASH.minPounds) + ' جنيه (' + num(minPts) + ' نقطة)')}</button>
     <p style="margin:8px 0 0;font-size:12px;color:#5a4a72">النقط بتتخصم أول ما تبعت الطلب، وترجع لو اترفض.</p></div>`;
+  }
   h += `<div style="${card}"><h3 style="margin:0 0 8px;font-size:15px">طلباتي</h3><div class="cash-log"><p style="margin:0;font-size:13px;color:#5a4a72">${esc(t('loading'))}</p></div></div>`;
   if (isAdmin) h += `<button type="button" class="cash-admin" style="font:inherit;font-weight:800;padding:12px;border-radius:12px;border:0;background:#2b1055;color:#fff;width:100%;cursor:pointer;margin-bottom:12px">لوحة الطلبات (للمالك)</button>`;
   node.innerHTML = h;
