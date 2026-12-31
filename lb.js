@@ -19,7 +19,7 @@ const TZ = 'Africa/Cairo';
 const DAILY_CAP = 4000;               // max coins one player can earn per Cairo day (matches the published terms)
 const WEEK_START = 6;                  // 0=Sun .. 6=Sat
 const PRIZE = { ar: 'اسكنة نادرة + لقب لأول ٣', en: 'Rare skin + title for the top 3' };
-const CASH = { perPound: 1000, minPounds: 50, rejectCooldown: 24 * 3600 * 1000 };   // 1000 points = 1 EGP, minimum payout 50 EGP (manual)
+const CASH = { perPound: 1000, minPounds: 50, rejectCooldown: 24 * 3600 * 1000, enabled: false };   // 1000 points = 1 EGP, minimum payout 50 EGP (manual)
 const EARN = {
   trivia: { perCorrect: 10, bonusAt: 7, bonus: 100 },
   tower:  { perWave: 50, perLife: 10, winBonus: 100 },
@@ -630,12 +630,12 @@ async function paintCash(node) {
   const card = 'background:#fff;border:1px solid #e4dbf3;border-radius:18px;padding:14px;margin-bottom:12px';
   let h = `<div style="${card}"><h3 style="margin:0 0 6px;font-size:17px">اكسب فلوس 💵</h3>
     <p style="margin:0;font-size:13px;line-height:1.8;color:#5a4a72">العب واجمع نقط، وكل <b>${num(CASH.perPound)} نقطة = ١ جنيه</b>. أقل سحب <b>${num(CASH.minPounds)} جنيه</b> (${num(minPts)} نقطة).</p>
-    <p style="margin:8px 0 0;font-size:12px;line-height:1.7;color:#9a3412;background:#fff4e5;border-radius:10px;padding:8px 10px">التحويل يدوي مش فوري: صاحب اللعبة بيراجع الطلب ويحوّل على محفظتك في خلال أيام.</p></div>`;
+    <p style="margin:8px 0 0;font-size:12px;line-height:1.7;color:#9a3412;background:#fff4e5;border-radius:10px;padding:8px 10px">${CASH.enabled ? 'التحويل يدوي مش فوري: صاحب اللعبة بيراجع الطلب ويحوّل على محفظتك في خلال أيام.' : '<b>السحب موقوف مؤقتًا.</b> النقط بتتجمّع عادي ومحفوظة، والسحب هيرجع يشتغل بعد ما الموقع ياخد موافقة الإعلانات.'}</p></div>`;
   h += `<div style="${card}"><div style="font-size:13px;color:#5a4a72">نقطك</div>
     <div style="font-size:26px;font-weight:800;margin:2px 0">🪙 ${num(coins)}</div>
     <div style="font-size:15px;font-weight:800;color:#1f7a5c">= ${num(pounds)} جنيه</div>
     <div style="height:9px;background:#efe9fa;border-radius:99px;margin:10px 0 4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#ffd23f"></div></div>
-    <div style="font-size:12px;color:#5a4a72">${coins >= minPts ? 'تقدر تسحب دلوقتي' : 'فاضل ' + num(minPts - coins) + ' نقطة على أقل سحب'}</div></div>`;
+    <div style="font-size:12px;color:#5a4a72">${CASH.enabled ? (coins >= minPts ? 'تقدر تسحب دلوقتي' : 'فاضل ' + num(minPts - coins) + ' نقطة على أقل سحب') : 'النقط محفوظة — السحب موقوف مؤقتًا لحد موافقة الإعلانات'}</div></div>`;
   h += `<div style="${card}"><h3 style="margin:0 0 8px;font-size:15px">إزاي تكسب نقط</h3>
     <ul style="margin:0;padding-inline-start:20px;font-size:13px;line-height:2;color:#221436">
       <li>معلومة على الماشي: ${num(EARN.trivia.perCorrect)} نقط لكل إجابة صح، و+${num(EARN.trivia.bonus)} لو جبت ${num(EARN.trivia.bonusAt)} أو أكتر في الجولة.</li>
@@ -650,14 +650,14 @@ async function paintCash(node) {
     const sb = node.querySelector('.cash-signin'); if (sb) sb.onclick = doSignIn;
     return;
   }
-  const can = coins >= minPts;
+  const can = CASH.enabled && coins >= minPts;
   h += `<div style="${card}"><h3 style="margin:0 0 8px;font-size:15px">اطلب سحب</h3>
     <label style="font-size:12px;color:#5a4a72">المبلغ بالجنيه (من ${num(CASH.minPounds)} لحد ${num(pounds)})</label>
     <input class="cash-amt" type="number" inputmode="numeric" min="${CASH.minPounds}" max="${Math.max(pounds, CASH.minPounds)}" value="${can ? Math.min(pounds, CASH.minPounds) : CASH.minPounds}" ${can ? '' : 'disabled'} style="font:inherit;width:100%;padding:11px;border:1px solid #d8d2f7;border-radius:11px;margin:4px 0 10px">
     <label style="font-size:12px;color:#5a4a72">رقم المحفظة (فودافون كاش أو أي محفظة)</label>
     <input class="cash-phone" type="tel" inputmode="numeric" maxlength="11" placeholder="01xxxxxxxxx" ${can ? '' : 'disabled'} style="font:inherit;width:100%;padding:11px;border:1px solid #d8d2f7;border-radius:11px;margin:4px 0 10px;direction:ltr;text-align:right">
     <p class="cash-err" style="margin:0 0 8px;font-size:13px;color:#b3263c"></p>
-    <button type="button" class="cash-go" ${can ? '' : 'disabled'} style="font:inherit;font-weight:800;padding:12px;border-radius:12px;border:0;background:${can ? '#1f7a5c' : '#cfc7e0'};color:#fff;width:100%;cursor:${can ? 'pointer' : 'not-allowed'}">${can ? 'اطلب سحب' : 'السحب مقفول تحت ' + num(CASH.minPounds) + ' جنيه (' + num(minPts) + ' نقطة)'}</button>
+    <button type="button" class="cash-go" ${can ? '' : 'disabled'} style="font:inherit;font-weight:800;padding:12px;border-radius:12px;border:0;background:${can ? '#1f7a5c' : '#cfc7e0'};color:#fff;width:100%;cursor:${can ? 'pointer' : 'not-allowed'}">${!CASH.enabled ? 'السحب موقوف مؤقتًا' : (can ? 'اطلب سحب' : 'السحب مقفول تحت ' + num(CASH.minPounds) + ' جنيه (' + num(minPts) + ' نقطة)')}</button>
     <p style="margin:8px 0 0;font-size:12px;color:#5a4a72">النقط بتتخصم أول ما تبعت الطلب، وترجع لو اترفض.</p></div>`;
   h += `<div style="${card}"><h3 style="margin:0 0 8px;font-size:15px">طلباتي</h3><div class="cash-log"><p style="margin:0;font-size:13px;color:#5a4a72">${esc(t('loading'))}</p></div></div>`;
   if (isAdmin) h += `<button type="button" class="cash-admin" style="font:inherit;font-weight:800;padding:12px;border-radius:12px;border:0;background:#2b1055;color:#fff;width:100%;cursor:pointer;margin-bottom:12px">لوحة الطلبات (للمالك)</button>`;
@@ -677,6 +677,7 @@ async function requestCash(node) {
   const errEl = node.querySelector('.cash-err');
   const fail = m => { if (errEl) errEl.textContent = m; };
   if (!user || !profile) { fail('سجّل بجوجل الأول'); return; }
+  if (!CASH.enabled) { fail('السحب موقوف مؤقتًا — النقط محفوظة وهترجع تشتغل بعد ما الموقع ياخد موافقة الإعلانات'); return; }
   const amt = Math.floor(Number(node.querySelector('.cash-amt').value));
   const phone = node.querySelector('.cash-phone').value.replace(/\s+/g, '');
   const points = amt * CASH.perPound;
@@ -735,8 +736,8 @@ function termsAr() {
   'الأسبوع بيبدأ السبت 12 بالليل بتوقيت القاهرة.',
   'الاشتراك للأعمار 18 سنة أو أكتر.',
   'الليدربورد بتعرض الاسم المستعار اللي اختاره اللاعب بس، مش الاسم الحقيقي.',
-  'النقط بتتصرف في المتجر، أو بتتحوّل لفلوس: ألف نقطة = جنيه واحد، وأقل سحب ٥٠ جنيه (٥٠ ألف نقطة).',
-  'السحب بيتراجع يدوي من صاحب اللعبة وبيتحوّل لمحفظتك في خلال أيام، مش فوري. الطلب بيخصم النقط وقت تسجيله، ولو اترفض بترجع.',
+  'النقط بتتصرف في المتجر. التحويل لفلوس (ألف نقطة = جنيه واحد، وأقل سحب ٥٠ جنيه) موقوف مؤقتًا دلوقتي لحد ما الموقع ياخد موافقة الإعلانات.',
+  'النقط اللي بتجمعها في فترة الإيقاف محفوظة زي ما هي، وهترجع تقدر تسحبها لما التحويل يرجع. التحويل نفسه بيتراجع يدوي من صاحب اللعبة وبيتحوّل لمحفظتك في خلال أيام، مش فوري.',
   'الطلبات اللي فيها غش أو تلاعب في النقط بتترفض وممكن يتقفل الحساب.',
   'رقم الموبايل بيتاخد من الفايز بموافقته وقت الصرف بس، وبيتحذف بعد إتمام التحويل.',
   'أي محاولة غش أو تلاعب في النتايج بتلغي أهلية اللاعب للجايزة.'
@@ -750,8 +751,8 @@ function termsEn() {
   'The week starts Saturday at midnight, Cairo time.',
   'Players must be 18 or older.',
   'The leaderboard shows only the nickname a player chooses, never a real name.',
-  'Points can be spent in the shop or cashed out: 1,000 points = 1 EGP, minimum withdrawal 50 EGP (50,000 points).',
-  'Withdrawals are reviewed and paid manually by the owner within a few days, not instantly. A request deducts the points when it is filed, and they are returned if it is rejected.',
+  'Points can be spent in the shop. Cash-out (1,000 points = 1 EGP, minimum 50 EGP) is paused for now until the site gets advertising approval.',
+  'Points you earn while cash-out is paused are kept, and you can withdraw them once it reopens. Payouts are reviewed and paid manually by the owner within a few days, not instantly.',
   'Requests involving cheating or point tampering are rejected and the account may be closed.',
   'A mobile number is collected from a winner only with their consent at payout time, and is deleted once the transfer is complete.',
   'Cheating or tampering with scores cancels a player\'s eligibility for prizes.'
